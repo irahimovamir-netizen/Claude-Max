@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="UnitDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/unit_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "ussr_tank_04"
+side = "ussr"
+kind = "tank"
+name_ru = "Т-34-76"
+name_en = "T-34-76"
+hint_ru = "Быстрый средний танк с наклонной бронёй"
+hint_en = "Fast medium tank with sloped armour"
+model = "res://assets/models/tanks/ussr_tank_04.glb"
+cost = Vector3i(360, 0, 100)
+limit = 11
+train_time = 22.0
+speed = 9.0
+sight = 54.0
+accuracy = 0.74
+hp = 750.0
+damage = 150.0
+reload = 5.0
+pen = 85.0
+armor = Vector3(80, 55, 45)
+gun_range = 78.0
+turret_speed = 34.0
+turn_speed = 48.0
+heavy = false

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="UnitDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/unit_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "ger_inf_02"
+side = "germany"
+kind = "inf"
+name_ru = "Штурмовики"
+name_en = "Assault squad"
+hint_ru = "Ближний бой, связки гранат, дымы"
+hint_en = "Close combat, grenade bundles, smoke"
+model = "res://assets/models/soldiers/ger_inf_02.glb"
+cost = Vector3i(170, 15, 0)
+limit = 5
+train_time = 11.0
+speed = 4.7
+sight = 58.0
+men = 5
+weapons = PackedStringArray("mp40", "mp40", "mp40", "mp40", "mp40")
+grenade = 170.0
+smoke = true
+engineer = false

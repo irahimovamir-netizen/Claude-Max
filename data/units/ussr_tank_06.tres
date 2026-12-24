@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="UnitDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/unit_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "ussr_tank_06"
+side = "ussr"
+kind = "tank"
+name_ru = "КВ-1"
+name_en = "KV-1"
+hint_ru = "Тяжёлый танк: держит удар, но медленный"
+hint_en = "Heavy tank: takes hits, moves slowly"
+model = "res://assets/models/tanks/ussr_tank_06.glb"
+cost = Vector3i(460, 0, 150)
+limit = 15
+train_time = 32.0
+speed = 6.0
+sight = 52.0
+accuracy = 0.8
+hp = 1050.0
+damage = 150.0
+reload = 5.5
+pen = 85.0
+armor = Vector3(100, 80, 70)
+gun_range = 78.0
+turret_speed = 24.0
+turn_speed = 32.0
+heavy = true

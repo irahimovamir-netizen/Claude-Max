@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="UnitDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/unit_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "ussr_inf_03"
+side = "ussr"
+kind = "inf"
+name_ru = "Пулемётчики"
+name_en = "Machine gunners"
+hint_ru = "Прижимают врага к земле"
+hint_en = "Pin the enemy down"
+model = "res://assets/models/soldiers/ussr_inf_03.glb"
+cost = Vector3i(160, 15, 0)
+limit = 4
+train_time = 11.0
+speed = 3.9
+sight = 58.0
+men = 3
+weapons = PackedStringArray("dp27", "mosin", "mosin")
+grenade = 0.0
+smoke = false
+engineer = false

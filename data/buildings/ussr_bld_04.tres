@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BuildingDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/building_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "ussr_bld_04"
+side = "ussr"
+kind = "ammo"
+name_ru = "Склад боеприпасов"
+name_en = "Ammo depot"
+hint_ru = "+10 боеприпасов в минуту. При гибели взрывается"
+hint_en = "+10 ammo per minute. Explodes when lost"
+model = "res://assets/models/buildings/ussr_bld_04.glb"
+hp = 700.0
+cost = Vector3i(160, 0, 0)
+build_time = 25.0
+income = Vector3(0, 10, 0)
+half = Vector2(3.4, 2.7)

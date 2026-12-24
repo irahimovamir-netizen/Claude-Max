@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="UnitDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/unit_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "ussr_inf_01"
+side = "ussr"
+kind = "inf"
+name_ru = "Стрелки"
+name_en = "Riflemen"
+hint_ru = "Основная пехота: винтовки, захват точек"
+hint_en = "Core infantry: rifles, takes points"
+model = "res://assets/models/soldiers/ussr_inf_01.glb"
+cost = Vector3i(140, 0, 0)
+limit = 6
+train_time = 8.0
+speed = 4.2
+sight = 58.0
+men = 6
+weapons = PackedStringArray("mosin", "mosin", "mosin", "mosin", "mosin", "ppsh")
+grenade = 90.0
+smoke = false
+engineer = false

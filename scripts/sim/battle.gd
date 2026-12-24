@@ -1,0 +1,1366 @@
+class_name Battle
+extends RefCounted
+## Rules of the battle at a fixed step. Emits events for picture and sound, never touches nodes.
+
+signal ev(name: String, data: Dictionary)
+
+const STEP := 0.05
+const POP := 80
+const SHELL_V := 210.0
+const ARTY := Vector3(0, 90, 0)
+const HQ_GRACE := 60.0
+const SIDES := ["ussr", "germany"]
+
+var map: MapData
+var units: Array[Sim.Unit] = []
+var points: Array[Sim.Point] = []
+var sides: Array[Sim.SideState] = []
+var smokes: Array = []          # {p, r, t}
+var shells: Array = []          # {t, ...}
+var time := 0.0
+var winner := -1
+var reason := ""
+var rng := RandomNumberGenerator.new()
+var _uid := 0
+var _slow := 0
+var _tk := 0.0
+var tick := 0
+var stats := {"shots": 0, "pens": 0, "bounces": 0, "errors": 0}
+
+
+func _init(m: MapData, seed := 0) -> void:
+	Defs.boot()
+	map = m
+	if seed:
+		rng.seed = seed
+	else:
+		rng.randomize()
+	for p in map.info.points:
+		var q := Sim.Point.new()
+		q.id = p.id; q.pos = Vector2(p.x, p.z); q.r = p.r; q.info = p
+		points.append(q)
+	for i in 2:
+		var s := Sim.SideState.new()
+		s.name = SIDES[i]
+		sides.append(s)
+		var b: Dictionary = map.info.bases[SIDES[i]]
+		var hq := place(i, Defs.building(SIDES[i], "hq"), Vector2(b.hq[0], b.hq[1]), deg_to_rad(b.hq[2]), true)
+		hq.rally = Vector2(b.spawn[0], b.spawn[1])
+		var pre: String = "ussr" if i == 0 else "ger"
+		var ids := [pre + "_inf_01", pre + "_inf_05", pre + "_inf_03", "ussr_tank_04" if i == 0 else "ger_tank_03"]
+		if i == 1:
+			ids.append_array(["ger_inf_01", "ger_inf_03"])        # two squads more, because its tank is weaker
+		for k in ids.size():
+			spawn(i, Defs.units[ids[k]], Vector2(b.start[k][0], b.start[k][1]))
+
+
+func side_yaw(side: int) -> float:
+	return PI / 2 if side == 0 else -PI / 2
+
+
+static func fwd(yaw: float) -> Vector2:
+	return Vector2(-sin(yaw), -cos(yaw))
+
+
+static func yaw_of(v: Vector2) -> float:
+	return atan2(-v.x, -v.y)
+
+
+# ------------------------------------------------------------------ creation
+
+func spawn(side: int, def: UnitDef, at: Vector2) -> Sim.Unit:
+	_uid += 1
+	var u: Sim.Unit
+	if def.kind == "tank":
+		var t := Sim.Tank.new()
+		var c := map.free_cell(map.tank, at, 14)
+		t.pos = Vector2(c) + Vector2(.5, .5) if c != Vector2i.MAX else at
+		for o in units:
+			if o is Sim.Tank and o.alive and o.pos.distance_to(t.pos) < 5:
+				t.pos += Vector2(0, 5.5 if t.pos.y <= 0 else -5.5)
+		t.yaw = side_yaw(side); t.prev_yaw = t.yaw
+		t.max_hp = def.hp
+		t.is_tank = true
+		u = t
+	else:
+		var q := Sim.Squad.new()
+		q.pos = at
+		q.max_hp = def.men * 100.0
+		for i in def.men:
+			q.men.append(_man(def, i, at + Vector2(rng.randf_range(-2, 2), rng.randf_range(-2, 2)), side))
+		u = q
+	u.uid = _uid; u.side = side; u.def = def
+	u.hp = u.max_hp; u.prev = u.pos; u.goal = u.pos
+	units.append(u)
+	ev.emit("spawn", {"u": u})
+	return u
+
+
+func _man(def: UnitDef, i: int, at: Vector2, side: int) -> Sim.Man:
+	var m := Sim.Man.new()
+	var c := map.free_cell(map.inf, at)
+	m.pos = Vector2(c) + Vector2(rng.randf_range(.3, .7), rng.randf_range(.3, .7)) if c != Vector2i.MAX else at
+	m.prev = m.pos; m.slot = m.pos
+	m.yaw = side_yaw(side)
+	m.weapon = def.weapons[i % def.weapons.size()]
+	m.w = Defs.weapons[m.weapon]
+	m.cool = rng.randf_range(.2, 1.5)
+	m.look = rng.randi() % 1000
+	return m
+
+
+func can_place(side: int, bd: BuildingDef, at: Vector2, yaw: float) -> bool:
+	var ok := false
+	for u in units:
+		if u.alive and u.side == side and u is Sim.Building and u.bdef.kind == "hq" and u.ready and u.pos.distance_to(at) < 42:
+			ok = true
+	for p in points:
+		if p.owner == side and p.pos.distance_to(at) < 34:
+			ok = true
+	if bd.kind == "hq":
+		var b: Dictionary = map.info.bases[SIDES[side]]
+		ok = ok or Vector2(b.hq[0], b.hq[1]).distance_to(at) < 40
+	if not ok:
+		return false
+	for p in points:
+		if p.pos.distance_to(at) < 8:
+			return false
+	var hf := bd.half + Vector2(1.2, 1.2)
+	var c := cos(yaw)
+	var s := sin(yaw)
+	var lo := 1e9
+	var hi := -1e9
+	for iz in range(-4, 5):
+		for ix in range(-4, 5):
+			var l := Vector2(ix * hf.x / 4, iz * hf.y / 4)
+			var q := at + Vector2(l.x * c + l.y * s, -l.x * s + l.y * c)
+			if not map.play.has_point(q) or map.solid[map.idx(q.x, q.y)] > 0:
+				return false
+			var y := map.height(q.x, q.y)
+			lo = minf(lo, y)
+			hi = maxf(hi, y)
+	if hi - lo > 2.2:
+		return false
+	for u in units:
+		if u.alive and u is Sim.Building and u.pos.distance_to(at) < u.radius() + hf.length() - 1:
+			return false
+	return true
+
+
+func place(side: int, bd: BuildingDef, at: Vector2, yaw: float, done := false) -> Sim.Building:
+	_uid += 1
+	var b := Sim.Building.new()
+	b.uid = _uid; b.side = side; b.bdef = bd; b.is_building = true
+	b.pos = at; b.prev = at; b.yaw = yaw
+	b.max_hp = bd.hp
+	b.hp = bd.hp if done else bd.hp * .1
+	b.progress = 1.0 if done else 0.0
+	b.ready = done
+	b.rally = at + fwd(yaw) * (bd.half.y + 5)
+	var js := bd.model.trim_suffix(".glb") + ".json"
+	var rects: Array = [[-bd.half.x, -bd.half.y, bd.half.x, bd.half.y, 2.2]]
+	if FileAccess.file_exists(js):
+		rects = JSON.parse_string(FileAccess.get_file_as_string(js)).foot
+	b.prop = map.add_prop("bld", at.x, at.y, yaw, rects)
+	b.goal = at
+	units.append(b)
+	# push everybody out of the footprint
+	for u in units:
+		if u is Sim.Squad:
+			for m in u.men:
+				if map.inf.is_point_solid(Vector2i(floori(m.pos.x), floori(m.pos.y))):
+					var c := map.free_cell(map.inf, m.pos, 14)
+					if c != Vector2i.MAX:
+						m.pos = Vector2(c) + Vector2(.5, .5)
+						m.slot = m.pos
+	ev.emit("building", {"u": b})
+	return b
+
+
+# ------------------------------------------------------------------ orders (player and bot use the same)
+
+func pay(side: int, c: Vector3i) -> bool:
+	var r := sides[side].res
+	if r.x < c.x or r.y < c.y or r.z < c.z:
+		return false
+	sides[side].res = r - Vector3(c)
+	return true
+
+
+func afford(side: int, c: Vector3i) -> bool:
+	var r := sides[side].res
+	return r.x >= c.x and r.y >= c.y and r.z >= c.z
+
+
+static func pop_of(def: UnitDef) -> int:
+	return def.limit if def.kind == "tank" else def.men
+
+
+func pop(side: int) -> int:
+	var n := 0
+	for u in units:
+		if u.alive and u.side == side:
+			if u is Sim.Building:
+				for d: UnitDef in u.queue:
+					n += pop_of(d)
+			else:
+				n += pop_of(u.def)
+	return n
+
+
+func producer(side: int, def: UnitDef) -> Sim.Building:
+	var kind := "shop" if def.kind == "tank" else "hq"
+	var best: Sim.Building = null
+	for u in units:
+		if u.alive and u.side == side and u is Sim.Building and u.ready and u.bdef.kind == kind:
+			if best == null or u.queue.size() < best.queue.size():
+				best = u
+	return best
+
+
+## Returns "" or the reason why not: "producer", "pop", "res", "queue"
+func train(side: int, def: UnitDef) -> String:
+	var b := producer(side, def)
+	if b == null:
+		return "producer"
+	if b.queue.size() >= 5:
+		return "queue"
+	if pop(side) + pop_of(def) > POP:
+		return "pop"
+	if not pay(side, def.cost):
+		return "res"
+	b.queue.append(def)
+	return ""
+
+
+func order_build(side: int, sappers: Array, bd: BuildingDef, at: Vector2, yaw: float) -> String:
+	if not can_place(side, bd, at, yaw):
+		return "place"
+	if not pay(side, bd.cost):
+		return "res"
+	var b := place(side, bd, at, yaw)
+	for s in sappers:
+		if s is Sim.Squad and s.alive and s.def.engineer:
+			order_site(s, b)
+	return ""
+
+
+func order_site(s: Sim.Squad, b: Sim.Building) -> void:
+	if s.order == "build" and s.site and s.site.alive and not s.site.ready and s.site != b:
+		s.queue.append(b)
+		return
+	s.order = "build"
+	s.site = b
+	s.goal = b.pos
+	_send_squad(s, b.pos + (s.pos - b.pos).normalized() * (b.radius() + 1.5), b.radius() + 5)
+
+
+func order_move(u: Sim.Unit, to: Vector2, mode := "advance", face := NAN) -> void:
+	if not u.alive or u is Sim.Building:
+		return
+	to = to.clamp(map.play.position + Vector2.ONE, map.play.end - Vector2.ONE)
+	u.order = mode
+	u.goal = to
+	u.target = null
+	if u is Sim.Squad:
+		if u.panic > 0:
+			return
+		u.site = null
+		u.queue.clear()
+		_send_squad(u, to)
+	else:
+		u.face = face
+		_send_tank(u, to)
+
+
+func order_attack(u: Sim.Unit, t: Sim.Unit) -> void:
+	if not u.alive or u is Sim.Building or t == null or not t.alive:
+		return
+	u.order = "attack"
+	u.target = t
+	u.retarget = 0
+
+
+func order_stop(u: Sim.Unit) -> void:
+	if u is Sim.Building:
+		return
+	u.order = "stop"
+	u.goal = u.pos
+	u.target = null
+	if u is Sim.Squad:
+		u.site = null
+		u.queue.clear()
+		_send_squad(u, u.pos)
+	else:
+		u.path = PackedVector2Array()
+
+
+func order_grenade(s: Sim.Squad, at: Vector2) -> bool:
+	if not s.alive or s.def.grenade <= 0 or s.gren_cd > 0 or s.panic > 0 or s.pos.distance_to(at) > 26 or sides[s.side].res.y < 10:
+		return false
+	var m := _closest_man(s, at)
+	if m == null:
+		return false
+	sides[s.side].res.y -= 10
+	s.gren_cd = 14.0
+	m.busy = 1.1
+	m.yaw = yaw_of(at - m.pos)
+	ev.emit("throw", {"m": m, "u": s})
+	var d := m.pos.distance_to(at)
+	shells.append({"t": .62 + d / 17.0, "kind": "grenade", "from": m.pos, "at": at + Vector2(rng.randfn(0, .7), rng.randfn(0, .7)), "side": s.side, "dmg": s.def.grenade, "r": 4.2, "pen": 62.0, "by": s, "delay": .62, "fl": d / 17.0, "shown": false})
+	return true
+
+
+func order_smoke(s: Sim.Squad, at: Vector2) -> bool:
+	if not s.alive or not s.def.smoke or s.smoke_cd > 0 or s.panic > 0 or s.pos.distance_to(at) > 32:
+		return false
+	var m := _closest_man(s, at)
+	if m == null:
+		return false
+	s.smoke_cd = 35.0
+	m.busy = 1.1
+	m.yaw = yaw_of(at - m.pos)
+	ev.emit("throw", {"m": m, "u": s})
+	var d := m.pos.distance_to(at)
+	shells.append({"t": .62 + d / 17.0, "kind": "smoke", "from": m.pos, "at": at, "side": s.side, "delay": .62, "fl": d / 17.0, "shown": false})
+	return true
+
+
+func order_arty(side: int, at: Vector2) -> bool:
+	var s := sides[side]
+	if s.arty_cd > 0 or not pay(side, Vector3i(ARTY)):
+		return false
+	s.arty_cd = 75.0
+	ev.emit("arty", {"at": at, "side": side})
+	for i in 9:
+		var q := at + Vector2(rng.randfn(0, 5.5), rng.randfn(0, 5.5))
+		shells.append({"t": 4.0 + i * .55 + rng.randf() * .4, "kind": "arty", "from": q, "at": q, "side": side, "dmg": 210.0, "r": 6.5, "pen": 55.0, "by": null})
+	return true
+
+
+func order_ability(side: int) -> bool:
+	var s := sides[side]
+	if s.ability_cd > 0:
+		return false
+	s.ability_cd = 110.0
+	s.ability_t = 20.0 if side == 0 else 25.0
+	if side == 0:
+		for u in units:
+			if u is Sim.Squad and u.alive and u.side == 0:
+				u.panic = 0
+				u.sup *= .3
+	ev.emit("ability", {"side": side})
+	return true
+
+
+# ------------------------------------------------------------------ movement helpers
+
+func _closest_man(s: Sim.Squad, at: Vector2) -> Sim.Man:
+	var best: Sim.Man = null
+	for m in s.men:
+		if best == null or m.pos.distance_squared_to(at) < best.pos.distance_squared_to(at):
+			best = m
+	return best
+
+
+func threat_dir(side: int, at: Vector2) -> Vector2:
+	var best := 1e9
+	var v := fwd(side_yaw(side))
+	for u in units:
+		if u.alive and u.side != side and u.seen:
+			var dd := u.pos.distance_to(at)
+			if dd < 75 and dd < best:
+				best = dd
+				v = (u.pos - at).normalized()
+	return v
+
+
+## Everybody gets an own cell near the goal, behind cover that faces the threat.
+func _send_squad(s: Sim.Squad, to: Vector2, spread := 6.5) -> void:
+	var th := threat_dir(s.side, to)
+	var k := map.dir_bit(th)
+	var taken := {}
+	for u in units:
+		if u is Sim.Squad and u != s and u.alive and u.side == s.side and u.pos.distance_to(to) < 24:
+			for m in u.men:
+				taken[Vector2i(floori(m.slot.x), floori(m.slot.y))] = true
+	var cand := []
+	var r := ceili(spread)
+	for z in range(floori(to.y) - r, floori(to.y) + r + 1):
+		for x in range(floori(to.x) - r, floori(to.x) + r + 1):
+			var c := Vector2i(x, z)
+			if not map.inf.is_in_boundsv(c) or map.inf.is_point_solid(c) or taken.has(c):
+				continue
+			var p := Vector2(x + .5, z + .5)
+			var dd := p.distance_to(to)
+			if dd > spread:
+				continue
+			var i := map.idx(p.x, p.y)
+			var sc := dd
+			if map.cover[i] & (1 << k):
+				sc -= 7.0
+			elif map.cover[i] & ((1 << ((k + 1) % 8)) | (1 << ((k + 7) % 8))):
+				sc -= 4.0
+			cand.append([sc + rng.randf() * .8, p])
+	cand.sort_custom(func(a, b): return a[0] < b[0])
+	var got: Array[Vector2] = []
+	for gap: float in [1.7, 1.1]:
+		for c in cand:
+			if got.size() >= s.men.size():
+				break
+			var ok := true
+			for g in got:
+				if g.distance_to(c[1]) < gap:
+					ok = false
+					break
+			if ok:
+				got.append(c[1])
+	# nearest man takes nearest slot
+	for m in s.men:
+		if got.is_empty():
+			m.slot = m.pos
+			continue
+		var bi := 0
+		for i in got.size():
+			if got[i].distance_squared_to(m.pos) < got[bi].distance_squared_to(m.pos):
+				bi = i
+		m.slot = got[bi] + Vector2(rng.randf_range(-.2, .2), rng.randf_range(-.2, .2))
+		got.remove_at(bi)
+		if m.pos.distance_to(m.slot) > .6:
+			m.path = map.path(map.inf, m.pos, m.slot)
+			m.pi = 0
+			m.moving = not m.path.is_empty()
+
+
+func _send_tank(t: Sim.Tank, to: Vector2) -> void:
+	# standing vehicles are expensive to cross, so the path goes round them
+	var marks := []
+	for u in units:
+		if u is Sim.Tank and u != t and u.pos.distance_to(t.pos) < 70 and absf(u.vel) < 1 and u.wreck_t < 80:
+			var a := Rect2i(floori(u.pos.x) - 3, floori(u.pos.y) - 3, 7, 7).intersection(map.tank.region)
+			map.tank.fill_weight_scale_region(a, 14.0)
+			marks.append(a)
+	t.path = map.path(map.tank, t.pos, to)
+	for a in marks:
+		map.tank.fill_weight_scale_region(a, 1.0)
+	t.pi = 0
+	t.stuck = 0
+
+
+# ------------------------------------------------------------------ main step
+
+func step() -> void:
+	if winner >= 0:
+		return
+	var dt := STEP
+	time += dt
+	tick += 1
+	_shells(dt)
+	for u in units:
+		u.prev = u.pos
+		u.hurt_t += dt
+		if u is Sim.Tank:
+			_tank(u, dt)
+		elif not u.alive:
+			continue
+		elif u is Sim.Squad:
+			_squad(u, dt)
+		else:
+			_building(u, dt)
+	for s in smokes:
+		s.t -= dt
+	if tick % 10 == 0:
+		smokes = smokes.filter(func(s): return s.t > 0)
+		_vision()
+		_points(.5)
+		_economy(.5)
+	if tick % 100 == 0:
+		var keep: Array[Sim.Unit] = []
+		for u in units:
+			if u.alive or (u is Sim.Tank and u.wreck_t < 90):
+				keep.append(u)
+			elif u is Sim.Tank:
+				ev.emit("wreck_gone", {"u": u})
+		units = keep
+
+
+func _smoke_between(a: Vector2, b: Vector2) -> bool:
+	for s in smokes:
+		if Geometry2D.get_closest_point_to_segment(s.p, a, b).distance_to(s.p) < s.r:
+			return true
+	return false
+
+
+func sees(a: Vector2, b: Vector2) -> bool:
+	return map.los(a, b) and (smokes.is_empty() or not _smoke_between(a, b))
+
+
+func _vision() -> void:
+	for t in units:
+		if not t.alive:
+			t.seen = true
+			continue
+		var s := false
+		for u in units:
+			if u.alive and u.side != t.side:
+				var rr := 58.0
+				if u.def:
+					rr = u.def.sight
+				if t.is_tank or t.is_building:
+					rr += 14
+				if u is Sim.Building and not u.ready:
+					rr = 10
+				if u.pos.distance_squared_to(t.pos) < rr * rr and sees(u.pos, t.pos):
+					s = true
+					break
+		if s:
+			t.seen_t = 2.5
+			t.seen = true
+		else:
+			t.seen_t -= .5
+			t.seen = t.seen_t > 0 or (t is Sim.Building and t.seen and t.bdef.kind != "bunker")
+
+
+func _points(dt: float) -> void:
+	for p in points:
+		p.count = [0, 0]
+	for u in units:
+		if not u.alive:
+			continue
+		if u is Sim.Squad:
+			for p in points:
+				if u.pos.distance_to(p.pos) < p.r + 14:
+					for m in u.men:
+						if m.pos.distance_to(p.pos) < p.r:
+							p.count[u.side] += 1
+		elif u is Sim.Tank:
+			for p in points:
+				if u.pos.distance_to(p.pos) < p.r:
+					p.count[u.side] += 1
+	for p in points:
+		var a: int = p.count[0]
+		var b: int = p.count[1]
+		if a == 0 and b == 0:
+			if p.owner < 0:
+				p.prog = move_toward(p.prog, 0, .02 * dt)
+			else:
+				p.prog = move_toward(p.prog, -1.0 if p.owner == 0 else 1.0, .06 * dt)
+			continue
+		if a > 0 and b > 0 and absi(a - b) < 3:
+			continue
+		p.prog = clampf(p.prog + clampf((b - a) * .022, -.13, .13) * dt, -1, 1)
+		var now := p.owner
+		if p.prog <= -1:
+			now = 0
+		elif p.prog >= 1:
+			now = 1
+		elif p.owner == 0 and p.prog > 0 or p.owner == 1 and p.prog < 0:
+			now = -1
+		if now != p.owner:
+			ev.emit("capture", {"p": p, "from": p.owner, "to": now})
+			p.owner = now
+
+
+func income(side: int) -> Vector3:
+	var n := 0
+	for p in points:
+		if p.owner == side:
+			n += 1
+	# upkeep: a large army eats its own reinforcements, so the weaker side can come back
+	var v := Vector3(maxf(90, 385 + 16 * n - 4.2 * pop(side)), 28 + 7 * n, 38 + 7 * n)
+	for u in units:
+		if u.alive and u.side == side and u is Sim.Building and u.ready:
+			v += u.bdef.income
+	return v * sides[side].bonus
+
+
+func _economy(dt: float) -> void:
+	var own := [0, 0]
+	for p in points:
+		if p.owner >= 0:
+			own[p.owner] += 1
+	for i in 2:
+		var s := sides[i]
+		s.res = (s.res + income(i) * dt / 60.0).min(Vector3(1500, 500, 500))
+		s.ability_cd = maxf(0, s.ability_cd - dt)
+		s.ability_t = maxf(0, s.ability_t - dt)
+		s.arty_cd = maxf(0, s.arty_cd - dt)
+		var df: int = own[1 - i] - own[i]
+		if df > 0:
+			s.tickets -= df * .17 * dt
+		var hq := false
+		for u in units:
+			if u.alive and u.side == i and u is Sim.Building and u.bdef.kind == "hq" and u.ready:
+				hq = true
+		if hq:
+			if s.hq_t >= 0:
+				ev.emit("hq_saved", {"side": i})
+			s.hq_t = -1
+		elif s.hq_t < 0:
+			s.hq_t = HQ_GRACE
+			ev.emit("hq_lost", {"side": i})
+		else:
+			s.hq_t -= dt
+			if s.hq_t <= 0:
+				_win(1 - i, "hq")
+		if s.tickets <= 0:
+			s.tickets = 0
+			_win(1 - i, "tickets")
+
+
+func _win(side: int, why: String) -> void:
+	if winner < 0:
+		winner = side
+		reason = why
+		ev.emit("win", {"side": side, "why": why})
+
+
+# ------------------------------------------------------------------ infantry
+
+func _squad(s: Sim.Squad, dt: float) -> void:
+	s.gren_cd = maxf(0, s.gren_cd - dt)
+	s.smoke_cd = maxf(0, s.smoke_cd - dt)
+	if s.hurt_t > 1.2:
+		s.sup = maxf(0, s.sup - 11 * dt)
+	var brave := s.side == 0 and sides[0].ability_t > 0
+	if s.panic > 0:
+		s.panic -= dt
+		if s.panic <= 0 or brave:
+			s.panic = 0
+			order_stop(s)
+	s.retarget -= dt
+	if s.retarget <= 0:
+		s.retarget = .45 + rng.randf() * .2
+		_squad_think(s)
+	var pinned := s.sup > 62 and not brave
+	var c := Vector2.ZERO
+	for m in s.men:
+		m.prev = m.pos
+		_man_step(s, m, dt, pinned)
+		c += m.pos
+	if s.men.size():
+		s.pos = c / s.men.size()
+
+
+func _squad_think(s: Sim.Squad) -> void:
+	# somebody to shoot at?
+	if s.foe and (not s.foe.alive or not s.foe.seen or s.foe.pos.distance_to(s.pos) > 75):
+		s.foe = null
+	if s.target and not s.target.alive:
+		s.target = null
+		if s.order == "attack":
+			s.order = "stop"
+			_send_squad(s, s.pos)
+	var reach := 0.0
+	for m in s.men:
+		reach = maxf(reach, m.w.range)
+	var best: Sim.Unit = null
+	var bs := -1e9
+	for u in units:
+		if not u.alive or u.side == s.side or not u.seen:
+			continue
+		var dd := u.pos.distance_to(s.pos)
+		if dd > reach + 6:
+			continue
+		var sc := -dd
+		if u.is_tank:
+			sc -= 60
+		elif u.is_building:
+			sc -= 45
+		if u == s.target:
+			sc += 90
+		if u == s.foe:
+			sc += 8
+		if sc > bs and sees(s.pos, u.pos):
+			bs = sc
+			best = u
+	s.foe = best
+	for m in s.men:
+		m.aim = null
+		if best == null:
+			continue
+		m.aim = best
+		if best is Sim.Squad:
+			# prefer the man this soldier can really see
+			var bd := 1e9
+			for q in best.men:
+				var dd: float = q.pos.distance_to(m.pos) + rng.randf() * 7
+				if dd < bd:
+					bd = dd
+					m.aim_man = q
+	# grenades are thrown without being told
+	if best and s.gren_cd <= 0 and s.def.grenade > 0 and s.panic <= 0:
+		var lim := 20.0 if best.is_tank else 17.0
+		if best.pos.distance_to(s.pos) < lim and sides[s.side].res.y > 25 and rng.randf() < .4:
+			order_grenade(s, best.pos)
+	if s.panic > 0:
+		return
+	match s.order:
+		"attack":
+			if s.target:
+				var dd := s.target.pos.distance_to(s.pos)
+				var want := reach * .72
+				if s.target.is_tank or s.target.is_building:
+					want = 16.0
+				if dd > want + 3 or not sees(s.pos, s.target.pos):
+					if s.goal.distance_to(s.target.pos) > want + 6 or not _moving(s):
+						var to := s.target.pos + (s.pos - s.target.pos).normalized() * want * .85
+						s.goal = to
+						_send_squad(s, to)
+				elif _moving(s) and dd < want:
+					_send_squad(s, s.pos)
+					s.goal = s.pos
+		"advance":
+			# stop and fight when contact is made, go on when it is over
+			if best and not best.is_tank and best.pos.distance_to(s.pos) < reach * .8 and s.pos.distance_to(s.goal) > 9:
+				if _moving(s):
+					_send_squad(s, s.pos + (s.goal - s.pos).normalized() * 2.5, 6)
+			elif not _moving(s) and s.pos.distance_to(s.goal) > 7:
+				_send_squad(s, s.goal)
+				if not _moving(s):
+					s.order = "stop"
+			elif not _moving(s) and s.pos.distance_to(s.goal) <= 7:
+				s.order = "stop"
+		"build":
+			var b := s.site
+			if b == null or not b.alive or b.ready:
+				s.site = null
+				while not s.queue.is_empty() and (not s.queue[0].alive or s.queue[0].ready):
+					s.queue.pop_front()
+				if s.queue.is_empty():
+					s.order = "stop"
+				else:
+					order_site(s, s.queue.pop_front())
+			elif not _moving(s) and _near(s, b) == 0:
+				order_site(s, b)
+		"retreat":
+			if not _moving(s):
+				s.order = "stop"
+	# sappers mend what stands near when idle
+	if s.def.engineer and s.order == "stop" and best == null:
+		s.fix = null
+		for u in units:
+			if u.alive and u.side == s.side and (u.is_tank or (u is Sim.Building and u.ready)) and u.hp < u.max_hp - 1 and u.pos.distance_to(s.pos) < u.radius() + 8:
+				s.fix = u
+				break
+	else:
+		s.fix = null
+
+
+func _moving(s: Sim.Squad) -> bool:
+	for m in s.men:
+		if m.moving:
+			return true
+	return false
+
+
+func _near(s: Sim.Squad, b: Sim.Unit) -> int:
+	var n := 0
+	for m in s.men:
+		if m.pos.distance_to(b.pos) < b.radius() + 6.5:
+			n += 1
+	return n
+
+
+func _man_step(s: Sim.Squad, m: Sim.Man, dt: float, pinned: bool) -> void:
+	if m.busy > 0:
+		m.busy -= dt
+		m.anim = "throw"
+		return
+	if m.moving:
+		var sp: float = s.def.speed
+		var a := "run"
+		if s.panic > 0 or s.order == "retreat":
+			sp *= 1.15
+		elif pinned:
+			sp = .75
+			a = "crawl"
+		elif s.sup > 18 or s.foe != null and s.order != "move":
+			sp *= .82
+			a = "run_low"
+		if m.w.get("heavy", false):
+			sp *= .93
+		var left := sp * dt
+		while left > 0 and m.pi < m.path.size():
+			var to := m.path[m.pi] - m.pos
+			var l := to.length()
+			if l > .02:
+				m.yaw = rotate_toward(m.yaw, yaw_of(to), 9 * dt)
+			if l <= left:
+				m.pos = m.path[m.pi]
+				m.pi += 1
+				left -= l
+			else:
+				m.pos += to / l * left
+				left = 0
+		if m.pi >= m.path.size():
+			m.moving = false
+			m.cool = maxf(m.cool, .35)
+		m.anim = a
+		m.burst = 0
+		# firing on the move only with light automatic weapons
+		if a != "crawl" and s.panic <= 0 and not m.w.get("long", false):
+			_fire(s, m, dt, .45, pinned)
+		else:
+			m.cool = maxf(0, m.cool - dt * .5)
+		return
+	# standing still
+	if s.panic > 0:
+		m.anim = "cower"
+		return
+	if s.order == "build" and s.site and s.site.alive and m.pos.distance_to(s.site.pos) < s.site.radius() + 6.5 or s.fix and s.fix.alive and m.pos.distance_to(s.fix.pos) < s.fix.radius() + 6:
+		var t: Sim.Unit = s.site if s.order == "build" else s.fix
+		m.yaw = rotate_toward(m.yaw, yaw_of(t.pos - m.pos), 5 * dt)
+		m.anim = "dig"
+		if t is Sim.Building and not t.ready:
+			t.workers += 1
+		else:
+			t.hp = minf(t.max_hp, t.hp + (3.2 if t.is_tank else 5.0) * dt)
+		return
+	var cov := map.cover[map.idx(m.pos.x, m.pos.y)] != 0
+	if pinned:
+		m.stance = 2
+	elif s.foe or s.sup > 12:
+		m.stance = 1 if cov else (2 if m.w.get("heavy", false) or s.sup > 35 else 1)
+	elif s.hurt_t > 6:
+		m.stance = 1 if cov and m.look % 3 != 0 else 0
+		if m.w.get("heavy", false) and m.look % 2 == 0:
+			m.stance = 2
+	var firing := _fire(s, m, dt, 1.0, pinned)
+	if pinned and s.sup > 85 and m.look % 3 == 0:
+		m.anim = "cower"
+	elif m.stance == 2:
+		m.anim = "prone_aim"
+	elif m.stance == 1:
+		m.anim = "kneel_aim" if firing or cov else "kneel"
+	else:
+		m.anim = "aim" if firing else "idle"
+
+
+func _fire(s: Sim.Squad, m: Sim.Man, dt: float, k: float, pinned: bool) -> bool:
+	m.cool -= dt
+	var t := m.aim
+	if t == null or not t.alive:
+		m.burst = 0
+		return false
+	var at := t.pos
+	if t is Sim.Squad:
+		if m.aim_man == null or m.aim_man.hp <= 0:
+			if t.men.is_empty():
+				return false
+			m.aim_man = t.men[rng.randi() % t.men.size()]
+		at = m.aim_man.pos
+	var v := at - m.pos
+	var dd := v.length()
+	if dd > m.w.range:
+		return false
+	if not m.moving:
+		m.yaw = rotate_toward(m.yaw, yaw_of(v), 6 * dt)
+	if t.is_tank and not m.w.get("heavy", false) or t.is_building:
+		if t.is_tank or m.w.get("snd", "") == "smg":
+			return true
+	if m.burst > 0:
+		m.burst_t -= dt
+		while m.burst > 0 and m.burst_t <= 0:
+			m.burst_t += m.w.gap
+			m.burst -= 1
+			_round(s, m.pos, m.w, t, m.aim_man, at, dd, k * (1.0 - s.sup * .0055), m)
+		return true
+	if m.cool <= 0 and absf(angle_difference(m.yaw, yaw_of(v))) < .35 and not (pinned and rng.randf() < .97):
+		if not sees(m.pos, at):
+			m.cool = .5
+			return false
+		m.cool = m.w.cycle * rng.randf_range(.85, 1.25) + m.w.gap * m.w.burst
+		m.burst = int(m.w.burst) - 1
+		m.burst_t = m.w.gap
+		_round(s, m.pos, m.w, t, m.aim_man, at, dd, k * (1.0 - s.sup * .0055), m)
+	return true
+
+
+## One bullet. Works for soldiers, tank machine guns and bunkers.
+func _round(by: Sim.Unit, from: Vector2, w: Dictionary, t: Sim.Unit, man: Sim.Man, at: Vector2, dd: float, k: float, shooter: Variant) -> void:
+	stats.shots += 1
+	var hit := false
+	if t is Sim.Squad:
+		var p: float = w.acc * clampf(1.18 - dd / w.range * .85, .25, 1.0) * k
+		var c := map.cover_mul(man.pos, from)
+		if t.side == 1 and sides[1].ability_t > 0 and not man.moving:
+			c *= .75
+		p *= c
+		p *= .5 if t.panic > 0 or t.order == "retreat" else .62 if man.stance == 2 and not man.moving else (.85 if man.stance == 1 or man.moving else 1.0)
+		hit = rng.randf() < p
+		t.sup = minf(100, t.sup + w.sup * (1.0 if hit else .55) * (.6 if c < .7 else 1.0) * (.35 if t.side == 0 and sides[0].ability_t > 0 else 1.0))
+		t.hurt_t = minf(t.hurt_t, .6)
+		if hit:
+			_hurt_man(t, man, w.dmg * rng.randf_range(.75, 1.25), by, false)
+	elif t.is_building:
+		hit = true
+		_hurt(t, w.dmg * .035, by)
+	else:
+		hit = rng.randf() < .5
+	ev.emit("shot", {"by": by, "m": shooter, "from": from, "at": at, "hit": hit, "w": w, "t": t})
+
+
+func _hurt_man(s: Sim.Squad, m: Sim.Man, dmg: float, by: Sim.Unit, blast: bool) -> void:
+	if m.hp <= 0:
+		return
+	m.hp -= dmg
+	s.hurt_t = 0
+	if m.hp <= 0:
+		var i := s.men.find(m)
+		if i < 0:
+			return
+		s.men.remove_at(i)
+		sides[s.side].lost_men += 1
+		sides[s.side].tickets -= .7
+		if by:
+			by.kills += 1
+			sides[by.side].killed += 1
+		ev.emit("man_died", {"u": s, "m": m, "blast": blast, "from": by.pos if by else m.pos})
+		s.sup = minf(100, s.sup + 14)
+		if s.men.is_empty():
+			s.alive = false
+			ev.emit("died", {"u": s})
+			return
+		if s.sup > 88 and s.men.size() * 2 <= s.def.men and not (s.side == 0 and sides[0].ability_t > 0) and s.panic <= 0:
+			s.panic = 7.0
+			ev.emit("panic", {"u": s})
+			var home := _home(s.side)
+			_send_squad(s, s.pos + (home - s.pos).normalized() * 30)
+	s.hp = s.strength()
+
+
+func _home(side: int) -> Vector2:
+	for u in units:
+		if u.alive and u.side == side and u is Sim.Building and u.bdef.kind == "hq":
+			return u.rally
+	var b: Dictionary = map.info.bases[SIDES[side]]
+	return Vector2(b.spawn[0], b.spawn[1])
+
+
+func home(side: int) -> Vector2:
+	return _home(side)
+
+
+# ------------------------------------------------------------------ damage
+
+func _hurt(u: Sim.Unit, dmg: float, by: Sim.Unit) -> void:
+	if not u.alive:
+		return
+	u.hp -= dmg
+	u.hurt_t = 0
+	if u.hp > 0:
+		return
+	u.hp = 0
+	u.alive = false
+	if by:
+		by.kills += 1
+		sides[by.side].killed += 1
+	if u is Sim.Tank:
+		sides[u.side].lost_tanks += 1
+		sides[u.side].tickets -= 9
+		u.vel = 0
+		u.path = PackedVector2Array()
+		ev.emit("died", {"u": u})
+		smokes.append({"p": u.pos, "r": 2.6, "t": 40.0})
+	elif u is Sim.Building:
+		map.remove_prop(u.prop)
+		if u.ready:
+			sides[u.side].tickets -= 12
+		ev.emit("died", {"u": u})
+		smokes.append({"p": u.pos, "r": u.radius() + 1.5, "t": 8.0})
+		if u.ready and u.bdef.kind == "ammo":
+			_blast(u.pos, 13, 320, 70, null, u.side, "big")
+		elif u.ready and u.bdef.kind == "fuel":
+			_blast(u.pos, 8, 130, 20, null, u.side, "big")
+
+
+func _blast(at: Vector2, r: float, dmg: float, pen: float, by: Sim.Unit, side: int, kind: String, skip: Sim.Unit = null) -> void:
+	ev.emit("blast", {"at": at, "r": r, "kind": kind})
+	for u in units:
+		if not u.alive or u == skip:
+			continue
+		var dd := u.pos.distance_to(at)
+		if dd > r + 12:
+			continue
+		if u is Sim.Squad:
+			if dd < r + 6 and u.side != side:
+				u.sup = minf(100, u.sup + 34 * clampf(1.4 - dd / (r + 6), 0, 1) * (.35 if u.side == 0 and sides[0].ability_t > 0 else 1.0))
+				u.hurt_t = minf(u.hurt_t, .3)
+			for m: Sim.Man in u.men.duplicate():
+				var q := m.pos.distance_to(at)
+				if q < r:
+					var c := map.cover_mul(m.pos, at) if q > 1.5 else 1.0
+					var f := .3 if u.side == side else 1.0
+					_hurt_man(u, m, dmg * pow(1 - q / r, .8) * c * f * (.75 if m.stance == 2 else 1.0) * rng.randf_range(.6, 1.2), by, true)
+		elif u.is_tank:
+			if dd < r * .55 + 1.5 and u.side != side:
+				var rear: float = u.def.armor.z
+				_hurt(u, dmg * (.9 if pen > rear * .7 else .22) * clampf(1.25 - dd / (r * .55 + 1.5), .2, 1), by)
+		elif u.side != side and dd < r + u.radius():
+			_hurt(u, dmg * .8 * clampf(1.3 - dd / (r + u.radius()), .15, 1), by)
+	# light props fly apart
+	for p in map.props:
+		if p.crush and not p.dead and Vector2(p.x, p.z).distance_to(at) < r * .32 and kind != "small":
+			_crush(p, at)
+
+
+func _crush(p: Dictionary, from: Vector2) -> void:
+	map.remove_prop(p)
+	ev.emit("crush", {"p": p, "from": from})
+
+
+func _shells(dt: float) -> void:
+	var done := false
+	for s in shells:
+		s.t -= dt
+		if s.has("delay") and not s.shown:
+			s.delay -= dt
+			if s.delay <= 0:
+				s.shown = true
+				ev.emit("lob", s)
+		if s.t <= 0:
+			done = true
+			match s.kind:
+				"tank":
+					_impact(s)
+				"smoke":
+					smokes.append({"p": s.at, "r": 6.0, "t": 22.0})
+					ev.emit("smoke", {"at": s.at, "t": 22.0})
+				"grenade":
+					_blast(s.at, s.r, s.dmg, s.pen, s.by, s.side, "grenade")
+				"arty":
+					_blast(s.at, s.r, s.dmg, s.pen, null, s.side, "arty")
+	if done:
+		shells = shells.filter(func(s): return s.t > 0)
+
+
+func _impact(s: Dictionary) -> void:
+	var t: Sim.Unit = s.target
+	var by: Sim.Tank = s.by
+	if s.hit and t is Sim.Tank and t.alive:
+		var rel := absf(angle_difference(t.yaw, yaw_of(s.from - t.pos)))
+		var ar: Vector3 = t.def.armor
+		var a := ar.x
+		if rel > 2.36:
+			a = ar.z
+		elif rel > .87:
+			a = ar.y
+		else:
+			a = ar.x / maxf(.8, cos(rel) * .25 + .75)
+		var pen: float = by.def.pen * rng.randf_range(.88, 1.14) * (1.08 - .2 * s.dist / 80.0)
+		if pen > a:
+			stats.pens += 1
+			ev.emit("pen", {"t": t, "from": s.from, "by": by})
+			_hurt(t, by.def.damage * rng.randf_range(.88, 1.12), by)
+		else:
+			stats.bounces += 1
+			ev.emit("bounce", {"t": t, "from": s.from, "by": by})
+			_hurt(t, by.def.damage * .07, by)
+	elif s.hit and t is Sim.Building and t.alive:
+		_blast(s.at, 2.6, by.def.damage * .3, 10, by, by.side, "shell", t)
+		_hurt(t, by.def.damage * 1.15, by)
+	else:
+		_blast(s.at, 3.9 if by.def.damage < 200 else 4.6, by.def.damage * .85, 25, by, by.side, "shell")
+
+
+# ------------------------------------------------------------------ tanks
+
+func _tank(t: Sim.Tank, dt: float) -> void:
+	t.prev_yaw = t.yaw
+	t.prev_turret = t.turret
+	if not t.alive:
+		t.wreck_t += dt
+		t.vel = 0
+		return
+	t.gun_cd = maxf(0, t.gun_cd - dt)
+	t.retarget -= dt
+	if t.retarget <= 0:
+		t.retarget = .5
+		_tank_think(t)
+	_tank_drive(t, dt)
+	_tank_gun(t, dt)
+
+
+func _tank_think(t: Sim.Tank) -> void:
+	if t.target and not t.target.alive:
+		t.target = null
+		if t.order == "attack":
+			t.order = "stop"
+			t.path = PackedVector2Array()
+	var best: Sim.Unit = null
+	var bs := -1e9
+	var mg: Sim.Unit = null
+	var ms := 52.0
+	for u in units:
+		if not u.alive or u.side == t.side or not u.seen:
+			continue
+		var dd := u.pos.distance_to(t.pos)
+		if dd > t.def.gun_range + (u.radius() if u.is_building else 0.0):
+			continue
+		var ok := sees(t.pos, u.pos)
+		if u is Sim.Squad and dd < ms and ok:
+			ms = dd
+			mg = u
+		var sc := -dd * .6
+		if u.is_tank:
+			sc += 55
+		elif u.is_building:
+			sc += 25 if u.bdef.kind == "bunker" else 0
+		else:
+			sc += 12
+		if u == t.foe:
+			sc += 10
+		if u == t.target:
+			sc += 200
+		if ok and sc > bs:
+			bs = sc
+			best = u
+	t.foe = best
+	t.mg_foe = mg
+	match t.order:
+		"attack":
+			if t.target:
+				var dd := t.target.pos.distance_to(t.pos)
+				if dd > t.def.gun_range * .8 or not sees(t.pos, t.target.pos):
+					if t.path.is_empty() or t.goal.distance_to(t.target.pos) > 12:
+						t.goal = t.target.pos
+						_send_tank(t, t.goal)
+				else:
+					t.path = PackedVector2Array()
+		"advance":
+			if best and (best.is_tank or best.is_building and best.bdef.kind == "bunker") and t.pos.distance_to(t.goal) > 8:
+				t.path = PackedVector2Array()        # halt and fight it out
+			elif t.path.is_empty() and t.pos.distance_to(t.goal) > 6:
+				_send_tank(t, t.goal)
+				if t.path.is_empty():
+					t.order = "stop"
+			elif t.path.is_empty():
+				t.order = "stop"
+		"move", "retreat":
+			if t.path.is_empty():
+				t.order = "stop"
+
+
+func _tank_drive(t: Sim.Tank, dt: float) -> void:
+	var want := 0.0
+	var turn := 0.0
+	var tr := deg_to_rad(t.def.turn_speed)
+	if t.pi < t.path.size():
+		var to := t.path[t.pi] - t.pos
+		var last := t.pi == t.path.size() - 1
+		if to.length() < (1.6 if last else 3.2):
+			t.pi += 1
+			if t.pi >= t.path.size():
+				t.path = PackedVector2Array()
+				t.pi = 0
+				if t.order == "advance" or t.order == "move":
+					t.order = "stop"
+		else:
+			var df := angle_difference(t.yaw, yaw_of(to))
+			var back := absf(df) > 2.2 and to.length() < 16 and t.path.size() - t.pi <= 2
+			if back:
+				df = angle_difference(t.yaw + PI, yaw_of(to))
+			turn = clampf(df * 4, -tr, tr)
+			var cut := clampf(1.25 - absf(df) * 1.5, 0, 1)
+			want = t.def.speed * cut * (-.45 if back else 1.0)
+			if last:
+				want *= clampf(to.length() / 7, .3, 1)
+	elif t.order == "stop" or t.path.is_empty():
+		var f := t.face
+		if t.foe and t.foe.is_tank:
+			f = yaw_of(t.foe.pos - t.pos)          # turn the front plate to the threat
+		if not is_nan(f):
+			var df := angle_difference(t.yaw, f)
+			if absf(df) > .05:
+				turn = clampf(df * 3, -tr, tr) * .7
+			elif not is_nan(t.face):
+				t.face = NAN
+	# do not ram friends
+	var dir := fwd(t.yaw) * signf(want if want != 0 else 1.0)
+	for o in units:
+		if o is Sim.Tank and o != t:
+			var v: Vector2 = o.pos - t.pos
+			var l := v.length()
+			if l < 9 and absf(want) > 0 and v.normalized().dot(dir) > .75 and o.alive:
+				if absf(o.vel) > .5 or o.uid < t.uid:
+					want *= clampf((l - 5.5) / 3, 0, 1)
+			if l < 5.0 and l > .01 and o.wreck_t < 80:
+				var push := v / l * (5.0 - l) * .5
+				var np := t.pos - push * minf(1, dt * 5)
+				if not map.tank.is_point_solid(Vector2i(floori(np.x), floori(np.y))):
+					t.pos = np
+	t.vel = move_toward(t.vel, want, (4.5 if absf(want) > absf(t.vel) else 9.0) * dt)
+	t.turning = turn
+	t.yaw = wrapf(t.yaw + turn * dt, -PI, PI)
+	if absf(t.vel) > .02:
+		var np := t.pos + fwd(t.yaw) * t.vel * dt
+		if map.tank.is_point_solid(Vector2i(floori(np.x), floori(np.y))) and not map.tank.is_point_solid(Vector2i(floori(t.pos.x), floori(t.pos.y))):
+			t.vel *= .5
+			t.stuck += dt * 2
+		else:
+			t.pos = np
+			t.dist += t.vel * dt
+	if not t.path.is_empty() and absf(t.vel) < .6 and absf(turn) < .25:
+		t.stuck += dt
+		if t.stuck > 2.5:
+			_send_tank(t, t.path[t.path.size() - 1] if t.stuck < 3 else t.goal)
+			t.stuck = 0
+	elif absf(t.vel) > 1:
+		t.stuck = maxf(0, t.stuck - dt)
+	# run over light things and enemy infantry
+	if tick % 4 == t.uid % 4 and absf(t.vel) > .8:
+		for p in map.props:
+			if p.crush and not p.dead and absf(p.x - t.pos.x) < 3.2 and absf(p.z - t.pos.y) < 3.2:
+				var l := (Vector2(p.x, p.z) - t.pos).rotated(t.yaw)
+				if absf(l.x) < 1.9 and absf(l.y) < 3.1:
+					_crush(p, t.pos)
+		for u in units:
+			if u is Sim.Squad and u.alive and u.pos.distance_to(t.pos) < 12:
+				for m: Sim.Man in u.men.duplicate():
+					var l := (m.pos - t.pos).rotated(t.yaw)
+					if absf(l.x) < 1.5 and absf(l.y) < 2.8:
+						if u.side != t.side:
+							_hurt_man(u, m, 70, t, false)
+						else:
+							var np := m.pos + fwd(t.yaw).orthogonal() * (1.2 if fwd(t.yaw).orthogonal().dot(m.pos - t.pos) > 0 else -1.2)
+							if not map.inf.is_point_solid(Vector2i(floori(np.x), floori(np.y))):
+								m.pos = np
+
+
+func _tank_gun(t: Sim.Tank, dt: float) -> void:
+	var f := t.foe
+	var want := 0.0
+	if f == null and t.mg_foe:
+		f = t.mg_foe
+	if f and f.alive:
+		want = angle_difference(t.yaw, yaw_of(f.pos - t.pos))
+	var ts := deg_to_rad(t.def.turret_speed) * (1.0 if f else .5)
+	t.turret = wrapf(rotate_toward(t.turret, want, ts * dt), -PI, PI)
+	if f == null or not f.alive:
+		return
+	var off := absf(angle_difference(t.turret, want))
+	if t.foe and t.foe.alive and t.gun_cd <= 0 and off < .03 and sees(t.pos, t.foe.pos):
+		var dd := t.pos.distance_to(t.foe.pos)
+		if dd <= t.def.gun_range + (t.foe.radius() if t.foe.is_building else 0.0):
+			t.gun_cd = t.def.reload * rng.randf_range(.95, 1.08)
+			var p := (.96 - .34 * dd / t.def.gun_range) * t.def.accuracy * (.55 if absf(t.vel) > 1.5 else 1.0)
+			if t.foe is Sim.Tank and absf(t.foe.vel) > 3:
+				p *= .8
+			var hit := rng.randf() < p
+			var at := t.foe.pos
+			if t.foe is Sim.Squad:
+				hit = false
+				if not t.foe.men.is_empty():
+					at = t.foe.men[rng.randi() % t.foe.men.size()].pos
+				at += Vector2(rng.randfn(0, 1), rng.randfn(0, 1)) * (1.0 + dd * .022)
+			elif not hit:
+				at += (at - t.pos).normalized() * rng.randf_range(1, 7) + Vector2(rng.randfn(0, 2), rng.randfn(0, 2))
+			elif t.foe.is_building:
+				at -= (at - t.pos).normalized() * t.foe.radius() * .8
+			shells.append({"t": dd / SHELL_V, "kind": "tank", "from": t.pos, "at": at, "side": t.side, "by": t, "target": t.foe, "hit": hit, "dist": dd})
+			ev.emit("cannon", {"u": t, "at": at, "t": dd / SHELL_V, "target": t.foe, "hit": hit})
+	# coaxial machine gun
+	var g := t.mg_foe
+	t.mg_cd -= dt
+	if g is Sim.Squad and g.alive and not g.men.is_empty() and absf(angle_difference(t.yaw + t.turret, yaw_of(g.pos - t.pos))) < .22:
+		var w: Dictionary = Defs.weapons.tank_mg
+		if t.mg_burst > 0:
+			t.mg_t -= dt
+			while t.mg_burst > 0 and t.mg_t <= 0 and not g.men.is_empty():
+				t.mg_t += w.gap
+				t.mg_burst -= 1
+				var m: Sim.Man = g.men[rng.randi() % g.men.size()]
+				_round(t, t.pos, w, g, m, m.pos, m.pos.distance_to(t.pos), .8 if absf(t.vel) > 1.5 else 1.0, null)
+		elif t.mg_cd <= 0 and sees(t.pos, g.pos):
+			t.mg_cd = w.cycle * rng.randf_range(.8, 1.3)
+			t.mg_burst = int(w.burst)
+			t.mg_t = 0
+
+
+# ------------------------------------------------------------------ buildings
+
+func _building(b: Sim.Building, dt: float) -> void:
+	if not b.ready:
+		if b.workers > 0:
+			var k := (.55 + .15 * b.workers) * dt / b.bdef.build_time
+			b.progress = minf(1, b.progress + k)
+			b.hp = minf(b.max_hp, b.hp + b.max_hp * .9 * k)
+			if b.progress >= 1:
+				b.ready = true
+				sides[b.side].built += 1
+				ev.emit("built", {"u": b})
+		b.workers = 0
+		return
+	if not b.queue.is_empty():
+		var d: UnitDef = b.queue[0]
+		b.train_t += dt
+		if b.train_t >= d.train_time:
+			b.train_t = 0
+			b.queue.pop_front()
+			var exit := b.pos + fwd(b.yaw) * (b.bdef.half.y + 3.5)
+			var u := spawn(b.side, d, exit)
+			order_move(u, b.rally + Vector2(rng.randf_range(-3, 3), rng.randf_range(-5, 5)), "move")
+	if tick % 20 == b.uid % 20:
+		if b.bdef.kind == "hq":
+			for u in units:
+				if u is Sim.Squad and u.alive and u.side == b.side and u.pos.distance_to(b.pos) < 20 and u.hurt_t > 3:
+					for m in u.men:
+						m.hp = minf(100, m.hp + 12)
+					u.hp = u.strength()
+					if u.men.size() < u.def.men:
+						u.refill += 1
+						if u.refill >= 4 and sides[b.side].res.x >= 22:
+							u.refill = 0
+							sides[b.side].res.x -= 22
+							var have := {}
+							for m in u.men:
+								have[m.weapon] = have.get(m.weapon, 0) + 1
+							var k := u.def.men - 1
+							for i in u.def.men:
+								var wn: String = u.def.weapons[i]
+								if have.get(wn, 0) <= 0:
+									k = i
+									break
+								have[wn] -= 1
+							var m := _man(u.def, k, b.pos + fwd(b.yaw) * (b.bdef.half.y + 2), b.side)
+							u.men.append(m)
+							u.hp = u.strength()
+							ev.emit("refill", {"u": u, "m": m})
+							m.path = map.path(map.inf, m.pos, u.pos)
+							m.moving = not m.path.is_empty()
+		elif b.bdef.kind == "shop":
+			for u in units:
+				if u.is_tank and u.alive and u.side == b.side and u.pos.distance_to(b.pos) < 17 and u.hp < u.max_hp:
+					u.hp = minf(u.max_hp, u.hp + 14)
+	if b.bdef.kind == "bunker":
+		_bunker(b, dt)
+
+
+func _bunker(b: Sim.Building, dt: float) -> void:
+	b.retarget -= dt
+	var w: Dictionary = Defs.weapons["bunker_ussr" if b.side == 0 else "bunker_ger"]
+	if b.retarget <= 0:
+		b.retarget = .5
+		b.foe = null
+		var bd: float = w.range
+		for u in units:
+			if u is Sim.Squad and u.alive and u.side != b.side and u.seen:
+				var v: Vector2 = u.pos - b.pos
+				if v.length() < bd and absf(angle_difference(b.yaw, yaw_of(v))) < 1.05 and sees(b.pos + fwd(b.yaw) * 4, u.pos):
+					bd = v.length()
+					b.foe = u
+	b.cool -= dt
+	var g := b.foe
+	if g is Sim.Squad and g.alive and not g.men.is_empty():
+		if b.burst > 0:
+			b.burst_t -= dt
+			while b.burst > 0 and b.burst_t <= 0 and not g.men.is_empty():
+				b.burst_t += w.gap
+				b.burst -= 1
+				var m: Sim.Man = g.men[rng.randi() % g.men.size()]
+				_round(b, b.pos + fwd(b.yaw) * 3, w, g, m, m.pos, m.pos.distance_to(b.pos), 1, null)
+		elif b.cool <= 0:
+			b.cool = w.cycle
+			b.burst = int(w.burst)
+			b.burst_t = 0

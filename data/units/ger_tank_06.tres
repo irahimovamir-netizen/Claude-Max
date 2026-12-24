@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="UnitDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/unit_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "ger_tank_06"
+side = "germany"
+kind = "tank"
+name_ru = "Tiger I"
+name_en = "Tiger I"
+hint_ru = "Тяжёлый танк: сильная пушка, высокая цена"
+hint_en = "Heavy tank: powerful gun, high price"
+model = "res://assets/models/tanks/ger_tank_06.glb"
+cost = Vector3i(560, 0, 200)
+limit = 18
+train_time = 40.0
+speed = 6.0
+sight = 66.0
+accuracy = 1.04
+hp = 1250.0
+damage = 240.0
+reload = 6.5
+pen = 150.0
+armor = Vector3(110, 82, 80)
+gun_range = 88.0
+turret_speed = 16.0
+turn_speed = 28.0
+heavy = true

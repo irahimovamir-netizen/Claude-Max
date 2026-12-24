@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="UnitDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/unit_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "ger_tank_03"
+side = "germany"
+kind = "tank"
+name_ru = "Pz.III Ausf. L"
+name_en = "Pz.III Ausf. L"
+hint_ru = "Недорогой танк со скорострельной 50-мм пушкой"
+hint_en = "Cheap tank with a quick 50 mm gun"
+model = "res://assets/models/tanks/ger_tank_03.glb"
+cost = Vector3i(310, 0, 85)
+limit = 10
+train_time = 20.0
+speed = 8.0
+sight = 64.0
+accuracy = 1.12
+hp = 620.0
+damage = 90.0
+reload = 3.5
+pen = 75.0
+armor = Vector3(65, 30, 40)
+gun_range = 78.0
+turret_speed = 36.0
+turn_speed = 44.0
+heavy = false

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="UnitDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/unit_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "ger_inf_05"
+side = "germany"
+kind = "inf"
+name_ru = "Сапёры"
+name_en = "Sappers"
+hint_ru = "Строят, чинят, ставят дым"
+hint_en = "Build, repair, lay smoke"
+model = "res://assets/models/soldiers/ger_inf_05.glb"
+cost = Vector3i(150, 0, 0)
+limit = 4
+train_time = 10.0
+speed = 4.2
+sight = 58.0
+men = 4
+weapons = PackedStringArray("mp40", "mp40", "kar98", "kar98")
+grenade = 110.0
+smoke = true
+engineer = true
