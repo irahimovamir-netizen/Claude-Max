@@ -1,3 +1,5 @@
 #!/bin/sh
-# Rebuild every tank model, two at a time.
-cd "$(dirname "$0")/blender" && printf '%s\n' ussr_tank_04 ger_tank_06 ussr_tank_06 ger_tank_03 | xargs -P 2 -I{} sh -c 'python3 tanks.py {} --shot > "${LOGS:-/tmp}/{}.log" 2>&1'
+# Rebuild every vehicle (or the given ids), two at a time.
+cd "$(dirname "$0")/blender"
+[ $# -eq 0 ] && set -- $(for s in ussr usa ger; do for i in 01 02 03 04 05 06 07 08 09 10; do echo ${s}_tank_$i; done; done)
+printf '%s\n' "$@" | xargs -P ${JOBS:-2} -I{} sh -c 'nice -n 5 python3 tanks.py {} > "${LOGS:-/tmp}/{}.log" 2>&1'

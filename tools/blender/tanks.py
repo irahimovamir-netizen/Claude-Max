@@ -91,15 +91,13 @@ def link_wide(split=False, col=(.13, .12, .11), horn=.09):
     def f(w, p):
         m = steel(col, .55, .75, .5)
         t = .03
-        o = [box(m, (w, p * .86, t), (0, 0, 0), bevel=.004)]
+        o = [box(m, (w, p * .88, t), (0, 0, 0), bevel=0)]
         for sx in (-1, 1):
-            o.append(box(m, (w * .40, p * .16, t * 1.7), (sx * w * .26, p * .18, t * .6), bevel=0))
-            o.append(box(m, (w * .40, p * .12, t * 1.4), (sx * w * .26, -p * .22, t * .5), bevel=0))
-            o.append(box(m, (w * .05, p * .8, t * 1.5), (sx * w * .475, 0, t * .3), bevel=0))
-        o.append(cyl(m, .014, w, (0, p * .46, 0), 'x', 6))
-        o.append(box(m, (.05, p * .5, horn), (0, 0, -horn / 2), bevel=0) if not split else box(m, (.035, p * .5, horn), (-.1, 0, -horn / 2), bevel=0))
-        if split:
-            o.append(box(m, (.035, p * .5, horn), (.1, 0, -horn / 2), bevel=0))
+            o.append(box(m, (w * .44, p * .18, t * 1.8), (sx * w * .27, p * .16, t * .6), bevel=0))
+        o.append(box(m, (w * .96, p * .12, t * 1.4), (0, -p * .24, t * .5), bevel=0))
+        o.append(cyl(m, .014, w, (0, p * .46, 0), 'x', 5))
+        for dx in ((-.1, .1) if split else (0,)):
+            o.append(box(m, (.035 if split else .05, p * .5, horn), (dx, 0, -horn / 2), bevel=0))
         return o
     return f
 
@@ -374,7 +372,7 @@ def kv1(m):
         H.append(box(m, (.74, 6.75, .015), (s * 1.3, 0, 1.28), bevel=.003))
         H.append(box(m, (.02, 6.75, .06), (s * 1.665, 0, 1.26), bevel=.004))
         for y in (3.0, 1.9, .6, -.7, -2.0, -3.05):
-            H.append(prism(m, [(0, 0), (.62, 0), (0, .26)], .012, (s * .985, y, 1.29), Matrix(((s, 0, 0), (0, 0, 1), (0, 1, 0))), .002))
+            H.append(prism(m, [(0, 0), (.60, 0), (0, .15)], .014, (s * .985, y, 1.29), Matrix(((s, 0, 0), (0, 0, 1), (0, 1, 0))), .002))
         for y in (3.45, -3.45):
             H.append(grid(m, 2, 6, lambda u, v, y=y, s=s: (s * (.95 + .72 * u), y - math.copysign(.09, y) + math.copysign(.2 * math.sin(v * 1.3), y), 1.28 - .26 * v * v), thick=.012))
         H.append(box(m, (.42, .95, .26), (s * 1.34, 1.25 if s > 0 else -1.35, 1.43), bevel=.015, seg=2))
@@ -629,6 +627,16 @@ def build(id_, fast=False):
     fn, col, camo, mudz = TANKS[id_]
     m = paint(col, .55, .75, mudz, camo=camo)
     H, T, Gn, W, meta = fn(m)
+    H, T, Gn = [[o for o in L if o] for L in (H, T, Gn)]
+    if '--raw' in sys.argv:          # quick look without baking
+        for o in list(W):
+            for q in o[3]:
+                mirror(q)
+        from preview import shot
+        for k, az in (('a', 145), ('b', 25)):
+            shot(f'{ROOT}/build/raw_{id_}_{k}.png', (0, .5, 1.1), 12, az, 18, (640, 360), 35, 6, 3.5)
+        print('RAW', id_, sum(tris(o) for o in everything()))
+        return
     # wheels carry their index in a second UV layer
     wl = []
     wheels = []
@@ -648,7 +656,7 @@ def build(id_, fast=False):
         if 'wid' in o.data.attributes:
             o.data.attributes.remove(o.data.attributes['wid'])
     t = meta['track']
-    tl, tab, L = track(id_ + '_track', -t['x'], t['width'], t['circles'], link_wide(t['split'], horn=t['horn']), t['pitch'], t['sag'])
+    tl, tab, L = track(id_ + '_track', -t['x'], t['width'], t['circles'], t.get('link') or link_wide(t['split'], horn=t['horn']), t['pitch'], t['sag'])
     tl.name = tl.data.name = 'TrackL'
     for a, b in ((w, 'WheelsR'), (tl, 'TrackR')):
         o = mirror(a)
@@ -676,9 +684,13 @@ def build(id_, fast=False):
 
 
 if __name__ == '__main__':
+    import sys as _s
+    _s.modules['tanks'] = _s.modules['__main__']
+    from park import PARK
+    TANKS.update(PARK)
     fast = '--fast' in sys.argv
     for i in [a for a in sys.argv[1:] if not a.startswith('--')] or TANKS:
         build(i, fast)
         if '--shot' in sys.argv:
             from preview import shot
-            shot(f'{ROOT}/build/{i}.png', (0, .3, 1.1), 11.5, 145, 22, (1400, 800), 35, 24, 3.5)
+            shot(f'{ROOT}/build/{i}.png', (0, .3, 1.1), 11.5, 145, 22, (1100, 640) if fast else (1400, 800), 35, 16 if fast else 24, 3.5)
