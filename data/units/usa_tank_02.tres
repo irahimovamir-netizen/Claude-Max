@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="UnitDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/unit_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "usa_tank_02"
+side = "usa"
+kind = "tank"
+name_ru = "M24 Chaffee"
+name_en = "M24 Chaffee"
+hint_ru = "Лёгкий, но с пушкой 75 мм"
+hint_en = "Light, but carries a 75 mm gun"
+model = "res://assets/models/tanks/usa_tank_02.glb"
+cost = Vector3i(290, 0, 75)
+limit = 8
+train_time = 23.0
+speed = 11.0
+sight = 60.0
+needs = ""
+hp = 480.0
+damage = 150.0
+reload = 5.0
+pen = 80.0
+armor = Vector3(45.0, 25.0, 20.0)
+gun_range = 78.0
+accuracy = 0.92
+turret_speed = 36.0
+turn_speed = 50.0
+heavy = false

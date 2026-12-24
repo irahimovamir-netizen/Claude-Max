@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="UnitDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/unit_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "usa_tank_06"
+side = "usa"
+kind = "tank"
+name_ru = "M4A3E2 Jumbo"
+name_en = "M4A3E2 Jumbo"
+hint_ru = "Штурмовой «Шерман» с толстым лбом. Нужна связь"
+hint_en = "Assault Sherman with a very thick front. Needs a signals post"
+model = "res://assets/models/tanks/usa_tank_06.glb"
+cost = Vector3i(500, 0, 170)
+limit = 16
+train_time = 36.0
+speed = 6.0
+sight = 62.0
+needs = "comms"
+hp = 1150.0
+damage = 150.0
+reload = 4.5
+pen = 80.0
+armor = Vector3(160.0, 85.0, 40.0)
+gun_range = 78.0
+accuracy = 0.92
+turret_speed = 18.0
+turn_speed = 38.0
+heavy = true

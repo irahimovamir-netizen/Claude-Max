@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="UnitDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/unit_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "ger_tank_02"
+side = "germany"
+kind = "tank"
+name_ru = "Pz. 38(t)"
+name_en = "Pz. 38(t)"
+hint_ru = "Лёгкий танк с 37-мм пушкой"
+hint_en = "Light tank with a 37 mm gun"
+model = "res://assets/models/tanks/ger_tank_02.glb"
+cost = Vector3i(210, 0, 45)
+limit = 6
+train_time = 20.0
+speed = 8.0
+sight = 56.0
+needs = ""
+hp = 380.0
+damage = 55.0
+reload = 3.0
+pen = 42.0
+armor = Vector3(45.0, 25.0, 20.0)
+gun_range = 72.0
+accuracy = 0.92
+turret_speed = 36.0
+turn_speed = 43.0
+heavy = false

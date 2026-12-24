@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="UnitDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/unit_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "ussr_tank_05"
+side = "ussr"
+kind = "tank"
+name_ru = "Т-34-85"
+name_en = "T-34-85"
+hint_ru = "Т-34 с мощной пушкой, бьёт «Тигра» в борт. Нужна связь"
+hint_en = "T-34 with a stronger gun, beats a Tiger from the side. Needs a signals post"
+model = "res://assets/models/tanks/ussr_tank_05.glb"
+cost = Vector3i(420, 0, 130)
+limit = 13
+train_time = 31.0
+speed = 9.0
+sight = 62.0
+needs = "comms"
+hp = 850.0
+damage = 180.0
+reload = 5.5
+pen = 125.0
+armor = Vector3(90.0, 55.0, 45.0)
+gun_range = 84.0
+accuracy = 1.0
+turret_speed = 18.0
+turn_speed = 46.0
+heavy = true

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BuildingDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/building_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "usa_bld_03"
+side = "usa"
+kind = "shop"
+name_ru = "Мастерская"
+name_en = "Workshop"
+hint_ru = "Открывает танки, чинит технику рядом"
+hint_en = "Unlocks tanks, repairs vehicles nearby"
+model = "res://assets/models/buildings/usa_bld_03.glb"
+hp = 1500.0
+cost = Vector3i(260, 0, 40)
+build_time = 45.0
+income = Vector3(0.0, 0.0, 0.0)
+half = Vector2(4.5, 3.5)

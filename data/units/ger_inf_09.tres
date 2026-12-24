@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="UnitDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/unit_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "ger_inf_09"
+side = "germany"
+kind = "inf"
+name_ru = "Офицер"
+name_en = "Officer"
+hint_ru = "Рядом с ним точнее стреляют и не бегут. Нужна казарма"
+hint_en = "Troops nearby shoot better and never flee. Needs barracks"
+model = "res://assets/models/soldiers/ger_inf_09.glb"
+cost = Vector3i(160, 10, 0)
+limit = 3
+train_time = 12.0
+speed = 4.3
+sight = 66.0
+role = "officer"
+needs = "barracks"
+men = 3
+weapons = PackedStringArray("p38", "mp40", "mp40")
+grenade = 0.0
+smoke = false

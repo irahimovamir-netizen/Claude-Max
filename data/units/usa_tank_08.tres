@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="UnitDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/unit_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "usa_tank_08"
+side = "usa"
+kind = "tank"
+name_ru = "M10"
+name_en = "M10"
+hint_ru = "Истребитель танков, башня без крыши"
+hint_en = "Tank destroyer, open turret"
+model = "res://assets/models/tanks/usa_tank_08.glb"
+cost = Vector3i(330, 0, 95)
+limit = 10
+train_time = 26.0
+speed = 8.0
+sight = 56.0
+needs = ""
+hp = 600.0
+damage = 170.0
+reload = 5.0
+pen = 120.0
+armor = Vector3(60.0, 25.0, 20.0)
+gun_range = 84.0
+accuracy = 1.0
+turret_speed = 36.0
+turn_speed = 43.0
+heavy = false

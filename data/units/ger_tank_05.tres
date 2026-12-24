@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="UnitDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/unit_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "ger_tank_05"
+side = "germany"
+kind = "tank"
+name_ru = "Panther G"
+name_en = "Panther G"
+hint_ru = "Крепкий лоб и лучшая пушка, слабый борт. Нужна связь"
+hint_en = "Tough front and a superb gun, weak sides. Needs a signals post"
+model = "res://assets/models/tanks/ger_tank_05.glb"
+cost = Vector3i(540, 0, 180)
+limit = 17
+train_time = 37.0
+speed = 9.0
+sight = 62.0
+needs = "comms"
+hp = 1000.0
+damage = 180.0
+reload = 5.0
+pen = 170.0
+armor = Vector3(150.0, 48.0, 42.0)
+gun_range = 88.0
+accuracy = 1.0
+turret_speed = 18.0
+turn_speed = 46.0
+heavy = true

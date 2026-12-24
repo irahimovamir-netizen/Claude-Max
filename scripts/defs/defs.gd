@@ -5,7 +5,7 @@ extends RefCounted
 static var units := {}
 static var buildings := {}
 static var weapons := {}
-static var by_side := {"ussr": [], "germany": []}
+static var by_side := {"ussr": [], "usa": [], "germany": []}
 
 
 static func boot() -> void:

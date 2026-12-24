@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="UnitDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/unit_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "ger_inf_08"
+side = "germany"
+kind = "inf"
+name_ru = "Медики"
+name_en = "Medics"
+hint_ru = "Лечат отряды рядом и возвращают раненых. Не стреляют"
+hint_en = "Heal squads nearby and bring back the wounded. Do not shoot"
+model = "res://assets/models/soldiers/ger_inf_08.glb"
+cost = Vector3i(130, 0, 0)
+limit = 2
+train_time = 10.0
+speed = 4.6
+sight = 58.0
+role = "medic"
+men = 2
+weapons = PackedStringArray("none")
+grenade = 0.0
+smoke = false

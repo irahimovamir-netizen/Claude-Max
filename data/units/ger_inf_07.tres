@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="UnitDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/unit_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "ger_inf_07"
+side = "germany"
+kind = "inf"
+name_ru = "Истребители танков"
+name_en = "Tank hunters"
+hint_ru = "Бьют технику вблизи, лучше в борт"
+hint_en = "Hit vehicles at close range, best from the side"
+model = "res://assets/models/soldiers/ger_inf_07.glb"
+cost = Vector3i(180, 25, 0)
+limit = 4
+train_time = 12.0
+speed = 4.3
+sight = 58.0
+role = "at"
+men = 4
+weapons = PackedStringArray("panzerschreck", "panzerfaust", "kar98", "kar98")
+grenade = 150.0
+smoke = false

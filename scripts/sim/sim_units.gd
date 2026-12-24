@@ -66,6 +66,8 @@ class Squad:
 	var throw := ""             # grenade or smoke to be thrown on arrival
 	var throw_at := Vector2.ZERO
 	var fix: Unit = null
+	var led := false            # an officer is near
+	var reveal := 0.0           # seconds a hidden shooter stays visible
 
 	func strength() -> float:
 		var s := 0.0
@@ -113,6 +115,8 @@ class Building:
 	var burst := 0
 	var burst_t := 0.0
 	var workers := 0
+	var turret := 0.0           # gun in a pit, relative to the building
+	var prev_turret := 0.0
 
 	func radius() -> float:
 		return maxf(bdef.half.x, bdef.half.y)
@@ -138,6 +142,8 @@ class SideState:
 	var ability_cd := 0.0
 	var ability_t := 0.0
 	var arty_cd := 30.0
+	var recon_cd := 20.0
+	var recon_t := 0.0
 	var bonus := 1.0
 	var lost_men := 0
 	var lost_tanks := 0

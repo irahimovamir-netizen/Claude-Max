@@ -15,6 +15,10 @@ class Soldier:
 	var gun: Node3D
 	var tool: Node3D
 	var muzzle: Node3D
+	var stand: Node3D            # weapon that stands on the ground when its crew stops
+	var stand_t := 0.0
+	const CARRY := {"mortar82": "tube", "mortar80": "tube", "mortar60": "tube", "m1919": "m1919_hand"}
+	const WOMEN := ["ussr_inf_04", "ussr_inf_08"]
 	var step_d := 0.0
 	var foot := 1.0
 	var tilt := Vector3.UP
@@ -42,20 +46,47 @@ class Soldier:
 		ap.add_animation_library("", lib)
 		ap.playback_default_blend_time = .22
 		var heads := Art.scene("res://assets/models/soldiers/heads.glb")
-		_attach(sk, "head", heads.get_node_or_null("Head%d" % (m.look % 6)))
+		var face := "Head%d" % (6 + m.look % 2 if def.id in WOMEN else m.look % 6)
+		_attach(sk, "head", heads.get_node_or_null(face))
 		heads.free()
-		var ws := Art.scene("res://assets/models/soldiers/weapons.glb")
-		gun = _attach(sk, "weapon", ws.get_node_or_null(m.weapon), true)
-		tool = _attach(sk, "weapon", ws.get_node_or_null("shovel"), true)
-		ws.free()
+		var held: String = CARRY.get(m.weapon, m.weapon)
+		gun = _attach(sk, "weapon", weapon(held), true)
+		if def.engineer:
+			tool = _attach(sk, "weapon", weapon("shovel"), true)
 		if gun:
-			muzzle = gun.get_node_or_null("Muzzle_" + m.weapon)
+			muzzle = gun.get_node_or_null("Muzzle_" + held)
+		if CARRY.has(m.weapon):
+			stand = weapon(m.weapon)
+			if stand:
+				stand.visible = false
+				stand.top_level = true
+				add_child(stand)
 		if tool:
 			tool.visible = false
 		var s := 1.0 + ((m.look / 7) % 7 - 3) * .012
 		body.scale = Vector3(s, s, s)
 		play("idle")
 		ap.seek(randf() * 2.0)
+
+	## A weapon model from one of the two sets, free of its scene.
+	static func weapon(k: String) -> Node3D:
+		for f in ["weapons", "weapons2"]:
+			var ws := Art.scene("res://assets/models/soldiers/%s.glb" % f)
+			var n: Node3D = ws.get_node_or_null(k)
+			if n:
+				ws.remove_child(n)
+				n.owner = null
+			ws.free()
+			if n:
+				return n
+		return null
+
+	## Barrel end of the weapon in use.
+	func barrel() -> Node3D:
+		if stand and stand.visible:
+			var z := stand.get_node_or_null("Muzzle_" + man.weapon)
+			return z if z else stand
+		return muzzle
 
 	func _attach(sk: Skeleton3D, bone: String, n: Node, at_bone := false) -> Node3D:
 		if n == null:
@@ -66,7 +97,8 @@ class Soldier:
 		var ba := BoneAttachment3D.new()
 		sk.add_child(ba)
 		ba.bone_idx = i
-		n.get_parent().remove_child(n)
+		if n.get_parent():
+			n.get_parent().remove_child(n)
 		n.owner = null
 		ba.add_child(n)
 		var rest := sk.get_bone_global_rest(i)
@@ -84,7 +116,8 @@ class Soldier:
 			ap.play(a, blend, sp)
 			if tool:
 				tool.visible = a == "dig"
-				gun.visible = a != "dig"
+				if gun:
+					gun.visible = a != "dig"
 		else:
 			ap.speed_scale = 1.0
 			if absf(ap.get_playing_speed() - sp) > .08 and a in LOOPS:
@@ -118,6 +151,8 @@ class Soldier:
 		var b := Basis(Vector3.UP, rotation.y)
 		var fw := (-b.z).slide(tilt).normalized()
 		basis = Basis(fw.cross(tilt).normalized(), tilt.normalized(), -fw)
+		if stand:
+			_place_stand(dt, map)
 		hold -= dt
 		auto_t -= dt
 		var v := man.prev.distance_to(man.pos) / Battle.STEP
@@ -135,8 +170,23 @@ class Soldier:
 					play("run" if speed > 2.4 else "walk", clampf(speed / (3.86 if speed > 2.4 else 1.48), .5, 1.6))
 		elif hold > 0 or auto_t > 0:
 			pass
+		elif stand and stand.visible and man.w.has("mortar"):
+			play("kneel")
 		else:
 			play(man.anim)
+
+	func _place_stand(dt: float, map: MapData) -> void:
+		stand_t = 0.0 if man.moving or man.hp <= 0 else stand_t + dt
+		var on := stand_t > .7
+		if on and not stand.visible:
+			var f := Battle.fwd(man.yaw)
+			var at := man.pos + f * (.75 if man.w.has("mortar") else .62)
+			stand.global_transform = Transform3D(Basis(Vector3.UP, man.yaw), Vector3(at.x, map.height(at.x, at.y), at.y))
+		elif on:
+			stand.global_rotation.y = lerp_angle(stand.global_rotation.y, man.yaw, minf(1, dt * 4))
+		stand.visible = on
+		if gun:
+			gun.visible = not on
 
 
 class TankV:
@@ -266,6 +316,11 @@ class BuildingV:
 	var scaffold: Node3D
 	var fall := 0.0
 	var ruined := false
+	var gun: Node3D
+	var barrel: Node3D
+	var muzzle: Node3D
+	var recoil := 0.0
+	var rest := Vector3.ZERO
 
 	func setup(u: Sim.Building, y: float) -> void:
 		b = u
@@ -282,9 +337,17 @@ class BuildingV:
 			m.material_override = s
 			m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 			mats.append(s)
+		gun = model.find_child("Gun", true, false)
+		barrel = model.find_child("Barrel", true, false)
+		muzzle = model.find_child("Muzzle", true, false)
+		if barrel:
+			rest = barrel.position
 		if not u.ready:
 			_scaffold()
 		grow()
+
+	func fire() -> void:
+		recoil = 1.0
 
 	func _scaffold() -> void:
 		scaffold = Node3D.new()
@@ -320,7 +383,11 @@ class BuildingV:
 			scaffold.queue_free()
 			scaffold = null
 
-	func update(dt: float) -> void:
+	func update(dt: float, alpha := 1.0) -> void:
+		if gun and b.alive:
+			gun.rotation.y = lerp_angle(b.prev_turret, b.turret, alpha)
+			recoil = move_toward(recoil, 0, dt * (9.0 if recoil > .75 else 1.3 if b.bdef.clip == 0 else 6.0))
+			barrel.position = rest + Vector3(0, 0, (.5 if b.bdef.clip == 0 else .16) * smoothstep(0, .75, recoil))
 		if b.alive:
 			if not b.ready or scaffold:
 				grow()

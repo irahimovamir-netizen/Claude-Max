@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="UnitDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/unit_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "ussr_tank_03"
+side = "ussr"
+kind = "tank"
+name_ru = "Т-70"
+name_en = "T-70"
+hint_ru = "Низкий лёгкий танк с крепким лбом"
+hint_en = "Low light tank with a tough front"
+model = "res://assets/models/tanks/ussr_tank_03.glb"
+cost = Vector3i(230, 0, 50)
+limit = 7
+train_time = 21.0
+speed = 9.0
+sight = 56.0
+needs = ""
+hp = 420.0
+damage = 70.0
+reload = 4.0
+pen = 50.0
+armor = Vector3(50.0, 20.0, 20.0)
+gun_range = 72.0
+accuracy = 0.92
+turret_speed = 36.0
+turn_speed = 46.0
+heavy = false

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BuildingDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/building_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "ger_bld_06"
+side = "germany"
+kind = "hospital"
+name_ru = "Госпиталь"
+name_en = "Hospital"
+hint_ru = "Лечит отряды в радиусе 25 метров"
+hint_en = "Heals squads within 25 metres"
+model = "res://assets/models/buildings/ger_bld_06.glb"
+hp = 800.0
+cost = Vector3i(180, 0, 0)
+build_time = 30.0
+income = Vector3(0.0, 0.0, 0.0)
+half = Vector2(4.5, 3.5)

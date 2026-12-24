@@ -474,20 +474,35 @@ ALL = dict(ussr_bld_01=ussr_hq, ussr_bld_03=ussr_shop, ussr_bld_04=ussr_ammo, us
 
 
 def main():
+    from bases import ALL2, GUN
+    ALL.update(ALL2)
     for k in [a for a in sys.argv[1:] if not a.startswith('--')] or ALL:
         reset()
-        FOOT.clear()
-        ANCH.clear()
-        o = finish({k: ALL[k]()}, k, 2048, 4, angle=60)[k]
-        export(f'{ROOT}/assets/models/buildings/{k}.glb', [o])
-        g = lambda p: [round(p[0], 2), round(p[2], 2), round(-p[1], 2)] if p else None
-        json.dump(dict(foot=[[round(x0, 2), round(-y1, 2), round(x1, 2), round(-y0, 2), h] for x0, y0, x1, y1, h in FOOT], height=round(o.dimensions.z, 2), **{a: g(p) for a, p in ANCH.items()}),
-                  open(f'{ROOT}/assets/models/buildings/{k}.json', 'w'))
+        for d in (FOOT, ANCH, GUN):
+            d.clear()
+        body = ALL[k]()
+        if '--raw' not in sys.argv:
+            parts = {k: body}
+            if GUN:
+                parts |= dict(Gun=GUN['turn'], Barrel=GUN['bar'])
+            res = finish(parts, k, 2048, 4, angle=60)
+            o = res[k]
+            if GUN:
+                for n in ('Gun', 'Barrel'):
+                    origin(res[n], GUN['pivot'])
+                parent_to(res['Barrel'], res['Gun'])
+                empty('Muzzle', GUN['muzzle'], res['Barrel'])
+            export(f'{ROOT}/assets/models/buildings/{k}.glb')
+            g = lambda p: [round(p[0], 2), round(p[2], 2), round(-p[1], 2)] if p else None
+            json.dump(dict(foot=[[round(x0, 2), round(-y1, 2), round(x1, 2), round(-y0, 2), h] for x0, y0, x1, y1, h in FOOT], height=round(o.dimensions.z, 2), **{a: g(p) for a, p in ANCH.items()}),
+                      open(f'{ROOT}/assets/models/buildings/{k}.json', 'w'))
+        print('TRIS', k, sum(tris(o) for o in everything()))
         if '--shot' in sys.argv:
             from preview import shot
             obj('g', [(-60, -60, 0), (60, -60, 0), (60, 60, 0), (-60, 60, 0)], [(0, 1, 2, 3)], earth())
-            shot(f'{ROOT}/build/{k}.png', (0, 0, 1), 17, 145, 28, (900, 600), 42, 12, 3.5)
+            shot(f'{ROOT}/build/{k}.png', (0, 0, 1), 17, 145, 28, (640, 427), 42, 5 if '--raw' in sys.argv else 12, 3.5)
 
 
 if __name__ == '__main__':
+    sys.modules['buildings'] = sys.modules['__main__']
     main()

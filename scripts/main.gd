@@ -6,6 +6,9 @@ var game: Game
 var layer: CanvasLayer
 var menu: Control
 var side := 0
+var army := "ussr"
+var foe := "germany"
+const ORDER := ["ussr", "usa", "germany"]         # west base first
 var level := 1
 var busy := false
 
@@ -16,7 +19,8 @@ func _ready() -> void:
 	get_tree().root.content_scale_factor = 1.0
 	if Cfg.phone:
 		get_tree().root.content_scale_factor = 1.22
-	side = Cfg.v.side
+	army = Cfg.v.army if Cfg.v.army in ORDER else "ussr"
+	foe = Cfg.v.foe if Cfg.v.foe in ORDER and Cfg.v.foe != army else ORDER[(ORDER.find(army) + 2) % 3]
 	level = Cfg.v.level
 	_quality()
 	layer = CanvasLayer.new()
@@ -79,7 +83,7 @@ func _start(s: int, with_hud: bool) -> void:
 		await get_tree().process_frame
 	game = Game.new()
 	add_child(game)
-	game.setup(s, level, Cfg.v.quality, with_hud)
+	game.setup(s, level, Cfg.v.quality, with_hud, pair())
 	game.finished.connect(func(to_menu):
 		if to_menu:
 			_back_battle()
@@ -91,6 +95,13 @@ func _start(s: int, with_hud: bool) -> void:
 	tw.tween_property(c, "modulate:a", 0.0, .5)
 	tw.tween_callback(c.queue_free)
 	busy = false
+
+
+## The two armies in the order of their bases: the USSR always starts in the west, Germany in the east.
+func pair() -> Array:
+	var p := [army, foe]
+	p.sort_custom(func(a, z): return ORDER.find(a) < ORDER.find(z))
+	return p
 
 
 func _back_battle() -> void:
@@ -158,11 +169,14 @@ func _page_main() -> void:
 	v.add_child(Look.label(Loc.t("subtitle"), 28, Look.AMBER))
 	_gap(v, 22)
 	v.add_child(Look.label(Loc.t("side"), 20, Look.DIM))
-	v.add_child(SettingsUi.choice([Loc.t("ussr"), Loc.t("germany")], side, func(i): side = i; Cfg.put("side", i), 25))
+	var names := [Loc.t("ussr"), Loc.t("usa"), Loc.t("germany")]
+	v.add_child(SettingsUi.choice(names, ORDER.find(army), func(i): _army(ORDER[i], foe), 25))
+	v.add_child(Look.label(Loc.t("foe"), 20, Look.DIM))
+	v.add_child(SettingsUi.choice(names, ORDER.find(foe), func(i): _army(army, ORDER[i]), 21))
 	v.add_child(Look.label(Loc.t("level"), 20, Look.DIM))
 	v.add_child(SettingsUi.choice([Loc.t("l0"), Loc.t("l1"), Loc.t("l2")], level, func(i): level = i; Cfg.put("level", i), 21))
 	_gap(v, 6)
-	var p := Look.button(Loc.t("play"), func(): _go(side), 34)
+	var p := Look.button(Loc.t("play"), func(): _go(pair().find(army)), 34)
 	p.add_theme_stylebox_override("normal", Look.box(Color(.62, .37, .08, .97), Look.AMBER, 1, 12))
 	p.add_theme_stylebox_override("hover", Look.box(Color(.76, .46, .10, 1), Look.AMBER, 1, 12))
 	p.add_theme_font_override("font", Look.head())
@@ -172,6 +186,19 @@ func _page_main() -> void:
 	v.add_child(Look.button(Loc.t("settings"), _page_settings, 22))
 	if not Cfg.phone:
 		v.add_child(Look.button(Loc.t("quit"), func(): get_tree().quit(), 22))
+
+
+func _army(a: String, f: String) -> void:
+	if a == f:                     # the two cannot be the same: swap them
+		if a == army:
+			a = foe
+		else:
+			f = army
+	army = a
+	foe = f
+	Cfg.put("army", a)
+	Cfg.put("foe", f)
+	_page_main.call_deferred()
 
 
 func _go(s: int) -> void:
@@ -221,7 +248,7 @@ func _auto(a: Dictionary) -> void:
 	var s := int(a.get("play", "-1"))
 	game = Game.new()
 	add_child(game)
-	game.setup(s, 1, q, a.get("ui", "1") == "1")
+	game.setup(s, 1, q, a.get("ui", "1") == "1", Array(a.get("armies", "ussr,germany").split(",")))
 	if a.has("seed"):
 		game.b.rng.seed = int(a.seed)
 	if s >= 0:
@@ -262,7 +289,7 @@ func _auto(a: Dictionary) -> void:
 		if a.has("sel"):
 			game.select_all()
 		if a.has("tab"):
-			game.hud.show_tab("build")
+			game.hud.show_tab(a.tab if a.tab != "1" else "build")
 		if game.hud:
 			game.hud.refresh()
 		await get_tree().process_frame

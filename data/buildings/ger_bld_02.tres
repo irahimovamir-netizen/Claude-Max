@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BuildingDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/building_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "ger_bld_02"
+side = "germany"
+kind = "barracks"
+name_ru = "Казарма"
+name_en = "Barracks"
+hint_ru = "Открывает штурмовиков, снайперов и офицера, пополняет отряды"
+hint_en = "Unlocks assault troops, snipers and the officer, refills squads"
+model = "res://assets/models/buildings/ger_bld_02.glb"
+hp = 1200.0
+cost = Vector3i(200, 0, 0)
+build_time = 30.0
+income = Vector3(0.0, 0.0, 0.0)
+half = Vector2(4.5, 3.5)

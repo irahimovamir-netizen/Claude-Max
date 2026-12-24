@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BuildingDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/building_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "ger_bld_07"
+side = "germany"
+kind = "comms"
+name_ru = "Узел связи"
+name_en = "Signals post"
+hint_ru = "Открывает тяжёлые танки, артиллерию и авиаразведку"
+hint_en = "Unlocks heavy tanks, artillery and air recon"
+model = "res://assets/models/buildings/ger_bld_07.glb"
+hp = 700.0
+cost = Vector3i(240, 40, 40)
+build_time = 45.0
+income = Vector3(0.0, 0.0, 0.0)
+half = Vector2(4.5, 3.5)

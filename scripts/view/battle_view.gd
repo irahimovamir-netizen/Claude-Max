@@ -23,6 +23,7 @@ var engines := {}
 var flags: Array = []
 var _shot_n := 0
 var daze := 0.0
+var _surf: Image
 
 
 func setup(battle: Battle, quality: int, side: int) -> void:
@@ -116,7 +117,7 @@ func _flag(p: Sim.Point) -> void:
 	cloth.mesh = pl
 	var m := ShaderMaterial.new()
 	var sh := Shader.new()
-	sh.code = "shader_type spatial; render_mode cull_disabled, diffuse_lambert_wrap; uniform vec3 col : source_color = vec3(.5); void vertex(){ float k = UV.x; VERTEX.z += sin(TIME*5.0 - k*7.0)*.16*k; VERTEX.y += -.22*k*k + sin(TIME*3.7 - k*4.0)*.05*k; } uniform int who = -1; float star(vec2 p){ float a = atan(p.x, p.y); float k = 6.28318/5.0; float s = abs(fract(a/k + .5) - .5)*k; return length(p)*(cos(s) + sin(s)*.95); } void fragment(){ vec3 c = col; vec2 p = (UV - .5)*vec2(2.1, 1.3); if (!FRONT_FACING) p.x = -p.x; if (who == 0) { c = mix(vec3(.72,.50,.10), c, smoothstep(.20,.215, star(p + vec2(.55,.22)))); } if (who == 1) { vec2 q = abs(p); float o = min(max(q.x-.40, q.y-.135), max(q.x-.135, q.y-.40)); float i = min(max(q.x-.40, q.y-.085), max(q.x-.085, q.y-.40)); c = mix(vec3(.80), c, smoothstep(-.004,.004,o)); c = mix(vec3(.02), c, smoothstep(-.004,.004,i)); } ALBEDO = c*(.86+.14*sin(UV.x*22.0 - TIME*5.0)); ROUGHNESS=.9; BACKLIGHT = c*.5; }"
+	sh.code = "shader_type spatial; render_mode cull_disabled, diffuse_lambert_wrap; uniform vec3 col : source_color = vec3(.5); void vertex(){ float k = UV.x; VERTEX.z += sin(TIME*5.0 - k*7.0)*.16*k; VERTEX.y += -.22*k*k + sin(TIME*3.7 - k*4.0)*.05*k; } uniform int who = -1; float star(vec2 p){ float a = atan(p.x, p.y); float k = 6.28318/5.0; float s = abs(fract(a/k + .5) - .5)*k; return length(p)*(cos(s) + sin(s)*.95); } void fragment(){ vec3 c = col; vec2 p = (UV - .5)*vec2(2.1, 1.3); if (!FRONT_FACING) p.x = -p.x; if (who == 0) { c = mix(vec3(.72,.50,.10), c, smoothstep(.20,.215, star(p + vec2(.55,.22)))); } if (who == 2) { c = mix(vec3(.74,.72,.66), c, smoothstep(.40,.415, star(p))); } if (who == 1) { vec2 q = abs(p); float o = min(max(q.x-.40, q.y-.135), max(q.x-.135, q.y-.40)); float i = min(max(q.x-.40, q.y-.085), max(q.x-.085, q.y-.40)); c = mix(vec3(.80), c, smoothstep(-.004,.004,o)); c = mix(vec3(.02), c, smoothstep(-.004,.004,i)); } ALBEDO = c*(.86+.14*sin(UV.x*22.0 - TIME*5.0)); ROUGHNESS=.9; BACKLIGHT = c*.5; }"
 	m.shader = sh
 	cloth.material_override = m
 	cloth.position = Vector3(1.08, 0, 0)
@@ -150,7 +151,7 @@ func _on(n: String, d: Dictionary) -> void:
 				tanks[u.uid] = v
 				if Sfx.on:
 					var a := AudioStreamPlayer3D.new()
-					var s: AudioStreamOggVorbis = load("res://assets/audio/%s.ogg" % ("engine_diesel" if u.side == 0 else "engine_petrol"))
+					var s: AudioStreamOggVorbis = load("res://assets/audio/%s.ogg" % engine_of(u.def))
 					s.loop = true
 					a.stream = s
 					a.bus = "Battle"
@@ -173,6 +174,13 @@ func _on(n: String, d: Dictionary) -> void:
 			else:
 				for m in u.men:
 					_man(m, u.def)
+		"man_gone":
+			_remove(d.m)
+		"saved":
+			for m in d.u.men:
+				_remove(m)
+		"trained":
+			Sfx.play("engine_start" if d.u is Sim.Tank else "gear", gpos(d.u.pos, 1))
 		"refill":
 			_man(d.m, d.u.def)
 		"building":
@@ -186,23 +194,19 @@ func _on(n: String, d: Dictionary) -> void:
 			var v: UnitView.BuildingV = blds[d.u.uid]
 			v.grow()
 			_chimney(v)
+			Sfx.play("hammer", v.position)
 			for i in 10:
 				fx.e(fx.smoke, v.position + Vector3(randf_range(-4, 4), .3, randf_range(-3, 3)), Vector3(0, .8, 0), Color(Fx.DUST, .3), .8, 3, 1.6)
 		"shot":
 			_shot(d)
 		"cannon":
-			var v: UnitView.TankV = tanks.get(d.u.uid)
-			if v == null:
-				return
-			v.fire()
-			var mz := v.muzzle.global_position if v.muzzle else v.global_position + Vector3(0, 2, 0)
-			var dr := Vector3(-sin(d.u.yaw + d.u.turret), 0, -cos(d.u.yaw + d.u.turret))
-			fx.cannon(mz, dr, gpos(Vector2(mz.x, mz.z)), d.u.def.heavy)
-			fx.shell_trail(mz, gpos(d.at, .4 if d.target is Sim.Squad or not d.hit else 1.5), d.u.side == 1)
-			Sfx.play("tank_heavy" if d.u.def.heavy else "tank", mz)
-			fx.after(1.2, func(): Sfx.play("reload", mz))
-			if cam:
-				_near(mz, 26, .25)
+			_cannon(d)
+		"rocket":
+			_rocket(d)
+		"mortar":
+			_mortar(d)
+		"recon":
+			_plane(d)
 		"pen":
 			var v: UnitView.TankV = tanks.get(d.t.uid)
 			if v:
@@ -221,8 +225,11 @@ func _on(n: String, d: Dictionary) -> void:
 				Sfx.play("ricochet", o, 5)
 		"blast":
 			var p := gpos(d.at, .1)
-			fx.blast(p, d.r, d.kind)
-			Sfx.play("explosion", p, {"grenade": -5.0, "shell": -1.0, "arty": 2.0, "big": 5.0}.get(d.kind, 0.0))
+			fx.blast(p, d.r, "small" if d.r < 1.0 else d.kind)
+			if d.r < 1.0:
+				Sfx.play("dirt", p, 6)
+				return
+			Sfx.play("grenade" if d.kind == "grenade" or d.r < 2 else "explosion", p, {"grenade": 0.0, "shell": -1.0, "mortar": -1.0, "arty": 2.0, "big": 5.0}.get(d.kind, 0.0) - (6.0 if d.r < 2 else 0.0))
 			if cam:
 				_near(p, 20 + d.r * 2, .6)
 				if cam.global_position.distance_to(p) < 24 + d.r:
@@ -296,7 +303,7 @@ func _man(m: Sim.Man, def: UnitDef) -> void:
 
 func _chimney(v: UnitView.BuildingV) -> void:
 	var s = v.info.get("smoke")
-	if s is Array and v.b.bdef.kind == "hq":
+	if s is Array and v.b.bdef.kind in ["hq", "barracks", "hospital"]:
 		var g := v.global_transform * Vector3(s[0], s[1], s[2])
 		var bld := v.b
 		var f := func(self_fn: Callable) -> void:
@@ -315,7 +322,8 @@ func _shot(d: Dictionary) -> void:
 		if s == null:
 			return
 		s.shot(d.w.burst > 1)
-		from = s.muzzle.global_position if s.muzzle and s.ap.active else s.position + Vector3(0, 1.2 if d.m.stance == 0 else .85 if d.m.stance == 1 else .35, 0) + dir * .7
+		var bar := s.barrel()
+		from = bar.global_position if bar and s.ap.active else s.position + Vector3(0, 1.2 if d.m.stance == 0 else .85 if d.m.stance == 1 else .35, 0) + dir * .7
 	elif d.by is Sim.Tank and tanks.has(d.by.uid):
 		var v: UnitView.TankV = tanks[d.by.uid]
 		from = (v.muzzle.global_position - v.global_position) * .55 + v.global_position + Vector3(0, .25, 0) if v.muzzle else v.global_position + Vector3(0, 2, 0)
@@ -329,15 +337,17 @@ func _shot(d: Dictionary) -> void:
 	if seen:
 		fx.rifle(from, dir, d.w.burst > 6)
 	Sfx.play(d.w.snd, from)
-	if d.w.burst == 1 and randf() < .3:
-		fx.after(.7, func(): Sfx.play("bolt", from))
+	if d.w.snd in ["rifle", "sniper"]:
+		fx.after(.75, func(): Sfx.play("bolt", from))
+	elif d.w.snd == "garand" and randf() < .125:
+		fx.after(.06, func(): Sfx.play("ping", from))          # the empty clip flies out
 	var to := gpos(d.at)
 	if d.hit:
 		to.y += .9 if d.t is Sim.Squad else 1.5
 	else:
 		to += Vector3(randfn(0, 1.0), 0, randfn(0, 1.0)) + dir * randf_range(-.5, 3)
 		to.y = b.map.height(to.x, to.z) + .05
-	var by_german: bool = d.by.side == 1
+	var by_german: bool = b.names[d.by.side] != "ussr"
 	if d.w.burst > 1 and _shot_n % (3 if d.w.burst > 6 else 5) == 0 or d.w.burst == 1 and randf() < .12:
 		fx.tracer(from, to, by_german)
 	if not seen:
@@ -360,15 +370,179 @@ func _shot(d: Dictionary) -> void:
 			Sfx.play("ricochet", to)
 
 
-func _lob(d: Dictionary) -> void:
-	var ws := Art.scene("res://assets/models/soldiers/weapons.glb")
-	var g: Node3D = ws.get_node_or_null("stick")
-	if g == null:
-		ws.free()
+func _remove(m: Sim.Man) -> void:
+	if men.has(m):
+		men[m].queue_free()
+		men.erase(m)
+
+
+## Engine by army and weight: Soviet diesels, German petrol V12, American radials and V8.
+static func engine_of(d: UnitDef) -> String:
+	if d.limit <= 7:
+		return "engine_light"
+	return {"ussr": "engine_diesel", "usa": "engine_radial", "germany": "engine_petrol"}[d.side]
+
+
+## Steps sound different on paving, rubble and earth.
+func _ground_snd(p: Vector3) -> String:
+	if _surf == null:
+		_surf = load("res://data/maps/%s_s1.png" % b.map.info.id).get_image()
+		if _surf.is_compressed():
+			_surf.decompress()
+	var m := b.map
+	var c := _surf.get_pixel(clampi(int((p.x - m.x0) / m.w * _surf.get_width()), 0, _surf.get_width() - 1), clampi(int((p.z - m.z0) / m.d * _surf.get_height()), 0, _surf.get_height() - 1))
+	return "step_rubble" if c.g > .45 else "step_stone" if c.r > .45 else "step"
+
+
+func _warm() -> void:
+	for u in b.units:
+		if u is Sim.Building and u.alive and not u.queue.is_empty():
+			Art.warm(u.queue[0].model)
+
+
+func _cannon(d: Dictionary) -> void:
+	var at: Vector2 = d.u.pos
+	var df: Resource
+	var yaw: float = d.u.yaw + d.u.turret
+	var mz: Vector3
+	if d.u is Sim.Tank:
+		var v: UnitView.TankV = tanks.get(d.u.uid)
+		if v == null:
+			return
+		df = d.u.def
+		v.fire()
+		mz = v.muzzle.global_position if v.muzzle else v.global_position + Vector3(0, 2, 0)
+		if df.hull_gun:
+			yaw = Battle.yaw_of(d.at - at)
+	else:
+		var v: UnitView.BuildingV = blds.get(d.u.uid)
+		if v == null:
+			return
+		df = d.u.bdef
+		v.fire()
+		mz = v.muzzle.global_position if v.muzzle else gpos(at, 1.5)
+	var dr := Vector3(-sin(yaw), 0, -cos(yaw))
+	var small: bool = df.damage < 100
+	var big: bool = df.damage >= 230
+	var to := gpos(d.at, .4 if d.target is Sim.Squad or not d.hit else 1.5)
+	if small:
+		fx.rifle(mz, dr, true)
+		fx.rifle(mz + dr * .5, dr, true)
+		fx.e(fx.star, mz + dr * .4, dr * 2, Color(4, 2.7, 1.4, 1), .9, 1.6, .08)
+	else:
+		fx.cannon(mz, dr, gpos(Vector2(mz.x, mz.z)), big)
+	fx.shell_trail(mz, to, b.names[d.u.side] != "ussr")
+	Sfx.play("cannon_s" if small else "tank_heavy" if df.damage >= 175 else "tank", mz, 3.0 if df.damage > 300 else 0.0)
+	if df.reload > 2:
+		fx.after(minf(1.2, df.reload * .4), func(): Sfx.play("reload", mz))
+	if cam and not small:
+		_near(mz, 26, .25)
+
+
+## Bazooka, Panzerschreck, Panzerfaust and the anti-tank rifle.
+func _rocket(d: Dictionary) -> void:
+	var s: UnitView.Soldier = men.get(d.m)
+	if s == null:
 		return
-	ws.remove_child(g)
-	g.owner = null
-	ws.free()
+	s.shot(false)
+	var bar := s.barrel()
+	var from := bar.global_position if bar and s.ap and s.ap.active else s.position + Vector3(0, 1.1, 0)
+	var to := gpos(d.at, 1.2 if d.hit else .2)
+	var dir := (to - from).normalized()
+	Sfx.play(d.w.snd, from)
+	if d.w.v > 200:
+		fx.rifle(from, dir, true)
+		fx.e(fx.star, from + dir * .4, dir, Color(4, 2.7, 1.4, 1), .7, 1.4, .08)
+		fx.tracer(from, to, false)
+		return
+	# flash in front, long tongue of smoke behind the shoulder
+	fx.e(fx.star, from + dir * .3, dir, Color(4, 2.6, 1.2, 1), .8, 1.5, .1)
+	fx.light(from, 5, 10, .15)
+	for i in fx.n(12):
+		var k := i / 12.0
+		fx.e(fx.smoke, from - dir * (1.4 + k * 1.6), -dir * randf_range(3, 11) + fx.ball(.6), Color(.66, .63, .58, randf_range(.3, .5)), .3, randf_range(1.4, 2.8), randf_range(.8, 1.8), -.01)
+	var g := MeshInstance3D.new()
+	var c := CylinderMesh.new()
+	c.top_radius = .02
+	c.bottom_radius = .045
+	c.height = .5
+	g.mesh = c
+	g.material_override = Art.box_mat(Color(.16, .17, .11), .6)
+	add_child(g)
+	g.quaternion = Quaternion(Vector3.UP, dir)
+	var tw := create_tween()
+	var last := [0.0]
+	tw.tween_method(func(t: float):
+		g.position = from.lerp(to, t) + Vector3(0, .8 * t * (1 - t), 0)
+		if t - last[0] > .06:
+			last[0] = t
+			fx.e(fx.fire, g.position - dir * .4, -dir * 2, Color(2.6, 1.8, 1.0, .9), .22, .45, .10)
+			fx.e(fx.smoke, g.position - dir * .5, fx.ball(.25), Color(.62, .60, .56, .32), .16, .8, 1.1, -.01), 0.0, 1.0, maxf(.08, d.t))
+	tw.tween_callback(g.queue_free)
+
+
+func _mortar(d: Dictionary) -> void:
+	var s: UnitView.Soldier = men.get(d.m)
+	if s == null:
+		return
+	var bar := s.barrel()
+	var from := bar.global_position if bar and s.ap and s.ap.active else s.position + Vector3(0, 1.0, 0)
+	var dir := (Vector3(d.at.x - d.m.pos.x, 0, d.at.y - d.m.pos.y).normalized() + Vector3.UP * 1.7).normalized()
+	fx.e(fx.star, from + dir * .2, dir, Color(3.6, 2.4, 1.2, 1), .5, 1.0, .08)
+	for i in fx.n(8):
+		fx.e(fx.smoke, from + dir * .2, dir * randf_range(1.5, 6) + fx.ball(.4), Color(.62, .59, .55, randf_range(.25, .45)), .2, randf_range(1.0, 1.9), randf_range(.8, 1.6), -.02)
+	Sfx.play("mortar", from)
+	var at := gpos(d.at, 1)
+	if d.t > 1.5:
+		fx.after(d.t - 1.1, func(): Sfx.play("whistle", at))
+
+
+## A light aeroplane crosses the field; flak bursts follow it when the enemy has a gun.
+func _plane(d: Dictionary) -> void:
+	var p := Art.scene("res://assets/models/buildings/plane.glb")
+	add_child(p)
+	for m in Art.meshes(p):
+		m.material_override = Art.solid(m.mesh.surface_get_material(0) if m.mesh.get_surface_count() else null, 0)
+	var x := 150.0 if d.side == 0 else -150.0
+	var z := randf_range(-25, 25)
+	p.rotation.y = b.side_yaw(d.side)
+	var snd: AudioStreamPlayer3D
+	if Sfx.on:
+		snd = AudioStreamPlayer3D.new()
+		var s: AudioStreamOggVorbis = load("res://assets/audio/plane.ogg")
+		s.loop = true
+		snd.stream = s
+		snd.bus = "Battle"
+		snd.unit_size = 34
+		snd.max_distance = 500
+		snd.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_IDLE_STEP
+		p.add_child(snd)
+		snd.play()
+	var prop := p.find_child("Gun", true, false) as Node3D
+	var last := [0.0]
+	var fly := func(t: float) -> void:
+		var k := t * 1.0
+		var turn := smoothstep(.42, .72, t) if d.shot else 0.0
+		p.position = Vector3(x - signf(x) * 300 * (k if not d.shot else minf(k, .42 + (k - .42) * .5)), 27 + sin(t * 9) * .8, z + turn * 90)
+		p.rotation = Vector3(0, b.side_yaw(d.side) + turn * 1.5 * signf(x) * -1, sin(t * 11) * .05 - turn * (1 - turn) * 2.4)
+		if prop:
+			prop.rotation.z = t * 900
+		if d.shot and t > .22 and t - last[0] > .018 and t < .8:
+			last[0] = t
+			var o := p.position + fx.ball(5) + Vector3(0, randf_range(-2, 2), 0)
+			fx.e(fx.star, o, Vector3.ZERO, Color(4, 2.6, 1.2, 1), 1.2, 2.2, .1)
+			for i in 4:
+				fx.e(fx.smoke, o + fx.ball(.4), fx.ball(.6), Color(.12, .11, .10, .75), .7, 2.4, 2.6, -.004)
+			Sfx.play("grenade", o, -4)
+	var tw := create_tween()
+	tw.tween_method(fly, 0.0, 1.0, 14.0)
+	tw.tween_callback(p.queue_free)
+
+
+func _lob(d: Dictionary) -> void:
+	var g := UnitView.Soldier.weapon({"ussr": "rgd33", "usa": "mk2", "germany": "stick"}[b.names[d.side]] if d.kind == "grenade" else "stick")
+	if g == null:
+		return
 	add_child(g)
 	var a := gpos(d.from, 1.7)
 	var z := gpos(d.at, .1)
@@ -392,7 +566,11 @@ func _death(d: Dictionary) -> void:
 		s.ap.play(a, .08)
 		if s.tool:
 			s.tool.visible = false
+		if s.gun:
 			s.gun.visible = true
+		if s.stand:
+			s.stand.queue_free()
+			s.stand = null
 	# ids, not nodes: a lambda that holds a freed node prints an error
 	var sid := s.get_instance_id()
 	fx.after(.7, func(): if is_instance_id_valid(sid): fx.body_fall(instance_from_id(sid).position))
@@ -473,10 +651,12 @@ func frame(dt: float, al: float) -> void:
 						var sd := Battle.fwd(m.yaw).orthogonal() * .11 * s.foot
 						_print(steps, _si, Vector2(s.position.x, s.position.z) + sd, m.yaw, 1)
 						_si = (_si + 1) % steps.instance_count
-						Sfx.play("step", s.position)
+						Sfx.play(_ground_snd(s.position), s.position, 3.0 if s.speed > 2.5 else 0.0)
+						if randf() < .12:
+							Sfx.play("gear", s.position)
 						if s.speed > 2.5 and randf() < .22 * fx.dens:
 							fx.e(fx.smoke, s.position + Vector3(0, .08, 0), Vector3(0, .35, 0), Color(Fx.DUST, .16), .15, .8, .8)
-				elif m.anim == "dig" and on and randf() < dt * 1.1:
+				elif m.anim == "dig" and u.def.engineer and on and randf() < dt * 1.1:
 					Sfx.play("hammer", s.position)
 					fx.dirt(s.position + Vector3(-sin(m.yaw), .1, -cos(m.yaw)) * .9)
 	for id in tanks:
@@ -522,7 +702,9 @@ func frame(dt: float, al: float) -> void:
 		var v: UnitView.BuildingV = blds[id]
 		if v.b.alive or not v.ruined:
 			v.visible = me < 0 or v.b.side == me or v.b.seen or not v.b.alive
-			v.update(dt)
+			v.update(dt, al)
+	if fr % 40 == 0:
+		_warm()
 	for i in range(bodies.size() - 1, -1, -1):
 		if time > bodies[i][1]:
 			var s: Node3D = bodies[i][0]
@@ -534,9 +716,9 @@ func frame(dt: float, al: float) -> void:
 		var p: Sim.Point = f.p
 		f.h.position.y = lerpf(f.h.position.y, 1.2 + 5.4 * absf(p.prog), minf(1, dt * 2))
 		var who := 0 if p.prog < 0 else 1
-		var c := Color(.55, .06, .04) if who == 0 else Color(.34, .37, .40)
+		var c: Color = {"ussr": Color(.55, .06, .04), "usa": Color(.05, .085, .16), "germany": Color(.34, .37, .40)}[b.names[who]]
 		if absf(p.prog) < .05:
 			c = Color(.62, .60, .55)
 		f.m.set_shader_parameter("col", c)
-		f.m.set_shader_parameter("who", who if absf(p.prog) >= .05 else -1)
+		f.m.set_shader_parameter("who", ["ussr", "germany", "usa"].find(b.names[who]) if absf(p.prog) >= .05 else -1)
 	fx.update(dt)

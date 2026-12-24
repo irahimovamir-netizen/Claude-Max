@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="UnitDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/unit_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "ger_tank_04"
+side = "germany"
+kind = "tank"
+name_ru = "Pz. IV H"
+name_en = "Pz. IV H"
+hint_ru = "Основной средний танк, сильная пушка"
+hint_en = "Main medium tank, strong gun"
+model = "res://assets/models/tanks/ger_tank_04.glb"
+cost = Vector3i(390, 0, 115)
+limit = 12
+train_time = 29.0
+speed = 8.0
+sight = 56.0
+needs = ""
+hp = 780.0
+damage = 170.0
+reload = 5.0
+pen = 125.0
+armor = Vector3(82.0, 38.0, 22.0)
+gun_range = 84.0
+accuracy = 1.0
+turret_speed = 36.0
+turn_speed = 43.0
+heavy = false

@@ -17,6 +17,9 @@ BASE = {'macrodetails/caucasian-male-young': 1, 'macrodetails/universal-male-you
 P0 = mh.human(BASE)
 B0 = mh.to_blender(P0) + [0, 0, LIFT]
 J0 = {k: v + [0, 0, LIFT] for k, v in mh.joints(P0).items()}
+WOMEN = ('ussr_inf_04', 'ussr_inf_08')
+FEMALE = any(a in WOMEN for a in sys.argv[1:])
+BASE_F = {'macrodetails/caucasian-female-young': 1, 'macrodetails/universal-female-young-averagemuscle-averageweight': 1}
 TEX = mh.A + 'textures/'
 
 # ------------------------------------------------------------ skeleton (21 bones + weapon)
@@ -52,6 +55,36 @@ def reduced():
 
 
 W0 = reduced()
+
+
+def frame_(a, b):
+    d = (b - a) / np.linalg.norm(b - a)
+    x = np.cross(d, (0, 1, 0) if abs(d[1]) < .9 else (0, 0, 1))
+    x /= np.linalg.norm(x)
+    return np.stack([x, d, np.cross(x, d)], 1)
+
+
+def warp(V, W):
+    """Moves points of the female body onto the common skeleton, bone by bone."""
+    if not FEMALE:
+        return V
+    out = np.zeros_like(V)
+    for i, (n, _, h, t) in enumerate(BONES):
+        a0, a1, b0, b1 = JF[h], JF[t], J0[h], J0[t]
+        k = np.linalg.norm(b1 - b0) / np.linalg.norm(a1 - a0)
+        A = frame_(b0, b1) @ np.diag([1, k, 1]) @ frame_(a0, a1).T
+        out += ((V - a0) @ A.T + b0) * W[:, i:i + 1]
+    return out
+
+
+if FEMALE:
+    P0 = mh.human(BASE_F)
+    _B = mh.to_blender(P0)
+    JF = {k: v for k, v in mh.joints(P0).items()}
+    _l = J0['foot.L____head'][2] - JF['foot.L____head'][2]
+    JF = {k: v + [0, 0, _l] for k, v in JF.items()}
+    B0 = warp(_B + [0, 0, _l], W0)
+    FLIFT = _l
 
 
 def rot_axis(a, deg):
@@ -160,13 +193,17 @@ def detail(tex, sigma=45, power=.8):
     return out
 
 
-def cloth_mat(col, tex=None, mud=.55, var=.18, strength=1.1, quilt=False, camo=None, worn=.3):
+def cloth_mat(col, tex=None, mud=.55, var=.18, strength=1.1, quilt=False, camo=None, worn=.3, splinter=False):
     g = G('uniform')
     z = g.xyz()[2]
     c = g.mix(g.noise(6, 6, .65), [x * (1 - var) for x in col], [min(1, x * (1 + var)) for x in col])
     if camo:
         for i, cc in enumerate(camo):
-            c = g.mix(g.ramp(g.noise(5 + i * 2, 1.2, .4), .56, .585), c, cc)
+            if splinter:      # sharp cornered patches
+                q = g.xyz(g.voro(7 + i * 2.6, out=1))[0]
+                c = g.mix(g.math('GREATER_THAN', q, .60), c, cc)
+            else:
+                c = g.mix(g.ramp(g.noise(5 + i * 2, 1.2, .4), .56, .585), c, cc)
     normal = None
     if tex:
         c = g.mix(1., c, g.mix(1., g.img(detail(tex), cs='Non-Color'), (2, 2, 2), 'MULTIPLY'), 'MULTIPLY')
@@ -240,9 +277,9 @@ class Man:
     # ---- clothes
     def clothes(s, suit, top, bottom, legs):
         a, V, r, w = mh.fit(f'proxies/outfit_male_casualsuit0{suit}.pack', P0)
-        V = mh.to_blender(V) + [0, 0, LIFT]
         W = (W0[r] * w[:, :, None]).sum(1).clip(0)
         W /= W.sum(1, keepdims=True)
+        V = warp(mh.to_blender(V) + [0, 0, FLIFT if FEMALE else LIFT], W)
         sz = np.cumsum(a['faceSizes'])[:-1]
         F, U = np.split(a['faceVerts'], sz), np.split(a['faceUVs'], sz)
         uv = a['uvs'].reshape(-1, 2)
@@ -259,12 +296,13 @@ class Man:
         tv = np.zeros(len(V), bool)
         for i in np.nonzero(trouser)[0]:
             tv[F[i]] = 1
+        tk = s.k.get('tuck', .48)
         for S, sx in (('L', -1), ('R', 1)):
             kn, an = J0[f'lowerleg01.{S}____head'], J0[f'foot.{S}____head']
-            k = tv & (V[:, 0] * sx > 0) & (V[:, 2] < .48)
+            k = tv & (V[:, 0] * sx > 0) & (V[:, 2] < tk)
             t = np.clip((V[k, 2] - an[2]) / (kn[2] - an[2]), 0, 1.2)
             ax = an[:2] + (kn - an)[:2] * t[:, None] + [0, -.012]
-            sh = np.clip((.48 - V[k, 2]) / .05, 0, 1)
+            sh = np.clip((tk - V[k, 2]) / .05, 0, 1)
             sc = 1 - .42 * sh
             V[k, :2] = ax + (V[k, :2] - ax) * sc[:, None]
             # breeches: a little fuller above the boots
@@ -300,8 +338,9 @@ class Man:
 
     def shoes(s, which='shoes03', col=(.045, .03, .022)):
         a, V, r, w = mh.fit(f'proxies/shoes_{which}.pack', P0)
-        V = mh.to_blender(V) + [0, 0, LIFT]
         W = (W0[r] * w[:, :, None]).sum(1).clip(0)
+        W /= W.sum(1, keepdims=True)
+        V = warp(mh.to_blender(V) + [0, 0, FLIFT if FEMALE else LIFT], W)
         F = np.split(a['faceVerts'], np.cumsum(a['faceSizes'])[:-1])
         o = obj('shoes', V, F, leather(col), 60, a['uvs'].reshape(-1, 2)[a['faceUVs']])
         add_weights(o, W / W.sum(1, keepdims=True))
@@ -309,7 +348,7 @@ class Man:
         s.parts.append(o)
         return s
 
-    def legs(s, kind, col):
+    def legs(s, kind, col, top=.475):
         """High boots or puttees lofted around the shins."""
         V, F = B0[:13380], mh.BA['faceVerts'].reshape(-1, 4)
         F = F[(F < 13380).all(1)]
@@ -317,11 +356,11 @@ class Man:
             Fl = F[(V[F][:, :, 0] * sx > .05).all(1) & (V[F][:, :, 2] < .62).all(1)]
             kn, an = J0[f'lowerleg01.{S}____head'], J0[f'foot.{S}____head']
             rings = []
-            zs = np.linspace(.085, .475, 10 if kind == 'boot' else 26)
+            zs = np.linspace(.085, top, 26 if kind == 'wrap' else 10)
             for i, z in enumerate(zs):
                 t = (z - an[2]) / (kn[2] - an[2])
                 c = an + (kn - an) * max(t, 0)
-                off = .014 + .007 * max(0, (z - .3) / .17) if kind == 'boot' else .009 + .004 * (i % 2)
+                off = .014 + .007 * max(0, (z - .3) / .17) if kind == 'boot' else .013 if kind == 'gaiter' else .009 + .004 * (i % 2)
                 if kind == 'boot' and z < .24:
                     off += .006 * math.sin(z * 90)
                 rings.append(slice_ring(V, Fl, (c[0], c[1], z), (0, 0, 1), (0, 1, 0), 16, off))
@@ -339,11 +378,11 @@ class Man:
             s.parts.append(o)
         return s
 
-    def hands(s, tex='skin_young_caucasian_male.jpg', gloves=None):
+    def hands(s, tex='skin_young_caucasian_male.jpg', gloves=None, up=.5):
         F = mh.BA['faceVerts'].reshape(-1, 4)
         UV = mh.BA['uvs'].reshape(-1, 2)[mh.BA['faceUVs'].reshape(-1, 4)]
         hw = W0[:, [BN.index('hand.L'), BN.index('hand.R')]].sum(1) + .5 * W0[:, [BN.index('farm.L'), BN.index('farm.R')]].sum(1)
-        k = (hw[F] > .5).all(1) & (F < 13380).all(1)
+        k = (hw[F] > up).all(1) & (F < 13380).all(1)
         f = F[k]
         used = np.unique(f)
         mp = -np.ones(len(B1), int)
@@ -357,6 +396,7 @@ class Man:
 
     def skirt(s, col, z0=1.02, z1=.80, flare=.022, **k):
         """Tunic skirt below the belt."""
+        z0 = min(z0, s.tr[0][np.unique(np.concatenate(s.tr[1]))][:, 2].max() - .03)
         rings = []
         for i, z in enumerate(np.linspace(z0, z1, 6)):
             r = slice_ring(*s.tr, (0, 0, z), (0, 0, 1), (0, 1, 0), 44, .012 + flare * (i / 5) ** 1.2)
@@ -473,6 +513,10 @@ class Man:
                     rx, ry, h = .118, .137, .128
                     low = -.012 - .012 * max(0, -sa) - .004 * abs(ca)
                     fl, dr = .014 + .006 * max(0, sa) ** 2, .022
+                elif kind == 'm1':
+                    rx, ry, h = .121, .141, .133
+                    low = -.016 - .010 * max(0, -sa) - .012 * abs(ca) ** 2
+                    fl, dr = .007 + .016 * max(0, sa) ** 3 + .004 * max(0, -sa), .013
                 else:
                     rx, ry, h = .116, .134, .122
                     side = abs(ca) ** 1.5
@@ -501,16 +545,24 @@ class Man:
         o = obj('helmet', V, F, rim, 60)
         weld(o, 1e-4)
         obs = [o]
-        if kind == 'm40':
+        if kind == 'm1':
+            obs.append(tube(rim, [((.121 + .008) * math.cos(a), (.141 + .008 + .016 * max(0, math.sin(a)) ** 3) * math.sin(a), -.016 - .010 * max(0, -math.sin(a)) - .012 * abs(math.cos(a)) ** 2 - .013) for a in np.linspace(0, 2 * np.pi, 36, endpoint=False)], .0025, 5, True))
+        elif kind == 'm40':
             for sx in (-1, 1):
                 obs.append(cyl(rim, .007, .008, (sx * .114, .035, .035), 'x', 8))
         else:
             for a in (40, 140, 220, 320):
                 obs.append(cyl(rim, .005, .006, (.112 * math.cos(R(a)), .13 * math.sin(R(a)), .02), rot=Vector((math.cos(R(a)), math.sin(R(a)), .2)).to_track_quat('Z', 'Y').to_matrix(), n=8))
         # leaves / scrim on the net
+        if net and kind == 'm1':
+            sm_ = cloth(tuple(x * .7 for x in net), 0, .2)
+            q = lambda a, t: ((.1235 * math.sin(t) ** .86 * math.cos(a), .1435 * math.sin(t) ** .86 * math.sin(a), .1335 * math.cos(t) ** .92 - .018 * (1 - math.cos(t)) ** 1.4 + .002))
+            for k in range(18):
+                for d in (-1, 1):
+                    obs.append(tube(sm_, [q(k * 2 * math.pi / 18 + d * t * .55, max(t, .02)) for t in np.linspace(.12, 1.5, 9)], .0017, 3))
         if net:
             rng = np.random.RandomState(5)
-            for _ in range(26):
+            for _ in range(26 if kind != 'm1' or s.k.get('leaves') else 7):
                 a, t = rng.uniform(0, 2 * np.pi), rng.uniform(.5, 1.45)
                 p = Vector((.122 * math.sin(t) ** .86 * math.cos(a), .141 * math.sin(t) ** .86 * math.sin(a), .125 * math.cos(t) ** .92 + .003))
                 l = rng.uniform(.018, .034)
@@ -545,7 +597,7 @@ class Man:
         s.parts += rigid(obs, 'chest')
         return s
 
-    def done(s, id_, target=15000):
+    def done(s, id_, target=15000, raw=False):
         for o in s.parts:
             if o.data.uv_layers and 'src' in o.data.uv_layers:
                 pass
@@ -553,6 +605,8 @@ class Man:
                 o.data.uv_layers.new(name='src')
         ob = join(s.parts, 'Body')
         ob.data.validate()
+        if raw:
+            return ob, None
         uv_atlas(ob, margin=.0025, angle=75)
         paths = bake(ob, id_, 2048 if '--hq' in sys.argv else 1024, 10)
         set_material(ob, baked_material(id_, paths))
@@ -814,6 +868,7 @@ def ger_inf_05():
 MEN = dict(ussr_inf_01=ussr_inf_01, ussr_inf_02=ussr_inf_02, ussr_inf_03=ussr_inf_03, ussr_inf_05=ussr_inf_05, ger_inf_01=ger_inf_01, ger_inf_02=ger_inf_02, ger_inf_03=ger_inf_03, ger_inf_05=ger_inf_05)
 
 # ------------------------------------------------------------ heads: six faces shared by both armies
+BUN = 'bun'
 HEADS = [
     ('skin_young_caucasian_male', {'macrodetails/caucasian-male-young': 1}, (.045, .028, .016)),
     ('skin_young_caucasian_male2', {'macrodetails/caucasian-male-young': 1, 'nose/nose-scale-horiz-incr': .5, 'chin/chin-width-incr': .5}, (.17, .11, .05)),
@@ -821,6 +876,8 @@ HEADS = [
     ('skin_young_asian_male', {'macrodetails/asian-male-young': .8, 'macrodetails/caucasian-male-young': .2}, (.012, .010, .009)),
     ('skin_old_caucasian_male', {'macrodetails/caucasian-male-old': .7, 'macrodetails/caucasian-male-young': .3}, (.16, .15, .14)),
     ('skin_young_caucasian_male', {'macrodetails/caucasian-male-young': 1, 'head/head-square': .7, 'nose/nose-hump-incr': .7, 'mouth/mouth-scale-horiz-incr': .4}, (.09, .055, .03)),
+    ('skin_young_caucasian_female', {'macrodetails/caucasian-female-young': 1}, (.12, .070, .032)),
+    ('skin_young_caucasian_female2', {'macrodetails/caucasian-female-young': 1, 'cheek/l-cheek-bones-incr': .4, 'cheek/r-cheek-bones-incr': .4}, (.040, .024, .014)),
 ]
 
 
@@ -835,7 +892,8 @@ def heads(shot_=False):
         miss = set(tw) - set(w)
         if miss:
             print('missing targets', miss)
-        w |= {k: v for k, v in BASE.items() if 'universal' in k}
+        lady = 'female' in skin
+        w |= {k: v for k, v in (BASE_F if lady else BASE).items() if 'universal' in k}
         P = mh.human(w)
         B = mh.to_blender(P) + [0, 0, LIFT]
         J = {k: v + [0, 0, LIFT] for k, v in mh.joints(P).items()}
@@ -859,8 +917,8 @@ def heads(shot_=False):
         hc = g.mix(strands, [q * .5 for q in hair], [q * 1.7 for q in hair])
         # stubble
         sb = g.mul(g.ramp(z, hz + .02, hz - .02), g.ramp(y, .07, .10))
-        col = g.mix(g.mul(sb, .16 + .05 * i), col, [q * .7 + .02 for q in hair])
-        col = g.mix(g.mul(g.ramp(g.noise(13, 6, .7), .5, .68), .42), col, (.085, .06, .045))
+        col = g.mix(g.mul(sb, 0 if lady else .16 + .05 * i), col, [q * .7 + .02 for q in hair])
+        col = g.mix(g.mul(g.ramp(g.noise(13, 6, .7), .5, .68), .18 if lady else .42), col, (.085, .06, .045))
         col = g.mix(1., col, (.95, .86, .82), 'MULTIPLY')
         col = g.mix(hm, col, hc)
         m = g.out(col, g.mix(hm, (.55,) * 3, (.85,) * 3), 0, g.bump(g.add(g.mul(hm, g.add(strands, .6)), g.mul(g.noise(150, 3), .05)), .5, .006), .04, .9)
@@ -872,7 +930,22 @@ def heads(shot_=False):
         ge = G('eye')
         me = ge.out(ge.img(TEX + ('eyes_brown.png' if i % 2 == 0 else 'eyes_grey.png')), .25, 0, None, None)
         e = obj('e', V, np.split(a['faceVerts'], np.cumsum(a['faceSizes'])[:-1]), me, 180, a['uvs'].reshape(-1, 2)[a['faceUVs']])
-        h = join([o, e], f'Head{i}')
+        ex = [e]
+        if lady:      # short wavy hair that shows below the cap
+            hm_ = G('hairs')
+            st_ = hm_.noise(1, 5, .7, (150, 150, 14), dist=.4)
+            mt = hm_.out(hm_.mix(st_, [q * .45 for q in hair], [q * 1.9 for q in hair]), .55, 0, hm_.bump(st_, .8, .006), .06, .9)
+            c0 = hb + np.array([0, .004, .105])
+            rings = []
+            for zz, rr in ((.055, .080), (.02, .094), (-.03, .098), (-.075, .096), (-.115, .088), (-.135, .070)):
+                rings.append([c0 + np.array([rr * .92 * math.cos(a) * (1 + .03 * math.sin(a * 9 + zz * 40)), -.012 + rr * 1.10 * math.sin(a) * (1 + .03 * math.sin(a * 7)), zz + .006 * math.sin(a * 5)]) for a in np.linspace(math.radians(158), math.radians(382), 26)])
+            hh = loft(mt, rings, closed=False, caps=False, smooth=80)
+            solid(hh, .012)
+            ex.append(hh)
+        for q in ex:
+            if 'src' not in q.data.uv_layers:
+                q.data.uv_layers.new(name='src')
+        h = join([o] + ex, f'Head{i}')
         uv_atlas(h, angle=80, margin=.004)
         p = bake(h, f'head{i}', 512, 24)
         set_material(h, baked_material(f'head{i}', p))
@@ -882,23 +955,25 @@ def heads(shot_=False):
         h.hide_render = False
     if shot_:
         for i, h in enumerate(out):
-            h.location.x = -(i - 2.5) * .3
+            h.location.x = -(i - 3.5) * .3
         from preview import shot
-        shot(f'{ROOT}/build/heads.png', (0, 0, 1.62), 2.6, 170, 4, (1500, 500), 40, 32, 3)
+        shot(f'{ROOT}/build/heads.png', (0, 0, 1.62), 3.4, 170, 4, (1700, 460), 40, 12, 3)
         for h in out:
             h.location.x = 0
     export(f'{ROOT}/assets/models/soldiers/heads.glb', out)
 
 
 def main():
+    from troops import MEN2
+    MEN.update(MEN2)
     a = [x for x in sys.argv[1:] if not x.startswith('--')]
     ids = list(MEN) + ['heads'] if a == ['all'] else a
     for i in ids:
         if i == 'heads':
             heads('--shot' in sys.argv)
             continue
-        ob, arm = MEN[i]().done(i)
-        print('TRIS', tris(ob))
+        ob, arm = MEN[i]().done(i, raw='--raw' in sys.argv)
+        print('TRIS', i, tris(ob))
         if '--shot' in sys.argv:
             from preview import shot
             d = ob.copy()
@@ -908,10 +983,13 @@ def main():
             d.parent = None
             d.location = (1.15, 0, 0)
             d.rotation_euler = (0, 0, math.pi)
-            shot(f'{ROOT}/build/{i}.png', (.57, 0, .92), 4.6, 172, 8, (1000, 900), 28, 24, 3)
+            shot(f'{ROOT}/build/{i}.png', (.57, 0, .92), 4.6, 172, 8, (720, 640), 28, 8, 3)
             bpy.data.objects.remove(d)
+        if '--raw' in sys.argv:
+            continue
         export(f'{ROOT}/assets/models/soldiers/{i}.glb', [ob, arm], skins=True)
 
 
 if __name__ == '__main__':
+    sys.modules['soldiers'] = sys.modules['__main__']
     main()

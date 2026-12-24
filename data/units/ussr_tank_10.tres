@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="UnitDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/unit_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "ussr_tank_10"
+side = "ussr"
+kind = "tank"
+name_ru = "ИСУ-152"
+name_en = "ISU-152"
+hint_ru = "Тяжёлая самоходка: один выстрел решает много. Нужна связь"
+hint_en = "Heavy assault gun: one shot settles a lot. Needs a signals post"
+model = "res://assets/models/tanks/ussr_tank_10.glb"
+cost = Vector3i(580, 0, 210)
+limit = 18
+train_time = 39.0
+speed = 5.0
+sight = 62.0
+needs = "comms"
+hp = 1150.0
+damage = 450.0
+reload = 14.0
+pen = 130.0
+armor = Vector3(130.0, 90.0, 60.0)
+gun_range = 84.0
+accuracy = 1.0
+turret_speed = 18.0
+turn_speed = 36.0
+heavy = true
+arc = 10.0

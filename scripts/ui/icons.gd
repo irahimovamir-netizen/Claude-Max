@@ -31,6 +31,41 @@ static func draw(c: CanvasItem, k: String, p: Vector2, s: float, col: Color) -> 
 			for i in 10:
 				o.append(p + Vector2.from_angle(-PI / 2 + i * PI / 5) * (9.0 if i % 2 == 0 else 3.7) * u)
 			c.draw_colored_polygon(o, col)
+		"wstar":
+			c.draw_arc(p, 9.2 * u, 0, TAU, 32, Color(.93, .93, .90), 1.6 * u, true)
+			var o := PackedVector2Array()
+			for i in 10:
+				o.append(p + Vector2.from_angle(-PI / 2 + i * PI / 5) * (7.4 if i % 2 == 0 else 2.9) * u)
+			c.draw_colored_polygon(o, Color(.93, .93, .90))
+		"scope":
+			c.draw_arc(p, 7.5 * u, 0, TAU, 28, col, 1.6 * u, true)
+			c.draw_line(p + Vector2(-9, 0) * u, p + Vector2(9, 0) * u, col, 1.3 * u)
+			c.draw_line(p + Vector2(0, -9) * u, p + Vector2(0, 9) * u, col, 1.3 * u)
+		"mortar":
+			c.draw_line(p + Vector2(-2, 7) * u, p + Vector2(5, -8) * u, col, 4.2 * u)
+			c.draw_line(p + Vector2(3, -3) * u, p + Vector2(8, 8) * u, col, 1.8 * u)
+			c.draw_line(p + Vector2(-8, 8) * u, p + Vector2(3, 8) * u, col, 2.4 * u)
+		"at":
+			c.draw_line(p + Vector2(-9, 5) * u, p + Vector2(5, -3) * u, col, 3.4 * u)
+			c.draw_colored_polygon(P.call([4, -7, 10, -6, 7, 1]), col)
+		"medic":
+			for a in [Vector2(8, 2.8), Vector2(2.8, 8)]:
+				c.draw_rect(Rect2(p - a * u, a * 2 * u), Color(.86, .16, .12) if col.v > .6 else col)
+		"officer":
+			for y in [-4.0, 2.0, 8.0]:
+				c.draw_polyline(P.call([-7, y, 0, y - 5, 7, y]), col, 2.2 * u, true)
+		"crew":
+			c.draw_circle(p + Vector2(0, -1) * u, 7 * u, col)
+			c.draw_rect(Rect2(p + Vector2(-8, 1) * u, Vector2(16, 7) * u), Color(.05, .055, .045))
+			c.draw_circle(p + Vector2(0, 2) * u, 4 * u, col)
+		"plane":
+			c.draw_colored_polygon(P.call([-1.6, -9, 1.6, -9, 2, 8, -2, 8]), col)
+			c.draw_colored_polygon(P.call([-10, -1, 0, -5, 10, -1, 10, 2, 0, 0, -10, 2]), col)
+			c.draw_colored_polygon(P.call([-4, 6, 4, 6, 4, 8.4, -4, 8.4]), col)
+		"crate":
+			c.draw_rect(Rect2(p + Vector2(-7, -5) * u, Vector2(14, 12) * u), col, false, 2 * u)
+			c.draw_line(p + Vector2(-7, -5) * u, p + Vector2(7, 7) * u, col, 1.8 * u)
+			c.draw_line(p + Vector2(0, -10) * u, p + Vector2(0, -5) * u, col, 1.8 * u)
 		"cross":
 			for a in [Vector2(9, 3), Vector2(3, 9)]:
 				c.draw_rect(Rect2(p - a * u, a * 2 * u), Color(.93, .93, .90))

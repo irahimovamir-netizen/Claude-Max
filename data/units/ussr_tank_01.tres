@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="UnitDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/unit_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "ussr_tank_01"
+side = "ussr"
+kind = "tank"
+name_ru = "Т-26"
+name_en = "T-26"
+hint_ru = "Дешёвый лёгкий танк против пехоты"
+hint_en = "Cheap light tank against infantry"
+model = "res://assets/models/tanks/ussr_tank_01.glb"
+cost = Vector3i(200, 0, 40)
+limit = 6
+train_time = 20.0
+speed = 7.0
+sight = 56.0
+needs = ""
+hp = 350.0
+damage = 70.0
+reload = 3.5
+pen = 45.0
+armor = Vector3(18.0, 15.0, 15.0)
+gun_range = 72.0
+accuracy = 0.92
+turret_speed = 36.0
+turn_speed = 41.0
+heavy = false

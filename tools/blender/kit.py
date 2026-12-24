@@ -658,7 +658,8 @@ def bake(ob, name, res=1024, samples=12, outdir=None, others=()):
     ob.data.uv_layers.active = ob.data.uv_layers['atlas']
     paths = {}
     for kind in ('albedo', 'orm', 'normal'):
-        im = bpy.data.images.new(f'{name}_{kind}', res, res, alpha=False)
+        n_ = res // 2 if kind == 'orm' and res > 1024 else res        # roughness needs no more, and it is the slowest map
+        im = bpy.data.images.new(f'{name}_{kind}', n_, n_, alpha=False)
         im.colorspace_settings.name = 'sRGB' if kind == 'albedo' else 'Non-Color'
         undo = []
         for m in set(mats):

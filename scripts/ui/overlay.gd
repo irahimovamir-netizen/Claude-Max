@@ -3,6 +3,7 @@ extends Control
 ## Everything drawn over the 3D picture: unit plates, selection rings, order marks, frame, building ghost.
 
 var g: Node                     # Game
+const ROLE := {"rifle": "men", "assault": "grenade", "mg": "ammo", "sniper": "scope", "sapper": "build", "mortar": "mortar", "at": "at", "medic": "medic", "officer": "officer", "crew": "crew"}
 
 
 func _ready() -> void:
@@ -62,11 +63,18 @@ func _draw() -> void:
 			_ring(u.pos, u.radius() + 1.2, col, 1.8, 40)
 			var a: Vector3 = g.view.gpos(u.pos, .4)
 			var z: Vector3 = g.view.gpos(u.rally, .2)
-			if u.ready and u.bdef.kind in ["hq", "shop"] and _vis(a) and _vis(z):
+			if u.ready and u.bdef.kind in ["hq", "shop", "barracks"] and _vis(a) and _vis(z):
 				draw_dashed_line(_sp(a), _sp(z), Color(Look.GOOD, .5), 1.5, 8)
 				draw_circle(_sp(z), 4 * s, Look.GOOD)
 		else:
 			_ring(u.pos, 3.3, col, 1.8)
+			if u.def.arc > 0:
+				for sg in [-1.0, 1.0]:
+					var e: Vector2 = u.pos + Battle.fwd(u.yaw + sg * deg_to_rad(u.def.arc)) * 26
+					var c0: Vector3 = g.view.gpos(u.pos, .3)
+					var c1: Vector3 = g.view.gpos(e, .3)
+					if _vis(c0) and _vis(c1):
+						draw_dashed_line(_sp(c0), _sp(c1), Color(Look.PAPER, .3), 1.2, 9)
 		if not u is Sim.Building and u.order != "stop" and u.pos.distance_to(u.goal) > 3:
 			var a: Vector3 = g.view.gpos(u.pos, .3)
 			var to: Vector2 = u.target.pos if u.target else u.goal
@@ -77,7 +85,8 @@ func _draw() -> void:
 			_ring(to, .7, oc, 1.6, 14)
 	for m in g.pings:
 		var k: float = m[2]
-		_ring(m[0], .5 + (1 - k) * 1.6, Color(m[1], k), 2.2, 20)
+		_ring(m[0], .5 + (1 - k) * 2.6, Color(m[1], k), 3.4 * s, 24)
+		_ring(m[0], .45, Color(m[1], minf(1, k * 1.5)), 2.6 * s, 14)
 	# plates
 	for u in b.units:
 		if not u.alive or not g.view.shown(u):
@@ -106,7 +115,7 @@ func _plate(u: Sim.Unit, s: float) -> void:
 	elif u is Sim.Squad:
 		p = g.view.gpos(u.prev.lerp(u.pos, g.view.alpha), 2.5)
 	else:
-		if u.bdef.kind != "bunker" and u.ready and u.hp >= u.max_hp and not picked and g.hover != u:
+		if not u.bdef.armed() and u.ready and u.hp >= u.max_hp and not picked and g.hover != u:
 			return
 		p = g.view.gpos(u.pos, 5.2)
 	if not _vis(p):
@@ -141,7 +150,7 @@ func _plate(u: Sim.Unit, s: float) -> void:
 		draw_arc(o, 10 * k, 0, TAU, 24, Color(col, 1.0 if picked else .6), (2.2 if picked else 1.2) * k, true)
 		var sign := "army"
 		if u is Sim.Squad:
-			sign = {"01": "men", "02": "grenade", "03": "ammo", "05": "build"}[u.def.id.right(2)]
+			sign = ROLE.get(u.def.role, "men")
 			if u.panic > 0:
 				sign = "retreat"
 		Icons.draw(self, sign, o, 11 * k, Look.PAPER)
@@ -185,7 +194,11 @@ func _mode(s: float) -> void:
 			if _vis(a) and _vis(z):
 				draw_line(_sp(a), _sp(z), col, 3, true)
 				_ring(c + f * (bd.half.y + 3), .4, col, 2, 10)
-			if bd.kind == "bunker":
+			if bd.kind == "hospital":
+				_ring(c, 25, Color(col, .5), 1.4, 48)
+			elif bd.kind == "aa":
+				_ring(c, bd.gun_range, Color(col, .5), 1.4, 64)
+			elif bd.armed():
 				for sg in [-1.05, 1.05]:
 					var e: Vector3 = g.view.gpos(c + f.rotated(sg) * 30, .3)
 					if _vis(e):

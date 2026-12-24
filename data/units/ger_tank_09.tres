@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="UnitDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/unit_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "ger_tank_09"
+side = "germany"
+kind = "tank"
+name_ru = "Jagdpanther"
+name_en = "Jagdpanther"
+hint_ru = "Засадный истребитель тяжёлых танков. Нужна связь"
+hint_en = "Ambush killer of heavy tanks. Needs a signals post"
+model = "res://assets/models/tanks/ger_tank_09.glb"
+cost = Vector3i(600, 0, 220)
+limit = 19
+train_time = 40.0
+speed = 8.0
+sight = 62.0
+needs = "comms"
+hp = 1000.0
+damage = 260.0
+reload = 7.0
+pen = 210.0
+armor = Vector3(160.0, 52.0, 42.0)
+gun_range = 88.0
+accuracy = 1.0
+turret_speed = 18.0
+turn_speed = 43.0
+heavy = true
+arc = 11.0

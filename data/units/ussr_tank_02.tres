@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="UnitDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/unit_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "ussr_tank_02"
+side = "ussr"
+kind = "tank"
+name_ru = "БТ-7"
+name_en = "BT-7"
+hint_ru = "Очень быстрый, броня тонкая"
+hint_en = "Very fast, thin armour"
+model = "res://assets/models/tanks/ussr_tank_02.glb"
+cost = Vector3i(220, 0, 50)
+limit = 6
+train_time = 20.0
+speed = 12.0
+sight = 60.0
+needs = ""
+hp = 350.0
+damage = 70.0
+reload = 3.5
+pen = 45.0
+armor = Vector3(22.0, 15.0, 12.0)
+gun_range = 72.0
+accuracy = 0.92
+turret_speed = 36.0
+turn_speed = 53.0
+heavy = false

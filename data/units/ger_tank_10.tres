@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="UnitDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/unit_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "ger_tank_10"
+side = "germany"
+kind = "tank"
+name_ru = "Hetzer"
+name_en = "Hetzer"
+hint_ru = "Маленькая самоходка с крепким лбом"
+hint_en = "Small tank destroyer with a tough front"
+model = "res://assets/models/tanks/ger_tank_10.glb"
+cost = Vector3i(310, 0, 80)
+limit = 9
+train_time = 24.0
+speed = 7.0
+sight = 56.0
+needs = ""
+hp = 520.0
+damage = 170.0
+reload = 5.5
+pen = 125.0
+armor = Vector3(110.0, 20.0, 20.0)
+gun_range = 84.0
+accuracy = 1.0
+turret_speed = 36.0
+turn_speed = 41.0
+heavy = false
+arc = 10.0

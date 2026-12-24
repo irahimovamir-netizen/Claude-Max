@@ -351,7 +351,7 @@ def SHERMAN(m, cast_hull=False, wet=False, hv=False, jumbo=False):
             v.h(sym_hood(v, s * .55, f))
         y, z = f(.72)
         v.h(lamp(m, (s * .92, y + .02, z + .14), .075), tube(v.st, [(s * .82, y + .1, z - .02), (s * .84, y + .16, z + .22), (s * 1.0, y + .16, z + .22), (s * 1.02, y + .1, z - .02)], .009, 5))
-        v.h(louvres(m, (s * .42, -1.6, top - .06), .7, .7, 8), box(m, (.06, .5, .05), (s * (w - .02), -1.9, 1.62), bevel=.01))
+        v.h(louvres(m, (s * .42, -1.6, top - .06), .7, .7, 8), [] if cast_hull else box(m, (.06, .5, .05), (s * (w - .02), -1.9, 1.62), bevel=.01))
         v.h(cyl(m, .13, .42, (s * .92, -2.55, 1.36), 'x', 14, bevel=.03) if not wet else box(m, (.5, .06, .4), (s * .45, -2.80, 1.15), (12, 0, 0), .015))
     y, z = f(.52)
     bow_mg(v, (.55, y + .02, z), .12, .22)

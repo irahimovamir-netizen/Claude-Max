@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="UnitDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/unit_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "ger_tank_08"
+side = "germany"
+kind = "tank"
+name_ru = "StuG III G"
+name_en = "StuG III G"
+hint_ru = "Низкая самоходка: дёшево и точно"
+hint_en = "Low assault gun: cheap and accurate"
+model = "res://assets/models/tanks/ger_tank_08.glb"
+cost = Vector3i(340, 0, 95)
+limit = 10
+train_time = 26.0
+speed = 7.0
+sight = 56.0
+needs = ""
+hp = 650.0
+damage = 170.0
+reload = 5.0
+pen = 125.0
+armor = Vector3(85.0, 32.0, 45.0)
+gun_range = 84.0
+accuracy = 1.0
+turret_speed = 36.0
+turn_speed = 41.0
+heavy = false
+arc = 12.0

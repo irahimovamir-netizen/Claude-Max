@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="UnitDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/unit_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "ger_inf_06"
+side = "germany"
+kind = "inf"
+name_ru = "Миномётчики"
+name_en = "Mortar crew"
+hint_ru = "Огонь через дома по видимым целям. Вблизи беззащитны"
+hint_en = "Fire over houses at visible targets. Helpless up close"
+model = "res://assets/models/soldiers/ger_inf_06.glb"
+cost = Vector3i(210, 30, 0)
+limit = 3
+train_time = 15.0
+speed = 3.7
+sight = 58.0
+role = "mortar"
+men = 3
+weapons = PackedStringArray("mortar80", "kar98", "kar98")
+grenade = 0.0
+smoke = false

@@ -14,7 +14,10 @@ static func tex(n: String) -> Texture2D:
 
 static func scene(path: String) -> Node3D:
 	if not _scenes.has(path):
-		_scenes[path] = load(path) if ResourceLoader.exists(path) else null
+		if ResourceLoader.load_threaded_get_status(path) in [ResourceLoader.THREAD_LOAD_IN_PROGRESS, ResourceLoader.THREAD_LOAD_LOADED]:
+			_scenes[path] = ResourceLoader.load_threaded_get(path)
+		else:
+			_scenes[path] = load(path) if ResourceLoader.exists(path) else null
 		if _scenes[path] == null:
 			push_warning("no model %s, using a placeholder" % path)
 	if _scenes[path] == null:
@@ -27,6 +30,12 @@ static func scene(path: String) -> Node3D:
 		n.add_child(m)
 		return n
 	return _scenes[path].instantiate()
+
+
+## Loads a model in the background, so that nothing jerks when it appears.
+static func warm(path: String) -> void:
+	if not _scenes.has(path) and ResourceLoader.exists(path) and ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+		ResourceLoader.load_threaded_request(path)
 
 
 static func meta(path: String) -> Dictionary:

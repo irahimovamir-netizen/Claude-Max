@@ -7,10 +7,11 @@ var b: Battle
 var side: int
 var level: int
 var t := 0.0
-var plan := ["ammo", "shop", "bunker", "fuel", "bunker", "bunker"]
+var plan := ["ammo", "shop", "bunker", "barracks", "fuel", "comms", "gun", "bunker", "hospital", "bunker", "aa"]
 var spots: Array = []
 var guards: Array = []
 var wait := 0.0
+var next: UnitDef                # vehicle the bot is saving for
 var job := {}                   # uid -> point index
 
 
@@ -18,7 +19,7 @@ func _init(battle: Battle, s: int, lvl := 1) -> void:
 	b = battle
 	side = s
 	level = lvl
-	var base: Dictionary = b.map.info.bases[Battle.SIDES[s]]
+	var base: Dictionary = b.map.info.bases[Battle.BASES[s]]
 	for q in base.build:
 		spots.append(Vector2(q[0], q[1]))
 	guards = base.guard.duplicate()
@@ -39,6 +40,9 @@ func step(dt: float) -> void:
 			continue
 		if u is Sim.Tank:
 			tanks.append(u)
+		elif u is Sim.Squad and u.def.role == "crew":
+			if u.order != "retreat":
+				b.order_move(u, b.home(side), "retreat")
 		elif u is Sim.Squad:
 			(sap if u.def.engineer else inf).append(u)
 		else:
@@ -75,10 +79,10 @@ func _build(sap: Array, count: Dictionary) -> void:
 	var free := sap.filter(func(s): return s.order != "build" and s.panic <= 0)
 	if free.is_empty():
 		return
-	var bd := Defs.building(Battle.SIDES[side], want)
+	var bd := Defs.building(b.names[side], want)
 	if not b.afford(side, bd.cost):
 		return
-	if want == "bunker":
+	if want in ["bunker", "gun"]:
 		for g in guards:
 			var at := Vector2(g[0], g[1])
 			if b.can_place(side, bd, at, deg_to_rad(g[2])):
@@ -96,7 +100,7 @@ func _build(sap: Array, count: Dictionary) -> void:
 		return
 	var list := spots.duplicate()
 	if want == "hq":
-		var h: Array = b.map.info.bases[Battle.SIDES[side]].hq
+		var h: Array = b.map.info.bases[Battle.BASES[side]].hq
 		list.push_front(Vector2(h[0], h[1]))
 	for i in 12:
 		var c := b.home(side)
@@ -108,35 +112,76 @@ func _build(sap: Array, count: Dictionary) -> void:
 
 
 func _train(inf: Array, tanks: Array, sap: Array, count: Dictionary) -> void:
-	var pre := "ussr" if side == 0 else "ger"
+	var pre: String = Battle.PRE[b.names[side]] + "_inf_"
 	var u := Defs.units
 	var res := b.sides[side].res
 	if sap.is_empty():
-		b.train(side, u[pre + "_inf_05"])
+		b.train(side, u[pre + "05"])
 		return
 	var armour: bool = count.get("shop", 0) > 0 and tanks.size() == 0 and res.z >= 85
 	if inf.size() < (2 if armour else 3):
-		b.train(side, u[pre + ("_inf_02" if _owned() < 2 and b.time > 60 and b.rng.randf() < .4 else "_inf_01")])
+		b.train(side, u[pre + "01"])
 		return
 	# keep money for the workshop
 	if count.get("shop", 0) == 0 and count.get("ammo", 0) > 0 and res.x < 330:
 		return
-	if count.get("shop", 0) > 0 and b.producer(side, u["ussr_tank_04"] if side == 0 else u["ger_tank_03"]):
-		var med: UnitDef = u["ussr_tank_04"] if side == 0 else u["ger_tank_03"]
-		var hev: UnitDef = u["ussr_tank_06"] if side == 0 else u["ger_tank_06"]
-		var foes := 0
-		for q in b.units:
-			if q.alive and q.side != side and q is Sim.Tank and q.def.heavy:
-				foes += 1
-		var pick := hev if (tanks.size() >= 1 and b.rng.randf() < .35 + .3 * foes) else med
-		if res.z > pick.cost.z * .75 and tanks.size() < 5:
-			if b.train(side, pick) == "":
+	var heavy_foes := 0
+	var foe_tanks := 0
+	for q in b.units:
+		if q.alive and q.side != side and q is Sim.Tank:
+			foe_tanks += 1
+			if q.def.heavy:
+				heavy_foes += 1
+	if count.get("shop", 0) > 0:
+		if next == null or b.missing(side, next) != "":
+			next = _pick_tank(tanks.size(), heavy_foes)
+		if next and res.z > next.cost.z * .75 and tanks.size() < 5:
+			if b.train(side, next) == "":
+				next = null
 				return
 			if inf.size() >= 4 or armour:
 				return
 	if inf.size() < 9:
-		var r := b.rng.randf()
-		b.train(side, u[pre + ("_inf_01" if r < .4 else "_inf_02" if r < .72 else "_inf_03")])
+		var have := {}
+		for s in inf:
+			have[s.def.role] = have.get(s.def.role, 0) + 1
+		var w := {"01": 4.0, "03": 2.6, "02": 2.6, "06": 1.0 if not have.has("mortar") else 0.0, "07": 2.2 if foe_tanks > have.get("at", 0) * 1.5 else 0.0,
+			"04": .7 if not have.has("sniper") else 0.0, "08": .8 if inf.size() > 4 and not have.has("medic") else 0.0, "09": .7 if inf.size() > 4 and not have.has("officer") else 0.0}
+		var sum := 0.0
+		for k in w:
+			if b.missing(side, u[pre + k]) != "":
+				w[k] = 0.0
+			sum += w[k]
+		var r := b.rng.randf() * sum
+		for k in w:
+			r -= w[k]
+			if r <= 0 and w[k] > 0:
+				b.train(side, u[pre + k])
+				return
+
+
+## Mostly medium vehicles; heavy ones when they are open and needed.
+func _pick_tank(have: int, heavy_foes: int) -> UnitDef:
+	var pool := []
+	var sum := 0.0
+	for d: UnitDef in Defs.by_side[b.names[side]]:
+		if d.kind != "tank" or b.missing(side, d) != "":
+			continue
+		var w := 1.0
+		if d.limit <= 7:
+			w = .35 if b.time < 420 else .05
+		elif d.heavy:
+			w = (.5 + .5 * heavy_foes) if have > 0 else .1
+		elif d.damage >= 90 and d.hp > 550:
+			w = 1.6
+		pool.append([d, w])
+		sum += w
+	var r := b.rng.randf() * sum
+	for p in pool:
+		r -= p[1]
+		if r <= 0:
+			return p[0]
+	return null
 
 
 func _score(s: Sim.Squad, i: int, load: Array) -> float:
@@ -272,7 +317,9 @@ func _enemy_hq() -> Sim.Unit:
 
 func _powers() -> void:
 	var s := b.sides[side]
-	if s.arty_cd <= 0 and s.res.y > 95 and level > 0:
+	if s.res.y > 150 and level > 0 and b.time > 200 and b.can_recon(side) == "" and b.rng.randf() < .05:
+		b.order_recon(side)
+	if b.can_arty(side) == "" and s.res.y > 95 and level > 0:
 		var best: Sim.Unit = null
 		var bn := 1
 		for u in b.units:
@@ -288,7 +335,9 @@ func _powers() -> void:
 					best = u
 		if best:
 			b.order_arty(side, best.pos)
-	if s.ability_cd <= 0:
+	if s.ability_cd <= 0 and b.names[side] == "usa":
+		b.order_ability(side)
+	elif s.ability_cd <= 0:
 		var bad := 0
 		for u in b.units:
 			if u is Sim.Squad and u.alive and u.side == side and (u.sup > 45 or u.panic > 0):

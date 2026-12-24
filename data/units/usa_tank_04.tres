@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="UnitDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/unit_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "usa_tank_04"
+side = "usa"
+kind = "tank"
+name_ru = "M4A1 Sherman"
+name_en = "M4A1 Sherman"
+hint_ru = "Надёжный средний танк, быстро заряжает"
+hint_en = "Reliable medium tank, reloads fast"
+model = "res://assets/models/tanks/usa_tank_04.glb"
+cost = Vector3i(360, 0, 100)
+limit = 11
+train_time = 28.0
+speed = 8.0
+sight = 56.0
+needs = ""
+hp = 780.0
+damage = 150.0
+reload = 4.5
+pen = 80.0
+armor = Vector3(85.0, 40.0, 40.0)
+gun_range = 78.0
+accuracy = 0.92
+turret_speed = 36.0
+turn_speed = 43.0
+heavy = false

@@ -42,8 +42,18 @@ static func bold() -> Font:
 	return _bold
 
 
+## Colours of the two armies in the current battle.
+static var _cols := [RED, BLUE]
+const ARMY := {"ussr": RED, "usa": Color(.36, .68, .62), "germany": BLUE}
+const SIGN := {"ussr": "star", "usa": "wstar", "germany": "cross"}
+
+
+static func armies(names: Array) -> void:
+	_cols = [ARMY[names[0]], ARMY[names[1]]]
+
+
 static func side_col(s: int) -> Color:
-	return RED if s == 0 else BLUE
+	return _cols[clampi(s, 0, 1)]
 
 
 static func box(bg := INK, border := LINE, bw := 1, pad := 10) -> StyleBoxFlat:

@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="BuildingDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/building_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "usa_bld_10"
+side = "usa"
+kind = "gun"
+name_ru = "Гаубица 105 мм"
+name_en = "105 mm howitzer"
+hint_ru = "Сносит дома и отряды, сектор 120 градусов"
+hint_en = "Wrecks buildings and squads, 120 degree sector"
+model = "res://assets/models/buildings/usa_bld_10.glb"
+hp = 800.0
+cost = Vector3i(300, 30, 0)
+build_time = 40.0
+income = Vector3(0.0, 0.0, 0.0)
+half = Vector2(4.5, 3.5)
+damage = 260.0
+pen = 90.0
+reload = 7.5
+gun_range = 90.0
+accuracy = 0.95
+arc = 60.0

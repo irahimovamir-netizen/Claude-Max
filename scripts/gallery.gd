@@ -27,10 +27,10 @@ const CLIPS := ["idle", "aim", "fire", "walk", "run", "run_low", "kneel_aim", "p
 func _ready() -> void:
 	Cfg.boot()
 	Defs.boot()
-	for s in ["ussr", "germany"]:
+	for s in ["ussr", "usa", "germany"]:
 		for d: UnitDef in Defs.by_side[s]:
 			items.append([d.id, d.title(), d.kind, d.model, d])
-		for k in ["hq", "ammo", "fuel", "shop", "bunker"]:
+		for k in ["hq", "barracks", "shop", "ammo", "fuel", "hospital", "comms", "bunker", "aa", "gun"]:
 			var b := Defs.building(s, k)
 			items.append([b.id, b.title(), "bld", b.model, b])
 	for f in DirAccess.get_files_at("res://assets/models/env"):

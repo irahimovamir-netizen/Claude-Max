@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="BuildingDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/building_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "ussr_bld_09"
+side = "ussr"
+kind = "aa"
+name_ru = "Зенитка 37 мм"
+name_en = "37 mm flak"
+hint_ru = "Сбивает разведчика, стреляет вокруг по лёгким целям"
+hint_en = "Shoots down recon planes, fires all round at light targets"
+model = "res://assets/models/buildings/ussr_bld_09.glb"
+hp = 700.0
+cost = Vector3i(220, 30, 0)
+build_time = 35.0
+income = Vector3(0.0, 0.0, 0.0)
+half = Vector2(4.5, 3.5)
+damage = 45.0
+pen = 48.0
+reload = 0.42
+gun_range = 72.0
+accuracy = 0.9
+arc = 180.0
+clip = 5

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BuildingDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/building_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "usa_bld_08"
+side = "usa"
+kind = "bunker"
+name_ru = "Пулемётное гнездо"
+name_en = "Machine-gun nest"
+hint_ru = "Пулемёт за толстыми стенами, сектор вперёд"
+hint_en = "Machine gun behind thick walls, fires forward"
+model = "res://assets/models/buildings/usa_bld_08.glb"
+hp = 1800.0
+cost = Vector3i(180, 30, 0)
+build_time = 30.0
+income = Vector3(0.0, 0.0, 0.0)
+half = Vector2(4.5, 3.5)

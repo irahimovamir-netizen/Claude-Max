@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="UnitDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/unit_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "usa_tank_10"
+side = "usa"
+kind = "tank"
+name_ru = "M36 Jackson"
+name_en = "M36 Jackson"
+hint_ru = "Пробивает тяжёлые танки издалека. Нужна связь"
+hint_en = "Goes through heavy tanks at long range. Needs a signals post"
+model = "res://assets/models/tanks/usa_tank_10.glb"
+cost = Vector3i(400, 0, 130)
+limit = 13
+train_time = 31.0
+speed = 8.0
+sight = 62.0
+needs = "comms"
+hp = 620.0
+damage = 240.0
+reload = 6.5
+pen = 165.0
+armor = Vector3(60.0, 25.0, 20.0)
+gun_range = 88.0
+accuracy = 1.0
+turret_speed = 18.0
+turn_speed = 43.0
+heavy = true

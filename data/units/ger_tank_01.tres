@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="UnitDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/unit_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "ger_tank_01"
+side = "germany"
+kind = "tank"
+name_ru = "Pz. II"
+name_en = "Pz. II"
+hint_ru = "Автопушка 20 мм косит пехоту"
+hint_en = "20 mm autocannon mows down infantry"
+model = "res://assets/models/tanks/ger_tank_01.glb"
+cost = Vector3i(190, 0, 40)
+limit = 5
+train_time = 18.0
+speed = 8.0
+sight = 56.0
+needs = ""
+hp = 330.0
+damage = 30.0
+reload = 1.0
+pen = 30.0
+armor = Vector3(32.0, 18.0, 18.0)
+gun_range = 72.0
+accuracy = 0.92
+turret_speed = 36.0
+turn_speed = 43.0
+heavy = false

@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="UnitDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/unit_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "usa_inf_04"
+side = "usa"
+kind = "inf"
+name_ru = "Снайперы"
+name_en = "Snipers"
+hint_ru = "Бьют издалека, незаметны вдали. Нужна казарма"
+hint_en = "Shoot from afar, hidden at a distance. Need barracks"
+model = "res://assets/models/soldiers/usa_inf_04.glb"
+cost = Vector3i(190, 20, 0)
+limit = 2
+train_time = 14.0
+speed = 4.2
+sight = 88.0
+role = "sniper"
+needs = "barracks"
+stealth = true
+men = 2
+weapons = PackedStringArray("m1903a4", "thompson")
+grenade = 0.0
+smoke = false

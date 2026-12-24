@@ -25,6 +25,10 @@ var sel_panel: PanelContainer
 var _sig := ""
 var hq_l: Label
 var hint: PanelContainer
+var tip: Label
+var _warn_t: Tween
+const CARD := Vector2(106, 94)
+const BUILD := ["ammo", "fuel", "barracks", "shop", "hospital", "comms", "bunker", "gun", "aa", "hq"]
 
 
 func setup(game: Node) -> void:
@@ -98,7 +102,7 @@ func _top() -> void:
 	var side := func(i: int):
 		var box := HBoxContainer.new()
 		box.add_theme_constant_override("separation", 8)
-		var mark := _sign("star" if i == 0 else "cross", 28, Look.RED)
+		var mark := _sign(Look.SIGN[g.b.names[i]], 28, Look.RED)
 		var lab := Look.label("400", 28, Look.PAPER, Look.head())
 		lab.custom_minimum_size.x = 52
 		lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -156,8 +160,10 @@ func _top() -> void:
 	r.add_theme_constant_override("separation", 8)
 	add_child(r)
 	if g.me >= 0:
-		powers["ability"] = _sq(r, "star" if g.me == 0 else "cross", Loc.t("ab%d" % g.me) + "\n" + Loc.t("ab%d_h" % g.me), func(): g.use_ability(), 58)
-		powers["arty"] = _sq(r, "arty", Loc.t("arty") + "\n" + Loc.t("arty_h"), func(): g.set_mode("arty"), 58)
+		var a: String = g.b.names[g.me]
+		powers["ability"] = _sq(r, "crate" if a == "usa" else Look.SIGN[a], Loc.t("ab_" + a) + "\n" + Loc.t("ab_%s_h" % a), func(): g.use_ability(), 58)
+		powers["arty"] = _sq(r, "arty", Loc.t("arty") + "\n" + Loc.t("arty_h"), func(): g.want_arty(), 58)
+		powers["recon"] = _sq(r, "plane", Loc.t("recon") + "\n" + Loc.t("recon_h"), func(): g.want_recon(), 58)
 	_sq(r, "menu", Loc.t("menu"), func(): g.toggle_pause(), 58)
 
 
@@ -170,7 +176,7 @@ func _sq(to: Node, k: String, tip: String, cb: Callable, s := 54.0, cap := "") -
 	b.pressed.connect(func(): Sfx.click(); cb.call())
 	b.draw.connect(func():
 		var o := Vector2(b.size.x / 2, (b.size.y - (16 if cap else 0)) / 2)
-		var col := Look.PAPER if not b.disabled else Color(.45, .44, .38)
+		var col := Look.PAPER if not b.get_meta("dim", false) else Color(.50, .49, .43)
 		if b.get_meta("on", false):
 			b.draw_rect(Rect2(Vector2.ZERO, b.size), Look.AMBER, false, 2.5)
 			col = Look.AMBER
@@ -264,16 +270,22 @@ func _right() -> void:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 5)
 	v.add_child(h)
-	for k in ["call", "build"]:
+	for k in ["call", "tanks", "build"]:
 		var b := Look.button(Loc.t(k), func(): show_tab(k), 19)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		h.add_child(b)
 		tabs.append([k, b])
 	shop = GridContainer.new()
-	shop.columns = 3
+	shop.columns = 4
 	shop.add_theme_constant_override("h_separation", 5)
 	shop.add_theme_constant_override("v_separation", 5)
 	v.add_child(shop)
+	# what the pressed or pointed card does: fingers have no tooltips
+	tip = Look.label("", 17, Look.DIM)
+	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tip.custom_minimum_size = Vector2(4 * CARD.x + 15, 44)
+	tip.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	v.add_child(tip)
 	show_tab("call")
 
 
@@ -284,17 +296,18 @@ func show_tab(k: String) -> void:
 	for c in shop.get_children():
 		c.queue_free()
 	shop_items.clear()
-	var side: String = Battle.SIDES[g.me]
+	tip.text = Loc.t("tip_" + k)
+	var side: String = g.b.names[g.me]
 	var i := 0
-	if k == "call":
-		for d: UnitDef in Defs.by_side[side]:
+	if k != "build":
+		for d: UnitDef in g.menu_list(k):
 			i += 1
-			var lines := "%s  [%d]\n%s\n%s" % [d.title(), i, d.hint(), _cost_txt(d.cost)]
+			var lines := "%s  [%d]\n%s\n%s" % [d.title(), i % 10, d.hint(), _cost_txt(d.cost)]
 			if d.kind == "tank":
 				lines += "\n%d HP  %s %d  %s %d/%d/%d" % [d.hp, Loc.t("pen"), d.pen, Loc.t("front"), d.armor.x, d.armor.y, d.armor.z]
 			_item(d.id, d.title(), d.cost, lines, func(): g.recruit(d))
 	else:
-		for kd in ["ammo", "fuel", "shop", "bunker", "hq"]:
+		for kd in BUILD:
 			var bd := Defs.building(side, kd)
 			_item(bd.id, bd.title(), bd.cost, "%s\n%s\n%s" % [bd.title(), bd.hint(), _cost_txt(bd.cost)], func(): g.start_place(bd))
 
@@ -310,12 +323,14 @@ func _cost_txt(c: Vector3i) -> String:
 func _item(id: String, title: String, cost: Vector3i, tip: String, cb: Callable) -> void:
 	var b := Button.new()
 	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(112, 106)
+	b.custom_minimum_size = CARD
 	b.tooltip_text = tip
-	b.pressed.connect(func(): Sfx.click(); cb.call())
+	var say_it := func(): self.tip.text = tip.split("\n")[0].split("  [")[0] + ". " + tip.split("\n")[1]
+	b.mouse_entered.connect(say_it)
+	b.pressed.connect(func(): Sfx.click(); say_it.call(); b.set_meta("push", Time.get_ticks_msec()); cb.call())
 	var pic := Icons.portrait(id)
 	b.draw.connect(func():
-		var ok: bool = not b.disabled
+		var ok: bool = not b.get_meta("dim", false)
 		var m := Color.WHITE if ok else Color(.42, .42, .40)
 		if pic:
 			b.draw_texture_rect(pic, Rect2(4, 3, b.size.x - 8, b.size.y - 42), false, m)
@@ -333,6 +348,11 @@ func _item(id: String, title: String, cost: Vector3i, tip: String, cb: Callable)
 				var t := str(cost[i])
 				b.draw_string(Look.bold(), Vector2(x + 14, b.size.y - 5), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, col)
 				x += 20 + Look.bold().get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+		var since: int = Time.get_ticks_msec() - b.get_meta("push", -9999)
+		if since < 260:
+			b.draw_rect(Rect2(Vector2.ZERO, b.size), Color(Look.AMBER, .45 * (1 - since / 260.0)))
+		if b.get_meta("on", false):
+			b.draw_rect(Rect2(Vector2.ZERO, b.size), Look.AMBER, false, 2.5)
 		if b.get_meta("lock", false):
 			Icons.draw(b, "lock", Vector2(b.size.x - 14, 14), 15, Look.AMBER)
 		var n: int = b.get_meta("n", 0)
@@ -359,12 +379,15 @@ func say(t: String, col := Look.PAPER) -> void:
 	tw.tween_callback(l.queue_free)
 
 
+## Short message in the middle; a new one replaces the old one at once.
 func warn(k: String) -> void:
+	if _warn_t:
+		_warn_t.kill()
 	note.text = Loc.t(k)
 	note.modulate.a = 1
-	var tw := note.create_tween()
-	tw.tween_interval(1.4)
-	tw.tween_property(note, "modulate:a", 0.0, .6)
+	_warn_t = note.create_tween()
+	_warn_t.tween_interval(2.0)
+	_warn_t.tween_property(note, "modulate:a", 0.0, .6)
 
 
 func show_hint() -> void:
@@ -397,6 +420,10 @@ func _status(u: Sim.Unit) -> String:
 			return Loc.t("s_pin")
 		if u.fix:
 			return Loc.t("s_fix")
+		if u.def.role == "medic" and u.order == "stop":
+			return Loc.t("s_heal")
+		if u.led and not (u.foe and u.foe.alive):
+			return Loc.t("s_" + u.order) + ", " + Loc.t("s_led")
 	if u.foe and u.foe.alive:
 		return Loc.t("s_fight")
 	return Loc.t("s_" + u.order)
@@ -423,7 +450,7 @@ func refresh() -> void:
 	hq_l.text = ""
 	for i in 2:
 		if b.sides[i].hq_t >= 0:
-			hq_l.text = "%s: %s %d" % [Loc.t(Battle.SIDES[i]), Loc.t("why_hq"), ceili(b.sides[i].hq_t)]
+			hq_l.text = "%s: %s %d" % [Loc.t(b.names[i]), Loc.t("why_hq"), ceili(b.sides[i].hq_t)]
 	# shop
 	for id in shop_items:
 		var it: Button = shop_items[id]
@@ -431,21 +458,19 @@ func refresh() -> void:
 		var p := 0.0
 		if Defs.units.has(id):
 			var d: UnitDef = Defs.units[id]
-			var any := false
 			for u in b.units:
 				if u is Sim.Building and u.alive and u.side == g.me and u.ready:
-					if u.bdef.kind == ("shop" if d.kind == "tank" else "hq"):
-						any = true
 					for x in u.queue:
 						if x == d:
 							n += 1
 					if not u.queue.is_empty() and u.queue[0] == d:
 						p = u.train_t / d.train_time
-			it.set_meta("lock", not any)
-			it.disabled = not any or not b.afford(g.me, d.cost) or pop + Battle.pop_of(d) > Battle.POP
+			var no := b.can_train(g.me, d)
+			it.set_meta("lock", no.begins_with("need"))
+			it.set_meta("dim", no != "")
 		else:
 			var bd: BuildingDef = Defs.buildings[id]
-			it.disabled = not b.afford(g.me, bd.cost)
+			it.set_meta("dim", not b.afford(g.me, bd.cost))
 			it.set_meta("on", g.mode == "place" and g.place_def == bd)
 		it.set_meta("n", n)
 		it.set_meta("p", p)
@@ -453,10 +478,14 @@ func refresh() -> void:
 	if g.me >= 0:
 		powers.ability.set_meta("cd", s.ability_cd / 110.0)
 		powers.ability.set_meta("on", s.ability_t > 0)
-		powers.ability.disabled = s.ability_cd > 0
+		powers.ability.set_meta("dim", s.ability_cd > 0)
 		powers.arty.set_meta("cd", minf(1, s.arty_cd / 75.0))
 		powers.arty.set_meta("on", g.mode == "arty")
-		powers.arty.disabled = s.arty_cd > 0 or s.res.y < Battle.ARTY.y
+		powers.arty.set_meta("dim", b.can_arty(g.me) != "")
+		powers.recon.set_meta("cd", minf(1, s.recon_cd / 90.0))
+		powers.recon.set_meta("on", s.recon_t > 0)
+		powers.recon.set_meta("dim", b.can_recon(g.me) != "")
+		powers.recon.queue_redraw()
 		powers.ability.queue_redraw()
 		powers.arty.queue_redraw()
 		cmds.box.set_meta("on", g.box_mode)
@@ -539,6 +568,8 @@ func _selection() -> void:
 	cmds.smoke.visible = smoke
 	cmds.grenade.set_meta("cd", gcd if gren else 0.0)
 	cmds.smoke.set_meta("cd", scd if smoke else 0.0)
+	cmds.run.set_meta("on", g._run)
+	cmds.run.queue_redraw()
 	for k in ["grenade", "smoke", "attack"]:
 		cmds[k].set_meta("on", g.mode == k)
 		cmds[k].queue_redraw()

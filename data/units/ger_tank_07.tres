@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="UnitDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/unit_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "ger_tank_07"
+side = "germany"
+kind = "tank"
+name_ru = "Tiger II"
+name_en = "Tiger II"
+hint_ru = "Самый тяжёлый танк, лоб почти не пробить. Нужна связь"
+hint_en = "The heaviest tank, its front is almost safe. Needs a signals post"
+model = "res://assets/models/tanks/ger_tank_07.glb"
+cost = Vector3i(680, 0, 270)
+limit = 22
+train_time = 45.0
+speed = 5.0
+sight = 62.0
+needs = "comms"
+hp = 1500.0
+damage = 260.0
+reload = 7.0
+pen = 210.0
+armor = Vector3(220.0, 90.0, 80.0)
+gun_range = 88.0
+accuracy = 1.0
+turret_speed = 18.0
+turn_speed = 36.0
+heavy = true

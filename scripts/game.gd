@@ -45,10 +45,11 @@ var ended := false
 var groups := {}
 
 
-func setup(side: int, level: int, quality: int, with_hud := true) -> void:
+func setup(side: int, level: int, quality: int, with_hud := true, armies := ["ussr", "germany"]) -> void:
 	me = side
 	hud_on = with_hud
-	b = Battle.new(MapData.new("map_04"))
+	b = Battle.new(MapData.new("map_04"), 0, armies)
+	Look.armies(armies)
 	for i in 2:
 		if i != side:
 			bots.append(Bot.new(b, i, level if side >= 0 else 1))
@@ -114,7 +115,7 @@ func _process(dt: float) -> void:
 	if post.visible:
 		post.material.set_shader_parameter("daze", view.daze)
 	for i in range(pings.size() - 1, -1, -1):
-		pings[i][2] -= dt * 1.8
+		pings[i][2] -= dt * 1.1
 		if pings[i][2] <= 0:
 			pings.remove_at(i)
 	sel = sel.filter(func(u): return u.alive)
@@ -308,14 +309,14 @@ func _key(e: InputEventKey) -> void:
 		return
 	if me < 0:
 		return
-	if k >= KEY_1 and k <= KEY_9:
-		var n := k - KEY_1
+	if k >= KEY_0 and k <= KEY_9:
+		var n := wrapi(k - KEY_1, 0, 10)
 		if e.ctrl_pressed:
 			groups[n] = sel.duplicate()
 		elif e.shift_pressed:
 			pick(groups.get(n, []).filter(func(u): return u.alive))
-		elif n < Defs.by_side[Battle.SIDES[me]].size():
-			recruit(Defs.by_side[Battle.SIDES[me]][n])
+		elif hud.tab != "build" and n < menu_list(hud.tab).size():
+			recruit(menu_list(hud.tab)[n])
 		return
 	match k:
 		KEY_G: command("grenade")
@@ -323,7 +324,7 @@ func _key(e: InputEventKey) -> void:
 		KEY_X: command("stop")
 		KEY_R: turn() if mode == "place" else command("attack")
 		KEY_Z: command("retreat")
-		KEY_B: hud.show_tab("build" if hud.tab == "call" else "call")
+		KEY_B: hud.show_tab({"call": "tanks", "tanks": "build", "build": "call"}[hud.tab])
 		KEY_TAB: select_all()
 		KEY_H: rig.want_at = b.home(me)
 
@@ -497,14 +498,16 @@ func command(k: String) -> void:
 			for u in l:
 				b.order_move(u, b.home(me) + Vector2(randf_range(-5, 5), randf_range(-8, 8)), "retreat")
 		"run":
-			_run = true
-			hud.warn("run")
+			_run = not _run
+			hud.warn("m_run" if _run else "cancel")
 		_:
 			if k == "grenade" and not l.any(func(u): return u is Sim.Squad and u.def.grenade > 0):
 				return
 			if k == "smoke" and not l.any(func(u): return u is Sim.Squad and u.def.smoke):
 				return
 			set_mode("" if mode == k else k)
+			if mode != "":
+				hud.warn("m_" + k)
 
 
 func set_mode(m: String) -> void:
@@ -518,8 +521,16 @@ func start_place(bd: BuildingDef) -> void:
 	if _sappers().is_empty():
 		hud.warn("n_sapper")
 		return
+	if mode == "place" and place_def == bd:
+		set_mode("")
+		return
+	if not b.afford(me, bd.cost):
+		hud.warn("n_res")
+		return
 	set_mode("place")
 	place_def = bd
+	hud.warn("m_place_ph" if Cfg.phone else "m_place")
+	Art.warm(bd.model)
 	place_yaw = b.side_yaw(me)
 	if Cfg.phone:
 		cursor = rig.at
@@ -560,8 +571,11 @@ func act(p: Vector2, u: Sim.Unit, keep: bool) -> void:
 				hud.warn(why)
 			set_mode("")
 		"arty":
-			if not b.order_arty(me, p):
-				hud.warn("n_res" if b.sides[me].arty_cd <= 0 else "n_wait")
+			var r := b.can_arty(me)
+			if r != "":
+				hud.warn("n_" + r)
+			else:
+				b.order_arty(me, p)
 			set_mode("")
 		"place":
 			var s := _sappers()
@@ -580,16 +594,40 @@ func act(p: Vector2, u: Sim.Unit, keep: bool) -> void:
 
 func recruit(d: UnitDef) -> void:
 	var r := b.train(me, d)
-	if r == "producer" and d.kind == "inf":
-		r = "producer_hq"
 	if r != "":
 		hud.warn("n_" + r)
+	hud.refresh()
+
+
+## Units of one page: "call" men, "tanks" vehicles. Rescued crews cannot be called.
+func menu_list(page: String) -> Array:
+	return Defs.by_side[b.names[me]].filter(func(d): return d.kind == ("tank" if page == "tanks" else "inf") and d.role != "crew")
 
 
 func use_ability() -> void:
 	if b.order_ability(me):
-		hud.say(Loc.t("ab%d" % me), Look.AMBER)
+		hud.say(Loc.t("ab_" + b.names[me]), Look.AMBER)
 		Sfx.click("capture")
+	else:
+		hud.warn("n_wait")
+
+
+func want_arty() -> void:
+	var r := b.can_arty(me)
+	if r != "":
+		hud.warn("n_" + r)
+	else:
+		set_mode("" if mode == "arty" else "arty")
+		if mode == "arty":
+			hud.warn("m_arty")
+
+
+func want_recon() -> void:
+	var r := b.can_recon(me)
+	if r != "":
+		hud.warn("n_" + r)
+	else:
+		b.order_recon(me)
 
 
 # ---------------------------------------------------------------- messages, pause, end
@@ -599,7 +637,7 @@ func _event(n: String, d: Dictionary) -> void:
 		"capture":
 			var nm: String = d.p.info.ru if Loc.ru else d.p.info.en
 			if d.to >= 0:
-				hud.say("%s%s (%s)" % [Loc.t("e_cap"), nm, Loc.t(Battle.SIDES[d.to])], Look.side_col(d.to))
+				hud.say("%s%s (%s)" % [Loc.t("e_cap"), nm, Loc.t(b.names[d.to])], Look.side_col(d.to))
 				Sfx.click("capture" if d.to == me or me < 0 else "lost")
 			elif d.from == me:
 				hud.say(Loc.t("e_lost") + nm, Look.AMBER)
@@ -609,7 +647,7 @@ func _event(n: String, d: Dictionary) -> void:
 				hud.say(Loc.t("e_built") + d.u.bdef.title())
 		"spawn":
 			if d.u.side == me and b.time > 1:
-				hud.say(Loc.t("e_ready") + d.u.def.title())
+				hud.say(Loc.t("e_ready" if d.u.def.role != "crew" or d.u is Sim.Tank else "e_crew") + (d.u.def.title() if d.u.def.role != "crew" or d.u is Sim.Tank else ""))
 		"died":
 			if d.u.side == me:
 				hud.say(Loc.t("e_dead") + (d.u.def.title() if d.u.def else d.u.bdef.title()), Look.RED)
@@ -625,6 +663,15 @@ func _event(n: String, d: Dictionary) -> void:
 		"arty":
 			if d.side != me and me >= 0:
 				hud.say(Loc.t("e_arty"), Look.RED)
+		"recon":
+			if me >= 0:
+				hud.say(Loc.t(("e_recon_shot" if d.shot else "e_recon") if d.side == me else ("e_erecon_shot" if d.shot else "e_erecon")), Look.AMBER)
+		"saved":
+			if d.u.side == me:
+				hud.say(Loc.t("e_crew_ok"), Look.GOOD)
+		"ability":
+			if d.side != me and me >= 0:
+				hud.say(Loc.t("e_ability") + Loc.t("ab_" + b.names[d.side]), Look.AMBER)
 		"win":
 			_end(d)
 
@@ -673,7 +720,7 @@ func _end(d: Dictionary) -> void:
 	set_mode("")
 	var t := Loc.t("win") if d.side == me else Loc.t("lose")
 	if me < 0:
-		t = "%s %s" % [Loc.t("won"), Loc.t(Battle.SIDES[d.side])]
+		t = "%s %s" % [Loc.t("won"), Loc.t(b.names[d.side])]
 	Sfx.click("capture" if d.side == me or me < 0 else "lost")
 	await get_tree().create_timer(2.5).timeout
 	var c := _panel(t, Look.GOOD if d.side == me else Look.side_col(d.side))
@@ -690,7 +737,7 @@ func _end(d: Dictionary) -> void:
 			var q := Look.label(str([a, x, y][i]), 24, Look.side_col(i - 1) if h and i else (Look.DIM if i == 0 else Look.PAPER), Look.bold() if i else null)
 			q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if i else HORIZONTAL_ALIGNMENT_LEFT
 			gr.add_child(q)
-	row.call("%s %s" % [Loc.t("time"), hud.time_l.text], Loc.t("ussr"), Loc.t("germany"), true)
+	row.call("%s %s" % [Loc.t("time"), hud.time_l.text], Loc.t(b.names[0]), Loc.t(b.names[1]), true)
 	row.call(Loc.t("tickets"), ceili(b.sides[0].tickets), ceili(b.sides[1].tickets))
 	row.call(Loc.t("lost_men"), b.sides[0].lost_men, b.sides[1].lost_men)
 	row.call(Loc.t("lost_tanks"), b.sides[0].lost_tanks, b.sides[1].lost_tanks)

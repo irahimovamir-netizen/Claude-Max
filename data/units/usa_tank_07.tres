@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="UnitDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/unit_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "usa_tank_07"
+side = "usa"
+kind = "tank"
+name_ru = "M26 Pershing"
+name_en = "M26 Pershing"
+hint_ru = "Тяжёлый танк с 90-мм пушкой. Нужна связь"
+hint_en = "Heavy tank with a 90 mm gun. Needs a signals post"
+model = "res://assets/models/tanks/usa_tank_07.glb"
+cost = Vector3i(570, 0, 200)
+limit = 18
+train_time = 39.0
+speed = 7.0
+sight = 62.0
+needs = "comms"
+hp = 1200.0
+damage = 240.0
+reload = 6.5
+pen = 165.0
+armor = Vector3(155.0, 80.0, 50.0)
+gun_range = 88.0
+accuracy = 1.0
+turret_speed = 18.0
+turn_speed = 41.0
+heavy = true

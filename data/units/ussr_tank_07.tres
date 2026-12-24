@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="UnitDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/unit_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "ussr_tank_07"
+side = "ussr"
+kind = "tank"
+name_ru = "КВ-2"
+name_en = "KV-2"
+hint_ru = "Гаубица 152 мм сносит дома и отряды, долго заряжает. Нужна связь"
+hint_en = "152 mm howitzer wrecks buildings and squads, slow to load. Needs a signals post"
+model = "res://assets/models/tanks/ussr_tank_07.glb"
+cost = Vector3i(520, 0, 180)
+limit = 17
+train_time = 37.0
+speed = 4.0
+sight = 62.0
+needs = "comms"
+hp = 1100.0
+damage = 380.0
+reload = 12.0
+pen = 90.0
+armor = Vector3(100.0, 80.0, 70.0)
+gun_range = 78.0
+accuracy = 0.85
+turret_speed = 18.0
+turn_speed = 34.0
+heavy = true

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="UnitDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/unit_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "usa_inf_10"
+side = "usa"
+kind = "inf"
+name_ru = "Экипаж"
+name_en = "Tank crew"
+hint_ru = "Спасся из подбитой машины. Доведите до штаба"
+hint_en = "Escaped from a knocked-out vehicle. Bring them home"
+model = "res://assets/models/soldiers/usa_inf_10.glb"
+cost = Vector3i(0, 0, 0)
+limit = 3
+train_time = 1.0
+speed = 4.6
+sight = 58.0
+role = "crew"
+men = 3
+weapons = PackedStringArray("m3")
+grenade = 0.0
+smoke = false
