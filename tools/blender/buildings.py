@@ -37,7 +37,7 @@ def berm(m, cx, cy, rx_, ry_, h, flat=.55, seed=0, n=30, cut=None, z0=-.12, nz_=
 def ring_berm(m, r0, r1, h, seed=0, gap=None, n=56, k=9):
     """Circular parapet around a gun pit; gap=(angle centre deg, half width deg)."""
     def f(u, v):
-        a = u * 2 * math.pi
+        a = -u * 2 * math.pi              # clockwise, so that the faces look up
         r = r0 - .25 + (r1 - r0 + .5) * v
         z = h * math.sin(math.pi * min(1, max(0, v))) ** .7 * (1 + .25 * nn(math.cos(a) * 2, math.sin(a) * 2, seed))
         if gap:

@@ -16,4 +16,4 @@ hp = 700.0
 cost = Vector3i(240, 40, 40)
 build_time = 45.0
 income = Vector3(0.0, 0.0, 0.0)
-half = Vector2(4.5, 3.5)
+half = Vector2(4.2, 2.6)
