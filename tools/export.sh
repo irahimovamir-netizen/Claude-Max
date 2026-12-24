@@ -7,6 +7,22 @@
 set -e
 cd "$(dirname "$0")/.."
 P=$PWD; W=${WORK:-$(mktemp -d)}; mkdir -p build/win
+# Godot's importer sometimes hangs with idle threads: when no file appears for 60 s it is started again.
+import_all() {
+	local d="$1/.godot/imported" pid n o t k
+	for k in 1 2 3 4 5 6 7 8; do
+		godot --headless --path "$1" --import & pid=$!
+		o=-1; t=0
+		while kill -0 $pid 2>/dev/null; do
+			sleep 5
+			n=$(ls "$d" 2>/dev/null | wc -l)
+			if [ "$n" = "$o" ]; then t=$((t + 5)); else t=0; o=$n; fi
+			if [ $t -ge 60 ]; then echo "import hangs, again"; kill -9 $pid; break; fi
+		done
+		if wait $pid; then return 0; fi
+	done
+	return 1
+}
 windows() {
 	godot --headless --path "$P" --export-release Windows "$P/build/win/Rubezh45.exe"
 	(cd "$W" && godot --headless --main-pack "$P/build/win/Rubezh45.pck" -s "$P/tools/check_pack.gd")
@@ -19,7 +35,7 @@ android() {
 	find "$W/android/assets/models" "$W/android/assets/textures" -name '*.import' -exec \
 		sed -i -E 's#^process/size_limit=1024$#process/size_limit=512#; s#^process/size_limit=0$#process/size_limit=1024#' {} +
 	sed -i 's#^textures/vram_compression/import_s3tc_bptc=true#textures/vram_compression/import_s3tc_bptc=false#' "$W/android/project.godot"
-	godot --headless --path "$W/android" --import
+	import_all "$W/android"
 	godot --headless --path "$W/android" --export-release Android "$P/build/Rubezh45.apk"
 }
 case "$1" in
