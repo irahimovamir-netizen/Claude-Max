@@ -1,0 +1,34 @@
+# РУБЕЖ 45: правила для агента
+
+Полный мастер-пакет по графике и звуку: [ART_MASTER_PROMPT.md](ART_MASTER_PROMPT.md). Правила боя: [GAME_RULES.md](GAME_RULES.md). Что сделано: [PROGRESS.md](PROGRESS.md).
+
+## Коротко
+1. Этапы Г0–Г8 идут по одному. После каждого: тесты, скриншоты, коммит, остановка и вопрос владельцу.
+2. Запрещено: свастика, руны СС, нацистский орёл, череп, лозунги, портреты реальных людей, логотипы, водяные знаки. У Германии только чёрно-белый балочный крест, в интерфейсе «Германия».
+3. Модель подключается через `model` в `data/units/*.tres` или `data/buildings/*.tres`. Код боя (`scripts/sim`) из-за графики не меняется. Нет файла: игра показывает серый ящик и не падает.
+4. `data/art/assets.json` хранит статус всех 110 объектов: `нет`, `картинка`, `одобрено`, `3D`, `в игре`. Поле `approved` ставит только владелец.
+5. Платные API без согласия владельца не использовать. Ключи только в переменных среды.
+6. Каждый чужой файл и каждый генератор записан в `assets/LICENSES.csv`.
+7. 1 единица = 1 метр, вперёд = −Z, начало координат на земле.
+8. Тексты интерфейса только в `data/text.json`: `[русский, английский]`.
+
+## Устройство
+| Папка | Что там |
+|---|---|
+| `scripts/sim` | правила: `battle.gd`, карта, бот. Ничего не знает об экране, шлёт сигнал `ev` |
+| `scripts/view` | картинка и звук: слушает `ev` |
+| `scripts/ui`, `scripts/game.gd`, `scripts/main.gd` | HUD, управление, меню |
+| `tools/blender` | модели строятся скриптами Blender (`bpy`) |
+| `tools/textures.py`, `tools/sounds.py`, `tools/map_04.py` | текстуры, звуки, карта |
+
+## Команды
+```bash
+godot --headless --path . --import
+godot --headless --path . -s tests/check_scripts.gd                    # все скрипты собираются
+godot --headless --path . -s tests/run_tests.gd -- rules=1 matches=0   # правила
+godot --headless --path . res://tests/test_ui.tscn                     # мышь, клавиши, пальцы
+tests/run_matches.sh 4 5                                               # 20 матчей бот против бота
+tools/shot.sh 1600x900 shot=$PWD/build/a.png t=60 "cam=0,0,45,90" q=2  # снимок без видеокарты
+tools/export.sh                                                        # Windows и Android
+```
+Модели: `tools/build_tanks.sh`, `tools/build_soldiers.sh`, `tools/build_buildings.sh`, `tools/build_city.sh`.

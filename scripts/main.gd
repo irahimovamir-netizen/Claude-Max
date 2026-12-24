@@ -102,6 +102,7 @@ func _back_battle() -> void:
 		for q in game.bots:
 			q.step(Battle.STEP)
 		game.b.step()
+	Sfx.queue.clear()          # sounds of the skipped seconds
 	Sfx.mood(true)
 	_menu()
 
@@ -232,6 +233,8 @@ func _auto(a: Dictionary) -> void:
 		game.b.step()
 		if game.b.tick % 5 == 0:
 			game.view.frame(Battle.STEP * 5, 1)
+	if game.hud and game.hud.hint:
+		game.hud.hint.hide()
 	# cam = x,z,distance,yaw or unit,distance,yaw; several views split by ";" -> shot_0.png, shot_1.png
 	var cams: PackedStringArray = a.get("cam", "0,0,45,90").split(";")
 	game.running = false
@@ -273,7 +276,7 @@ func _auto(a: Dictionary) -> void:
 func _find(k: String) -> Sim.Unit:
 	var best: Sim.Unit = null
 	for u in game.b.units:
-		if u.alive and u.def and (u.def.id == k or u.def.id.contains(k)):
+		if u.alive and u.def and (u.def.id == k or u.def.id.contains(k) or k == "fight" and u is Sim.Tank and u.foe):
 			if best == null or u.foe and not best.foe:
 				best = u
 	return best

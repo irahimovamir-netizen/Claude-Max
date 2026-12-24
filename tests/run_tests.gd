@@ -110,7 +110,11 @@ func _rules() -> void:
 	var s: Sim.Squad = b.spawn(0, Defs.units.ussr_inf_01, Vector2(6, 6))
 	run(b, 14)
 	ok(b.points[1].owner == 0, "point is captured")
-	ok(b.income(0).x > b.income(1).x, "point gives income")
+	var with := b.income(0)
+	b.points[1].owner = -1
+	var none := b.income(0)
+	b.points[1].owner = 0
+	ok(with.x > none.x and with.y > none.y and with.z > none.z, "point gives income")
 
 	# building: paid, needs sappers, grows, works
 	b = fresh()

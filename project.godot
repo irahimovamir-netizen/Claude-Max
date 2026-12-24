@@ -37,6 +37,11 @@ window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/handheld/orientation=4
 
+[editor]
+
+; the converter drops PackedStringArray values of UnitDef (weapons)
+export/convert_text_resources_to_binary=false
+
 [input_devices]
 
 pointing/emulate_touch_from_mouse=false

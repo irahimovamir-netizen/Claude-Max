@@ -6,7 +6,7 @@ var items: Array = []           # [id, title, kind, path, def]
 var idx := 0
 var stand: Node3D
 var cam: Camera3D
-var yaw := .6
+var yaw := PI + .62           # models look along -Z
 var pitch := .22
 var dist := 6.0
 var aim_y := 1.0
@@ -93,7 +93,9 @@ func _floor(on: bool) -> void:
 	c.radial_segments = 96
 	f.mesh = c
 	f.position.y = -.15
-	f.material_override = Art.box_mat(Color(.19, .18, .155), .9)
+	var fm := Art.box_mat(Color(.10, .095, .08), 1.0)
+	fm.metallic_specular = 0.0
+	f.material_override = fm
 	f.visible = on
 	f.name = "Floor"
 	add_child(f)
@@ -248,7 +250,7 @@ func _shots(f: String) -> void:
 		if i > 21:
 			break
 		show_item(i)
-		yaw = .62
+		yaw = PI + .62
 		for k in 3:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
