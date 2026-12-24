@@ -657,7 +657,7 @@ func frame(dt: float, al: float) -> void:
 						if s.speed > 2.5 and randf() < .22 * fx.dens:
 							fx.e(fx.smoke, s.position + Vector3(0, .08, 0), Vector3(0, .35, 0), Color(Fx.DUST, .16), .15, .8, .8)
 				elif m.anim == "dig" and u.def.engineer and on and randf() < dt * 1.1:
-					Sfx.play("hammer", s.position)
+					Sfx.play("dig" if randf() < .6 else "hammer", s.position)
 					fx.dirt(s.position + Vector3(-sin(m.yaw), .1, -cos(m.yaw)) * .9)
 	for id in tanks:
 		var v: UnitView.TankV = tanks[id]

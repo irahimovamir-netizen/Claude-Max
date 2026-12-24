@@ -680,7 +680,7 @@ def build(id_, fast=False):
     d = f'{ROOT}/assets/models/tanks'
     export(f'{d}/{id_}.glb')
     # Godot axes: y -> -z
-    json.dump(dict(track_length=round(float(L), 4), path=[[round(float(-a), 4), round(float(b), 4)] for a, b in tab], wheels=[[round(-y, 4), round(z, 4), round(r, 4)] for y, z, r in wheels]), open(f'{d}/{id_}.json', 'w'))
+    json.dump(dict(track_length=round(float(L), 4), path=[[round(float(-a), 4), round(float(b), 4)] for a, b in tab], wheels=[[round(-y, 4), round(z, 4), round(r, 4)] for y, z, r in wheels], **({'muzzle2': [m2[0], m2[2], -m2[1]]} if (m2 := meta.get('muzzle2')) else {})), open(f'{d}/{id_}.json', 'w'))
 
 
 if __name__ == '__main__':

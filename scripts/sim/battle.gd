@@ -57,6 +57,8 @@ func _init(m: MapData, seed := 0, armies := ["ussr", "germany"]) -> void:
 		var hq := place(i, Defs.building(names[i], "hq"), Vector2(b.hq[0], b.hq[1]), deg_to_rad(b.hq[2]), true)
 		hq.rally = Vector2(b.spawn[0], b.spawn[1])
 		var ids: Array = START[names[i]]
+		if names[i] == "usa":              # the first supply drop has to be waited for
+			sides[i].ability_cd = 110.0
 		for k in ids.size():
 			var q: Array = b.start[k % b.start.size()]
 			spawn(i, Defs.units[ids[k]], Vector2(q[0], q[1] + 9.0 * (k / b.start.size())))
@@ -433,7 +435,7 @@ func order_ability(side: int) -> bool:
 				u.panic = 0
 				u.sup *= .3
 	elif names[side] == "usa":
-		s.res = (s.res + Vector3(130, 45, 35)).min(Vector3(1500, 500, 500))
+		s.res = (s.res + Vector3(80, 30, 20)).min(Vector3(1500, 500, 500))
 	ev.emit("ability", {"side": side})
 	return true
 

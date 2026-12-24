@@ -102,16 +102,27 @@ func _ready() -> void:
 			g.box_mode = false
 			g.pick([sq])
 			await frames(3)
-		for tab in ["build", "call"]:
+		# a locked card says why, then the workshop opens it
+		g.hud.show_tab("tanks")
+		await frames(4)
+		var lock: Button = g.hud.shop_items.values()[0]
+		if touch: await finger(hit(lock))
+		else: await press(hit(lock))
+		ok(g.hud.note.text == Loc.t("n_need_shop"), who + ": a locked tank says that a workshop is needed")
+		for k in ["shop", "comms", "barracks"]:
+			g.b.place(0, Defs.building("ussr", k), Vector2(84, {"shop": -34, "comms": 30, "barracks": -56}[k]), PI / 2, true)
+		for tab in ["build", "call", "tanks"]:
 			g.hud.show_tab(tab)
 			await frames(16)
 			for id in g.hud.shop_items:
 				var b: Button = g.hud.shop_items[id]
-				if b.disabled:
+				if b.get_meta("dim", false):
 					continue
 				var was: float = g.b.sides[0].res.x
 				if touch: await finger(hit(b))
 				else: await press(hit(b))
+				if g.b.sides[0].res.x == was and tab != "build":
+					print("  reason: ", g.b.can_train(0, Defs.units[id]), " meta ", b.get_meta("dim", false), " note ", g.hud.note.text)
 				ok(g.mode == "place" if tab == "build" else g.b.sides[0].res.x < was, "%s: %s %s works (mode %s)" % [who, tab, id, g.mode])
 				g.set_mode("")
 	print("clicks: %d, failed: %d" % [n, bad])

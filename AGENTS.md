@@ -19,7 +19,8 @@
 | `scripts/view` | картинка и звук: слушает `ev` |
 | `scripts/ui`, `scripts/game.gd`, `scripts/main.gd` | HUD, управление, меню |
 | `tools/blender` | модели строятся скриптами Blender (`bpy`) |
-| `tools/textures.py`, `tools/sounds.py`, `tools/map_04.py` | текстуры, звуки, карта |
+| `tools/textures.py`, `tools/sounds.py`, `tools/map_04.py` | текстуры, звуки (основа: записи CC0 из npm), карта |
+| `tools/make_defs.py` | пишет `data/units` и `data/buildings` всех трёх армий, кроме уже настроенных |
 
 ## Команды
 ```bash
@@ -27,7 +28,9 @@ godot --headless --path . --import
 godot --headless --path . -s tests/check_scripts.gd                    # все скрипты собираются
 godot --headless --path . -s tests/run_tests.gd -- rules=1 matches=0   # правила
 godot --headless --path . res://tests/test_ui.tscn                     # мышь, клавиши, пальцы
-tests/run_matches.sh 4 5                                               # 20 матчей бот против бота
+godot --headless --path . res://tests/test_clicks.tscn                 # каждая кнопка нажимается по-настоящему
+godot --headless --path . -s tests/test_drive.gd                       # танки доезжают до цели
+tests/run_matches.sh 3 4 1 0                                           # 12 матчей бота: 0 СССР–Германия, 1 США–Германия, 2 СССР–США
 tools/shot.sh 1600x900 shot=$PWD/build/a.png t=60 "cam=0,0,45,90" q=2  # снимок без видеокарты
 tools/export.sh                                                        # Windows и Android
 ```

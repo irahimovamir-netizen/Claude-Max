@@ -19,7 +19,7 @@ T = {
  'usa_tank_01': ('M3A1 Stuart', 'M3A1 Stuart', 'Быстрый лёгкий танк, часто стреляет', 'Fast light tank, fires quickly', 380, 60, 3, 50, (45, 25, 25), 10, (210, 45), 6),
  'usa_tank_02': ('M24 Chaffee', 'M24 Chaffee', 'Лёгкий, но с пушкой 75 мм', 'Light, but carries a 75 mm gun', 480, 150, 5, 80, (45, 25, 20), 11, (290, 75), 8),
  'usa_tank_03': ('M3 Lee', 'M3 Lee', 'Пушка 75 мм в борту: наводится корпусом', '75 mm gun in the hull side: aims with the hull', 700, 150, 5, 75, (65, 40, 40), 7, (320, 90), 10, dict(arc=16, hull_gun=True)),
- 'usa_tank_04': ('M4A1 Sherman', 'M4A1 Sherman', 'Надёжный средний танк, быстро заряжает', 'Reliable medium tank, reloads fast', 780, 150, 4.5, 80, (85, 40, 40), 8, (360, 100), 11),
+ 'usa_tank_04': ('M4A1 Sherman', 'M4A1 Sherman', 'Надёжный средний танк, быстро заряжает', 'Reliable medium tank, reloads fast', 720, 150, 4.6, 80, (76, 40, 40), 8, (360, 100), 11, dict(aim=.76)),
  'usa_tank_05': ('M4A3E8 Sherman', 'M4A3E8 Sherman', 'Длинная 76-мм пушка, хороший ход', 'Long 76 mm gun, good drive', 850, 170, 5, 120, (95, 42, 40), 9, (420, 130), 13),
  'usa_tank_06': ('M4A3E2 Jumbo', 'M4A3E2 Jumbo', 'Штурмовой «Шерман» с толстым лбом', 'Assault Sherman with a very thick front', 1150, 150, 4.5, 80, (160, 85, 40), 6, (500, 170), 16),
  'usa_tank_07': ('M26 Pershing', 'M26 Pershing', 'Тяжёлый танк с 90-мм пушкой', 'Heavy tank with a 90 mm gun', 1200, 240, 6.5, 165, (155, 80, 50), 7, (570, 200), 18),
@@ -104,7 +104,7 @@ for k, v in T.items():
     heavy = lim >= 13
     d = dict(id=k, side=SIDE[k[:-8]], kind='tank', name_ru=ru, name_en=en, hint_ru=hr + ('. Нужна связь' if heavy else ''), hint_en=he + ('. Needs a signals post' if heavy else ''), model=f'res://assets/models/tanks/{k}.glb', cost=(c, 0, f), limit=lim,
              train_time=float(round(10 + lim * 1.6)), speed=float(sp), sight=62. if heavy else 60. if sp > 9 else 56., needs='comms' if heavy else '', hp=float(hp), damage=float(dm), reload=float(rl), pen=float(pen), armor=tuple(float(a) for a in ar),
-             gun_range=88. if pen >= 150 else 84. if pen >= 115 else 78. if dm >= 90 else 72., accuracy=1. if pen >= 115 else .92 if dm < 300 else .85, turret_speed=float({True: 18, False: 36}[heavy or dm > 300]), turn_speed=float(round(24 + sp * 2.4)), heavy=heavy, **(x[0] if x else {}))
+             gun_range=88. if pen >= 150 else 84. if pen >= 115 else 78. if dm >= 90 else 72., accuracy=x[0].pop('aim') if x and 'aim' in x[0] else 1. if pen >= 115 else .92 if dm < 300 else .85, turret_speed=float({True: 18, False: 36}[heavy or dm > 300]), turn_speed=float(round(24 + sp * 2.4)), heavy=heavy, **(x[0] if x else {}))
     if 'arc' in d: d['arc'] = float(d['arc'])
     write(f'data/units/{k}.tres', 'UnitDef', 'unit_def', d)
 for a in W:

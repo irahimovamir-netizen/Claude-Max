@@ -211,6 +211,7 @@ class TankV:
 	var base_gun := Vector3.ZERO
 	var sinking := 0.0
 	var print_d := 0.0
+	var hull_shot := false
 
 	func setup(u: Sim.Tank) -> void:
 		t = u
@@ -221,6 +222,11 @@ class TankV:
 		turret = model.find_child("Turret", true, false)
 		gun = model.find_child("Gun", true, false)
 		muzzle = model.find_child("Muzzle", true, false)
+		if j.has("muzzle2"):                # M3 Lee: the 75 mm gun sits in the hull, not in the turret
+			muzzle = Node3D.new()
+			muzzle.position = Vector3(j.muzzle2[0], j.muzzle2[1], j.muzzle2[2])
+			add_child(muzzle)
+			hull_shot = true
 		if gun:
 			base_gun = gun.position
 		for m in Art.meshes(model):
@@ -257,8 +263,8 @@ class TankV:
 		return x if x else self
 
 	func fire() -> void:
-		recoil = 1.0
-		var a := t.turret
+		recoil = 0.0 if hull_shot else 1.0
+		var a := t.turret if not hull_shot else 0.0
 		rock_v += Vector2(cos(a), sin(a)) * (.55 if not t.def.heavy else .38)
 
 	func hit(from: Vector2, k := 1.0) -> void:

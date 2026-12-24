@@ -103,7 +103,7 @@
  "ab_germany": ["Глухая оборона", "Dig in"],
  "ab_germany_h": ["25 секунд: +25% к защите у неподвижных отрядов", "25 seconds: +25% protection for squads that stand still"],
  "ab_usa": ["Снабжение", "Supply drop"],
- "ab_usa_h": ["Сразу +130 людей, +45 боеприпасов, +35 топлива", "At once +130 manpower, +45 ammo, +35 fuel"],
+ "ab_usa_h": ["Сразу +80 людей, +30 боеприпасов, +20 топлива", "At once +80 manpower, +30 ammo, +20 fuel"],
  "recon": ["Авиаразведка", "Air recon"],
  "recon_h": ["16 секунд видно всех врагов, 40 боеприпасов. Нужен узел связи", "See all enemies for 16 seconds, 40 ammo. Needs a signals post"],
  "tanks": ["Техника", "Vehicles"],

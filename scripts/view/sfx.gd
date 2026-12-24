@@ -1,8 +1,13 @@
 extends Node
 ## Sounds: voice pool, delay by distance (340 m/s), pitch +-5 %, deafness after a near blast.
 
-const N := {"rifle": 5, "mg_ussr": 5, "mg_ger": 5, "smg": 5, "tank_mg": 5, "tank": 4, "tank_heavy": 4, "explosion": 4, "explosion_far": 4, "ricochet": 4, "armor": 4, "dirt": 4, "step": 4, "hammer": 4, "bolt": 4, "collapse": 2}
-const VOL := {"rifle": 0.0, "mg_ussr": -1.0, "mg_ger": -2.0, "smg": -4.0, "tank_mg": -2.0, "tank": 7.0, "tank_heavy": 9.0, "explosion": 7.0, "explosion_far": 2.0, "ricochet": -7.0, "armor": 2.0, "dirt": -11.0, "step": -19.0, "hammer": -9.0, "bolt": -17.0, "collapse": 5.0, "reload": -10.0}
+## Variants of each sound and its level. One shot is one sound: bursts are made by the fire rate of the weapon.
+const N := {"rifle": 5, "garand": 5, "sniper": 5, "carbine": 5, "pistol": 5, "smg": 5, "thompson": 5, "stg44": 5, "mg_ussr": 5, "mg_ger": 5, "m1919": 5, "tank_mg": 5,
+	"ptrd": 4, "cannon_s": 4, "tank": 4, "tank_heavy": 4, "mortar": 4, "rocket": 4, "faust": 4, "explosion": 4, "grenade": 4, "explosion_far": 4, "ricochet": 4, "armor": 4, "dirt": 4,
+	"step": 4, "step_stone": 4, "step_rubble": 4, "gear": 4, "hammer": 4, "dig": 4, "bolt": 4, "ping": 4, "collapse": 2, "reload": 1, "whistle": 1, "engine_start": 1}
+const VOL := {"rifle": 1.0, "garand": 1.0, "sniper": 2.0, "carbine": -2.0, "pistol": -4.0, "smg": -3.0, "thompson": -2.0, "stg44": -1.0, "mg_ussr": 0.0, "mg_ger": -1.0, "m1919": 0.0, "tank_mg": -1.0,
+	"ptrd": 4.0, "cannon_s": 3.0, "tank": 8.0, "tank_heavy": 10.0, "mortar": 2.0, "rocket": 4.0, "faust": 3.0, "explosion": 8.0, "grenade": 4.0, "explosion_far": 2.0, "ricochet": -8.0, "armor": 3.0, "dirt": -10.0,
+	"step": -15.0, "step_stone": -14.0, "step_rubble": -14.0, "gear": -21.0, "hammer": -8.0, "dig": -10.0, "bolt": -14.0, "ping": -12.0, "collapse": 5.0, "reload": -8.0, "whistle": -4.0, "engine_start": -1.0}
 var bank := {}
 var pool: Array[AudioStreamPlayer3D] = []
 var ui: AudioStreamPlayer
@@ -36,8 +41,7 @@ func _ready() -> void:
 	for k in N:
 		bank[k] = []
 		for i in N[k]:
-			bank[k].append(load("res://assets/audio/%s_%d.wav" % [k, i]))
-	bank["reload"] = [load("res://assets/audio/reload.wav")]
+			bank[k].append(load("res://assets/audio/" + (k if N[k] == 1 else "%s_%d" % [k, i]) + ".wav"))
 	for i in 16 if Cfg.phone else 32:
 		var p := AudioStreamPlayer3D.new()
 		p.bus = "Battle"

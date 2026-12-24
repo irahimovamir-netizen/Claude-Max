@@ -310,6 +310,8 @@ func show_tab(k: String) -> void:
 		for kd in BUILD:
 			var bd := Defs.building(side, kd)
 			_item(bd.id, bd.title(), bd.cost, "%s\n%s\n%s" % [bd.title(), bd.hint(), _cost_txt(bd.cost)], func(): g.start_place(bd))
+	if note:
+		refresh()
 
 
 func _cost_txt(c: Vector3i) -> String:

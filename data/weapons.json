@@ -1,6 +1,6 @@
 {
   "none":   {"range": 0, "cycle": 9, "burst": 1, "gap": 0.0, "dmg": 0, "acc": 0, "sup": 0, "snd": "", "long": true},
-  "garand": {"range": 56, "cycle": 1.75, "burst": 1, "gap": 0.0, "dmg": 44, "acc": 0.43, "sup": 5.5, "snd": "garand", "long": true},
+  "garand": {"range": 56, "cycle": 1.9, "burst": 1, "gap": 0.0, "dmg": 44, "acc": 0.43, "sup": 5.5, "snd": "garand", "long": true},
   "m1carbine":{"range": 44, "cycle": 1.3, "burst": 1, "gap": 0.0, "dmg": 32, "acc": 0.42, "sup": 4, "snd": "carbine"},
   "thompson":{"range": 27, "cycle": 1.5, "burst": 5, "gap": 0.085, "dmg": 25, "acc": 0.31, "sup": 2.4, "snd": "thompson"},
   "m3":     {"range": 27, "cycle": 1.5, "burst": 4, "gap": 0.133, "dmg": 26, "acc": 0.34, "sup": 2.4, "snd": "thompson"},
@@ -22,7 +22,7 @@
   "mosin":  {"range": 58, "cycle": 2.7, "burst": 1, "gap": 0.0,   "dmg": 52, "acc": 0.52, "sup": 7,  "snd": "rifle",   "long": true},
   "kar98":  {"range": 58, "cycle": 2.6, "burst": 1, "gap": 0.0,   "dmg": 52, "acc": 0.54, "sup": 7,  "snd": "rifle",   "long": true},
   "ppsh":   {"range": 27, "cycle": 1.5, "burst": 7, "gap": 0.066, "dmg": 19, "acc": 0.30, "sup": 2,  "snd": "smg"},
-  "mp40":   {"range": 29, "cycle": 1.6, "burst": 5, "gap": 0.115, "dmg": 22, "acc": 0.33, "sup": 2.2,"snd": "smg"},
+  "mp40":   {"range": 29, "cycle": 1.6, "burst": 5, "gap": 0.115, "dmg": 22, "acc": 0.36, "sup": 2.2,"snd": "smg"},
   "dp27":   {"range": 64, "cycle": 1.9, "burst": 7, "gap": 0.105, "dmg": 26, "acc": 0.24, "sup": 5,  "snd": "mg_ussr", "long": true, "heavy": true},
   "mg42":   {"range": 66, "cycle": 1.8, "burst": 12,"gap": 0.05,  "dmg": 23, "acc": 0.19, "sup": 4,  "snd": "mg_ger",  "long": true, "heavy": true},
   "tank_mg":{"range": 52, "cycle": 2.4, "burst": 7, "gap": 0.09,  "dmg": 24, "acc": 0.20, "sup": 4,  "snd": "tank_mg", "long": true},

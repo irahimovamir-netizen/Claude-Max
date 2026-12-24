@@ -688,7 +688,7 @@ def usa_shop():
     """High canvas hangar, wrecker crane, engine on a stand, oil drums."""
     o = [MUD()] + tent((-1.6, -.8, 0), 6.6, 6.8, 4.9, 2.9, OLT, 6, yaw=180, door=False, back=False)
     # open front: swap the closed gable for a dark interior and rolled canvas
-    o += [box(DARK(), (6.4, .05, 4.4), (-1.6, -2.2, 2.2), bevel=0), roughen(cyl(cloth(OLT, .3, .4), .16, 6.0, (-1.6, 2.66, 3.0), 'x', 12, bevel=.04), .03, 5)]
+    o += [box(DARK(), (6.3, .05, 2.75), (-1.6, -2.2, 1.375), bevel=0), roughen(cyl(cloth(OLT, .3, .4), .16, 6.0, (-1.6, 2.66, 3.0), 'x', 12, bevel=.04), .03, 5)]
     od, st, dk = paint(OL, .8, .55, .3), steel((.12, .11, .10), .5), DARK()
     o += truck(OL, 'flat', None, (4.2, -.8, 0), 0)
     c = Vector((4.2, -2.2, 0))
@@ -868,12 +868,10 @@ def plane():
         o += [rod(m, (s * .45, .7, .15), (s * 2.7, .75, 1.60), .035, 8), rod(m, (s * .45, -.1, .15), (s * 2.7, -.1, 1.60), .03, 8), rod(m, (s * .4, .9, .25), (s * .95, 1.15, -.55), .045, 8), rod(m, (s * .4, .1, .2), (s * .95, 1.05, -.55), .03, 6)]
         o.append(lathe(rubber(), [(.05, -.08), (.24, -.09), (.29, 0), (.24, .09), (.05, .08)], (s * 1.05, 1.15, -.55), 'x', 20))
         o += [cyl(dk, .045, .3, (s * .42, 2.2, .35), 'x', 8)]
-    o += [hull(c, [(d, y, z) for d in (-.03, .03) for y, z in ((-3.7, .95), (-4.2, 1.95), (-4.75, 1.95), (-4.85, .75))], .01), lathe(m, [(0, .25), (.14, .15), (.20, 0)], (0, 2.62, .55), 'y', 16), cyl(steel((.10, .09, .07), 0, .1, .5), 1.05, .015, (0, 2.78, .55), 'y', 40, bevel=0)]
-    # the propeller disc is a thin ring of three blades, blurred in the game by rotation
-    o.pop()
+    o += [hull(c, [(d, y, z) for d in (-.03, .03) for y, z in ((-3.7, .95), (-4.2, 1.95), (-4.75, 1.95), (-4.85, .75))], .01), lathe(m, [(0, .25), (.14, .15), (.20, 0)], (0, 2.62, .55), 'y', 16)]
     P = [box(dk, (.14, .03, 2.1), (0, 2.80, .55), (0, 0, 0), .01)]
     GUN.update(turn=P, bar=[box(dk, (.05, .02, .05), (0, 2.80, .55), bevel=0)], pivot=(0, 2.80, .55), muzzle=(0, 2.9, .55))
-    return [xf(q, (0, 0, .6)) for q in o] and o
+    return o
 
 
 ALL2 = dict(plane=plane, ussr_bld_02=ussr_barracks, ussr_bld_06=ussr_hospital, ussr_bld_07=ussr_comms, ussr_bld_09=ussr_aa, ussr_bld_10=ussr_gun,
