@@ -12,6 +12,7 @@ var spots: Array = []
 var guards: Array = []
 var wait := 0.0
 var next: UnitDef                # vehicle the bot is saving for
+var like := {}                  # tank uid -> favourite point, by chance
 var job := {}                   # uid -> point index
 
 
@@ -56,16 +57,15 @@ func step(dt: float) -> void:
 
 func _build(sap: Array, count: Dictionary) -> void:
 	var hq: int = count.get("hq", 0)
-	var want := ""
+	var want := []                 # what is missing, in the order of the plan
 	if hq == 0:
-		want = "hq"
+		want.append("hq")
 	else:
 		var need := {}
 		for k: String in plan:
 			need[k] = need.get(k, 0) + 1
-			if count.get(k, 0) < need[k]:
-				want = k
-				break
+			if count.get(k, 0) < need[k] and not want.has(k):
+				want.append(k)
 	# unfinished work first
 	for s: Sim.Squad in sap:
 		if s.order == "build":
@@ -74,20 +74,25 @@ func _build(sap: Array, count: Dictionary) -> void:
 			if u is Sim.Building and u.alive and u.side == side and not u.ready:
 				b.order_site(s, u)
 				break
-	if want == "" or sap.is_empty():
+	if want.is_empty() or sap.is_empty():
 		return
 	var free := sap.filter(func(s): return s.order != "build" and s.panic <= 0)
 	if free.is_empty():
 		return
+	for k in want:
+		if not b.afford(side, Defs.building(b.names[side], k).cost) or _site(k, free):
+			return                      # saves for it or builds it; with no room for it, the next one
+
+
+## Finds a place and sends the sappers there. False: there is no room now.
+func _site(want: String, free: Array) -> bool:
 	var bd := Defs.building(b.names[side], want)
-	if not b.afford(side, bd.cost):
-		return
 	if want in ["bunker", "gun"]:
 		for g in guards:
 			var at := Vector2(g[0], g[1])
 			if b.can_place(side, bd, at, deg_to_rad(g[2])):
 				b.order_build(side, free, bd, at, deg_to_rad(g[2]))
-				return
+				return true
 		# otherwise cover the point that is ours
 		for p in b.points:
 			if p.owner == side:
@@ -96,8 +101,8 @@ func _build(sap: Array, count: Dictionary) -> void:
 					var yaw := b.side_yaw(side)
 					if b.can_place(side, bd, at, yaw):
 						b.order_build(side, free, bd, at, yaw)
-						return
-		return
+						return true
+		return false
 	var list := spots.duplicate()
 	if want == "hq":
 		var h: Array = b.map.info.bases[Battle.BASES[side]].hq
@@ -108,7 +113,8 @@ func _build(sap: Array, count: Dictionary) -> void:
 	for at in list:
 		if b.can_place(side, bd, at, b.side_yaw(side)):
 			b.order_build(side, free, bd, at, b.side_yaw(side))
-			return
+			return true
+	return false
 
 
 func _train(inf: Array, tanks: Array, sap: Array, count: Dictionary) -> void:
@@ -281,10 +287,12 @@ func _tanks(tanks: Array, sap: Array) -> void:
 			continue
 		if _owned() == 0 and wait > 0 and wait < 45 and k.pos.distance_to(b.home(side)) < 40:
 			continue                    # goes in with the wave
+		if not like.has(k.uid):
+			like[k.uid] = b.rng.randi() % b.points.size()
 		var bi: Sim.Point = null
 		var bs := -1e9
 		for p in b.points:
-			var sc: float = _with(p) * 5.0 - k.pos.distance_to(p.pos) * .3 + (30 if p.owner != side else 0) + p.count[1 - side] * 3 + (12 if k.uid % 3 == b.points.find(p) else 0)
+			var sc: float = _with(p) * 5.0 - k.pos.distance_to(p.pos) * .3 + (30 if p.owner != side else 0) + p.count[1 - side] * 3 + (12 if like[k.uid] == b.points.find(p) else 0)
 			if sc > bs:
 				bs = sc
 				bi = p

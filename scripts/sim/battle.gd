@@ -435,7 +435,7 @@ func order_ability(side: int) -> bool:
 				u.panic = 0
 				u.sup *= .3
 	elif names[side] == "usa":
-		s.res = (s.res + Vector3(80, 30, 20)).min(Vector3(1500, 500, 500))
+		s.res = (s.res + Vector3(60, 25, 15)).min(Vector3(1500, 500, 500))
 	ev.emit("ability", {"side": side})
 	return true
 
@@ -1100,7 +1100,7 @@ func _round(by: Sim.Unit, from: Vector2, w: Dictionary, t: Sim.Unit, man: Sim.Ma
 		var p: float = w.acc * clampf(1.18 - dd / w.range * .85, .25, 1.0) * k
 		var c := map.cover_mul(man.pos, from)
 		if able(t.side, "germany") and not man.moving:
-			c *= .75
+			c *= .6
 		p *= c
 		p *= .5 if t.panic > 0 or t.order == "retreat" else .62 if man.stance == 2 and not man.moving else (.85 if man.stance == 1 or man.moving else 1.0)
 		hit = rng.randf() < p

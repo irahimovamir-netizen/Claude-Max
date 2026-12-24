@@ -176,7 +176,7 @@ func _sq(to: Node, k: String, tip: String, cb: Callable, s := 54.0, cap := "") -
 	b.pressed.connect(func(): Sfx.click(); cb.call())
 	b.draw.connect(func():
 		var o := Vector2(b.size.x / 2, (b.size.y - (16 if cap else 0)) / 2)
-		var col := Look.PAPER if not b.get_meta("dim", false) else Color(.50, .49, .43)
+		var col := Look.PAPER if not b.get_meta("dim", false) else Color(.62, .61, .55)
 		if b.get_meta("on", false):
 			b.draw_rect(Rect2(Vector2.ZERO, b.size), Look.AMBER, false, 2.5)
 			col = Look.AMBER
@@ -333,7 +333,7 @@ func _item(id: String, title: String, cost: Vector3i, tip: String, cb: Callable)
 	var pic := Icons.portrait(id)
 	b.draw.connect(func():
 		var ok: bool = not b.get_meta("dim", false)
-		var m := Color.WHITE if ok else Color(.42, .42, .40)
+		var m := Color.WHITE if ok else Color(.68, .68, .66)
 		if pic:
 			b.draw_texture_rect(pic, Rect2(4, 3, b.size.x - 8, b.size.y - 42), false, m)
 		var f := Look.bold()

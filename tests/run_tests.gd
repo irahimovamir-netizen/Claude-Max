@@ -255,7 +255,7 @@ func _roles() -> void:
 func _matches(k: int, seed: int) -> void:
 	for i in k:
 		var t0 := Time.get_ticks_msec()
-		var pairs := [["ussr", "germany"], ["usa", "germany"], ["ussr", "usa"], ["germany", "germany"]]
+		var pairs := [["ussr", "germany"], ["usa", "germany"], ["ussr", "usa"], ["germany", "germany"], ["germany", "ussr"], ["germany", "usa"], ["usa", "ussr"]]
 		var b := Battle.new(MapData.new("map_04"), seed + i, pairs[arg("pair", 0)])
 		var bots := [Bot.new(b, 0, 1), Bot.new(b, 1, 1)]
 		while b.winner < 0 and b.time < 2700:

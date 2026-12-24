@@ -1,5 +1,5 @@
 #!/bin/sh
-# tests/run_matches.sh [processes] [matches each] [first seed] [pair: 0 USSR-Germany, 1 USA-Germany, 2 USSR-USA]  - bot against bot, in parallel
+# tests/run_matches.sh [processes] [matches each] [first seed] [pair: 0 USSR-Germany, 1 USA-Germany, 2 USSR-USA, 3 Germany-Germany, 4 5 6 = 0 1 2 with sides swapped]  - bot against bot, in parallel
 cd "$(dirname "$0")/.."
 i=0
 while [ $i -lt ${1:-3} ]; do

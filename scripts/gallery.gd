@@ -263,6 +263,10 @@ func _shots(f: String) -> void:
 
 
 func _icons() -> void:
+	var only := ""
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("only="):
+			only = a.trim_prefix("only=")
 	spin = false
 	var vp := SubViewport.new()
 	vp.size = Vector2i(480, 320)
@@ -278,7 +282,7 @@ func _icons() -> void:
 	cam.current = true
 	for i in items.size():
 		var it: Array = items[i]
-		if it[2] == "env" or not ResourceLoader.exists(it[3]) or OS.get_cmdline_user_args().has("new=1") and FileAccess.file_exists("res://assets/ui/%s.png" % it[0]):
+		if it[2] == "env" or not ResourceLoader.exists(it[3]) or only != "" and not Array(only.split(",")).any(func(o): return it[0].contains(o)) or OS.get_cmdline_user_args().has("new=1") and FileAccess.file_exists("res://assets/ui/%s.png" % it[0]):
 			continue
 		clip = 1
 		show_item(i)
