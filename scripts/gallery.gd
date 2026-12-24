@@ -56,20 +56,20 @@ func _stage() -> void:
 	cam.fov = 32
 	add_child(cam)
 	var k := DirectionalLight3D.new()
-	k.rotation_degrees = Vector3(-38, 38, 0)
+	k.rotation_degrees = Vector3(-38, 175, 0)     # from the front, where the camera starts
 	k.light_color = Color(1, .88, .74)
-	k.light_energy = 2.3
+	k.light_energy = 2.6
 	k.shadow_enabled = true
 	k.directional_shadow_max_distance = 60
 	add_child(k)
 	var r := DirectionalLight3D.new()
-	r.rotation_degrees = Vector3(-20, -150, 0)
+	r.rotation_degrees = Vector3(-24, 20, 0)
 	r.light_color = Color(.62, .74, 1)
 	r.light_energy = 1.1
 	add_child(r)
 	var e := Environment.new()
 	e.background_mode = Environment.BG_COLOR
-	e.background_color = Color(.20, .195, .175)
+	e.background_color = Color(.30, .29, .26)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(.62, .66, .70)
 	e.ambient_light_energy = 1.25
@@ -93,7 +93,7 @@ func _floor(on: bool) -> void:
 	c.radial_segments = 96
 	f.mesh = c
 	f.position.y = -.15
-	var fm := Art.box_mat(Color(.10, .095, .08), 1.0)
+	var fm := Art.box_mat(Color(.22, .21, .18), 1.0)
 	fm.metallic_specular = 0.0
 	f.material_override = fm
 	f.visible = on

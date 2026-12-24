@@ -145,7 +145,7 @@ def stockings(s, col=(.20, .15, .10)):
     F = F[(F < 13380).all(1)]
     for S, sx in (('L', -1), ('R', 1)):
         Fl = F[(V[F][:, :, 0] * sx > .03).all(1) & (V[F][:, :, 2] < .75).all(1)]
-        rings = [slice_ring(V, Fl, (sx * .11, 0, z), (0, 0, 1), (0, 1, 0), 16, .005) for z in np.linspace(.42, .70, 7)]
+        rings = [slice_ring(V, Fl, (sx * .11, 0, z), (0, 0, 1), (0, 1, 0), 16, .005) for z in np.linspace(.42, .59, 6)]
         s.parts += near([loft(cloth_mat(col, mud=.3), rings, caps=False, smooth=80)])
 
 
