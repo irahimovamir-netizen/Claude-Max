@@ -219,7 +219,7 @@ func _mouse(e: InputEventMouseButton) -> void:
 				else:
 					var dbl := Time.get_ticks_msec() - _last_r < 340
 					_last_r = Time.get_ticks_msec()
-					order_ground(rig.ground(e.position), dbl)
+					order_ground(rig.ground(e.position), dbl or _run)
 
 
 func _touch(e: InputEvent) -> void:
@@ -432,7 +432,7 @@ func ping(p: Vector2, c: Color) -> void:
 	pings.append([p, c, 1.0])
 
 
-func order_ground(p: Vector2, run: bool) -> void:
+func order_ground(p: Vector2, run: bool, attack := false) -> void:
 	if p == Vector2.INF or me < 0:
 		return
 	var l := mine()
@@ -461,7 +461,13 @@ func order_ground(p: Vector2, run: bool) -> void:
 		if l.size() > 5:
 			o = (i / 2 - (l.size() / 2 - 1) * .5) * 8.0
 			row = -7.0 * (i % 2)
-		b.order_move(l[i], p + side * o + dir * row, "move" if run else "advance")
+		# vehicles drive where they are told and shoot on the way; only "Attack" makes them halt for a duel
+		var how := "advance"
+		if run or l[i] is Sim.Tank:
+			how = "move"
+		if attack:
+			how = "advance"
+		b.order_move(l[i], p + side * o + dir * row, how)
 	_run = false
 
 
@@ -536,23 +542,22 @@ func act(p: Vector2, u: Sim.Unit, keep: bool) -> void:
 			if u and u.side != me:
 				order_target(u)
 			else:
-				order_ground(p, false)
+				order_ground(p, false, true)
 			set_mode("")
 		"grenade", "smoke":
 			var best: Sim.Squad = null
-			var near := false
+			var why := "n_none"
 			for x in mine():
 				if x is Sim.Squad and (x.def.grenade > 0 if mode == "grenade" else x.def.smoke):
-					if x.pos.distance_to(p) < (26 if mode == "grenade" else 32):
-						near = true
-						if (x.gren_cd if mode == "grenade" else x.smoke_cd) <= 0 and (best == null or x.pos.distance_to(p) < best.pos.distance_to(p)):
-							best = x
-			if best == null:
-				hud.warn("n_wait" if near else "n_far")
-				return
-			var ok := b.order_grenade(best, p) if mode == "grenade" else b.order_smoke(best, p)
-			if not ok:
-				hud.warn("n_res" if mode == "grenade" else "n_wait")
+					if (x.gren_cd if mode == "grenade" else x.smoke_cd) > 0:
+						why = "n_wait"
+					elif best == null or x.pos.distance_to(p) < best.pos.distance_to(p):
+						best = x
+			if best:
+				why = b.order_throw(best, mode, p)
+				ping(p, Look.AMBER)
+			if why != "":
+				hud.warn(why)
 			set_mode("")
 		"arty":
 			if not b.order_arty(me, p):

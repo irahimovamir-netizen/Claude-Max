@@ -267,10 +267,13 @@ func order_move(u: Sim.Unit, to: Vector2, mode := "advance", face := NAN) -> voi
 			return
 		u.site = null
 		u.queue.clear()
+		u.throw = ""
 		_send_squad(u, to)
 	else:
 		u.face = face
 		_send_tank(u, to)
+		if not u.path.is_empty():
+			u.goal = u.path[u.path.size() - 1]        # a point inside a house becomes the nearest street
 
 
 func order_attack(u: Sim.Unit, t: Sim.Unit) -> void:
@@ -293,6 +296,25 @@ func order_stop(u: Sim.Unit) -> void:
 		_send_squad(u, u.pos)
 	else:
 		u.path = PackedVector2Array()
+
+
+## Throw as soon as somebody stands close enough; the squad walks there by itself.
+func order_throw(s: Sim.Squad, what: String, at: Vector2) -> String:
+	if not s.alive or (s.def.grenade <= 0 if what == "grenade" else not s.def.smoke):
+		return "n_none"
+	if s.panic > 0:
+		return "n_panic"
+	if (s.gren_cd if what == "grenade" else s.smoke_cd) > 0:
+		return "n_wait"
+	if what == "grenade" and sides[s.side].res.y < 10:
+		return "n_res"
+	if s.pos.distance_to(at) > (25.0 if what == "grenade" else 31.0):
+		order_move(s, at + (s.pos - at).normalized() * 18.0, "move")
+		s.throw = what
+		s.throw_at = at
+		return ""
+	s.throw = ""
+	return "" if (order_grenade(s, at) if what == "grenade" else order_smoke(s, at)) else "n_wait"
 
 
 func order_grenade(s: Sim.Squad, at: Vector2) -> bool:
@@ -441,9 +463,25 @@ func _send_tank(t: Sim.Tank, to: Vector2) -> void:
 			map.tank.fill_weight_scale_region(a, 14.0)
 			marks.append(a)
 	t.path = map.path(map.tank, t.pos, to)
+	t.careful = 0.0
 	for a in marks:
 		map.tank.fill_weight_scale_region(a, 1.0)
 	t.pi = 0
+	t.stuck = 0
+
+
+## Leaves a tight spot cell by cell: neighbouring free cells are always passable, so this cannot jam.
+func _creep(t: Sim.Tank, to: Vector2) -> void:
+	var a := map.free_cell(map.tank, t.pos)
+	var z := map.free_cell(map.tank, to)
+	if a == Vector2i.MAX or z == Vector2i.MAX:
+		return
+	var raw := map.tank.get_point_path(a, z, true)
+	if raw.is_empty():
+		return
+	t.path = raw
+	t.pi = 0
+	t.careful = 5.0
 	t.stuck = 0
 
 
@@ -695,6 +733,10 @@ func _squad_think(s: Sim.Squad) -> void:
 			order_grenade(s, best.pos)
 	if s.panic > 0:
 		return
+	if s.throw != "" and s.pos.distance_to(s.throw_at) < (24.0 if s.throw == "grenade" else 30.0):
+		order_throw(s, s.throw, s.throw_at)
+		order_stop(s)
+		s.throw = ""
 	match s.order:
 		"attack":
 			if s.target:
@@ -1149,7 +1191,11 @@ func _tank_drive(t: Sim.Tank, dt: float) -> void:
 	if t.pi < t.path.size():
 		var to := t.path[t.pi] - t.pos
 		var last := t.pi == t.path.size() - 1
-		if to.length() < (1.6 if last else 3.2):
+		# a corner may only be cut when the short way is really free
+		var near := 1.6 if last else (.35 if t.careful > 0 else 3.2)
+		if not last and t.careful <= 0 and to.length() < near and to.length() > .45 and not map.clear(map.tank, t.pos, t.path[t.pi + 1]):
+			near = .45
+		if to.length() < near:
 			t.pi += 1
 			if t.pi >= t.path.size():
 				t.path = PackedVector2Array()
@@ -1166,6 +1212,10 @@ func _tank_drive(t: Sim.Tank, dt: float) -> void:
 			want = t.def.speed * cut * (-.45 if back else 1.0)
 			if last:
 				want *= clampf(to.length() / 7, .3, 1)
+			elif t.careful > 0:
+				want = clampf(want, -2.5, 2.5) if absf(df) < .12 else 0.0
+			elif near < 1:
+				want *= clampf(to.length() / 5, .3, 1)
 	elif t.order == "stop" or t.path.is_empty():
 		var f := t.face
 		if t.foe and t.foe.is_tank:
@@ -1176,6 +1226,7 @@ func _tank_drive(t: Sim.Tank, dt: float) -> void:
 				turn = clampf(df * 3, -tr, tr) * .7
 			elif not is_nan(t.face):
 				t.face = NAN
+	t.careful = maxf(0, t.careful - dt)
 	# do not ram friends
 	var dir := fwd(t.yaw) * signf(want if want != 0 else 1.0)
 	for o in units:
@@ -1183,10 +1234,15 @@ func _tank_drive(t: Sim.Tank, dt: float) -> void:
 			var v: Vector2 = o.pos - t.pos
 			var l := v.length()
 			if l < 9 and absf(want) > 0 and v.normalized().dot(dir) > .75 and o.alive:
-				if absf(o.vel) > .5 or o.uid < t.uid:
-					want *= clampf((l - 5.5) / 3, 0, 1)
-			if l < 5.0 and l > .01 and o.wreck_t < 80:
-				var push := v / l * (5.0 - l) * .5
+				if t.stuck < 1.2:
+					if absf(o.vel) > .5 or o.uid < t.uid:
+						want *= clampf((l - 5.5) / 3, 0, 1)
+				elif o.side == t.side and o.path.is_empty():
+					_give_way(o, t)
+			# side by side they slide past each other; a jammed one slips through
+			var gap := 5.0 if t.stuck < 1.2 else 3.2
+			if l < gap and l > .01 and o.wreck_t < 80:
+				var push := v / l * (gap - l) * .5
 				var np := t.pos - push * minf(1, dt * 5)
 				if not map.tank.is_point_solid(Vector2i(floori(np.x), floori(np.y))):
 					t.pos = np
@@ -1196,16 +1252,27 @@ func _tank_drive(t: Sim.Tank, dt: float) -> void:
 	if absf(t.vel) > .02:
 		var np := t.pos + fwd(t.yaw) * t.vel * dt
 		if map.tank.is_point_solid(Vector2i(floori(np.x), floori(np.y))) and not map.tank.is_point_solid(Vector2i(floori(t.pos.x), floori(t.pos.y))):
-			t.vel *= .5
-			t.stuck += dt * 2
+			# scrape along the wall instead of stopping dead
+			var sx := Vector2(np.x, t.pos.y)
+			var sy := Vector2(t.pos.x, np.y)
+			if absf(np.x - t.pos.x) < absf(np.y - t.pos.y):
+				var q := sx
+				sx = sy
+				sy = q
+			for q: Vector2 in [sx, sy]:
+				if not map.tank.is_point_solid(Vector2i(floori(q.x), floori(q.y))):
+					t.dist += t.pos.distance_to(q) * signf(t.vel)
+					t.pos = q
+					break
+			t.vel *= .92
+			t.stuck += dt * 1.5
 		else:
 			t.pos = np
 			t.dist += t.vel * dt
 	if not t.path.is_empty() and absf(t.vel) < .6 and absf(turn) < .25:
 		t.stuck += dt
-		if t.stuck > 2.5:
-			_send_tank(t, t.path[t.path.size() - 1] if t.stuck < 3 else t.goal)
-			t.stuck = 0
+		if t.stuck > 2.0:
+			_creep(t, t.goal if t.order != "attack" or t.target == null else t.target.pos)
 	elif absf(t.vel) > 1:
 		t.stuck = maxf(0, t.stuck - dt)
 	# run over light things and enemy infantry
@@ -1229,6 +1296,19 @@ func _tank_drive(t: Sim.Tank, dt: float) -> void:
 							var np := m.pos + fwd(t.yaw).orthogonal() * (1.2 if fwd(t.yaw).orthogonal().dot(m.pos - t.pos) > 0 else -1.2)
 							if not map.inf.is_point_solid(Vector2i(floori(np.x), floori(np.y))):
 								m.pos = np
+
+
+## An idle friend in the way moves aside.
+func _give_way(o: Sim.Tank, t: Sim.Tank) -> void:
+	var d := fwd(t.yaw)
+	var side := d.orthogonal() * (1.0 if d.orthogonal().dot(o.pos - t.pos) > 0 else -1.0)
+	for q: Vector2 in [side, -side, d * 1.6]:
+		var to := o.pos + q * 7
+		if not map.tank.is_point_solid(Vector2i(floori(to.x), floori(to.y))) and map.clear(map.tank, o.pos, to):
+			o.order = "move"
+			o.goal = to
+			_send_tank(o, to)
+			return
 
 
 func _tank_gun(t: Sim.Tank, dt: float) -> void:

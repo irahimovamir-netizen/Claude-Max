@@ -63,6 +63,8 @@ class Squad:
 	var site: Building = null
 	var queue: Array = []       # construction sites after this one
 	var refill := 0.0
+	var throw := ""             # grenade or smoke to be thrown on arrival
+	var throw_at := Vector2.ZERO
 	var fix: Unit = null
 
 	func strength() -> float:
@@ -87,6 +89,7 @@ class Tank:
 	var path: PackedVector2Array
 	var pi := 0
 	var stuck := 0.0
+	var careful := 0.0          # seconds of slow cell-by-cell driving
 	var dist := 0.0
 	var turning := 0.0
 	var wreck_t := 0.0
