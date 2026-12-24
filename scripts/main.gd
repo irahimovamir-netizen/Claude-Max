@@ -253,6 +253,26 @@ func _auto(a: Dictionary) -> void:
 		game.b.rng.seed = int(a.seed)
 	if s >= 0:
 		game.bots.append(Bot.new(game.b, s, 1))
+	# spawn=side:id:x:z[:yaw],...  a staged scene; the bots then stay out of it
+	if a.has("spawn"):
+		game.bots.clear()
+		for u in game.b.units.duplicate():
+			if not u is Sim.Building:
+				game.b.units.erase(u)
+				for m in (u.men if u is Sim.Squad else []):
+					game.view._remove(m)
+				if game.view.tanks.has(u.uid):
+					game.view.tanks[u.uid].queue_free()
+					game.view.tanks.erase(u.uid)
+		for w: String in a.spawn.split(","):
+			var c := w.split(":")
+			var at := Vector2(float(c[2]), float(c[3]))
+			if Defs.units.has(c[1]):
+				var u := game.b.spawn(int(c[0]), Defs.units[c[1]], at)
+				if c.size() > 4 and u is Sim.Tank:
+					u.yaw = deg_to_rad(float(c[4]))
+			else:
+				game.b.place(int(c[0]), Defs.buildings[c[1]], at, deg_to_rad(float(c[4])) if c.size() > 4 else game.b.side_yaw(int(c[0])), true)
 	var t := float(a.get("t", "20"))
 	while game.b.time < t - 2.5:
 		for w in game.bots:

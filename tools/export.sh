@@ -15,8 +15,9 @@ windows() {
 android() {
 	rm -rf "$W/android" && mkdir -p "$W/android"
 	tar -C "$P" --exclude=./.git --exclude=./build --exclude=./.godot -cf - . | tar -C "$W/android" -xf -
+	# 0 (full size) becomes 1024, 1024 becomes 512
 	find "$W/android/assets/models" "$W/android/assets/textures" -name '*.import' -exec \
-		sed -i -E 's#^process/size_limit=.*#process/size_limit=1024#' {} +
+		sed -i -E 's#^process/size_limit=1024$#process/size_limit=512#; s#^process/size_limit=0$#process/size_limit=1024#' {} +
 	sed -i 's#^textures/vram_compression/import_s3tc_bptc=true#textures/vram_compression/import_s3tc_bptc=false#' "$W/android/project.godot"
 	godot --headless --path "$W/android" --import
 	godot --headless --path "$W/android" --export-release Android "$P/build/Rubezh45.apk"

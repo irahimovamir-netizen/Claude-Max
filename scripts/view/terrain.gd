@@ -89,6 +89,17 @@ func _props() -> void:
 		n.transform = Transform3D(Basis(Vector3.UP, p.yaw).scaled(Vector3.ONE * p.s), Vector3(p.x, _y(p.x, p.z) - .03, p.z))
 		if p.k in ["crates", "barrels", "sandbags", "hedgehog", "wire", "tram", "truck", "lamp_post"]:
 			var u := map.normal(p.x, p.z)
+			if p.k in ["tram", "truck"]:           # long bodies rest on their ends and settle into craters
+				var ax := Vector2(cos(p.yaw), -sin(p.yaw))
+				var az := Vector2(sin(p.yaw), cos(p.yaw))
+				var f: Array = p.rects[0]
+				var hx := (float(f[2]) - float(f[0])) * .42
+				var hz := (float(f[3]) - float(f[1])) * .42
+				var c := [ax * hx + az * hz, ax * hx - az * hz, -ax * hx + az * hz, -ax * hx - az * hz].map(func(v): return map.height(p.x + v.x, p.z + v.y))
+				var sx: float = (c[0] + c[1] - c[2] - c[3]) / (4 * hx)
+				var sz: float = (c[0] - c[1] + c[2] - c[3]) / (4 * hz)
+				u = Vector3(-sx * ax.x - sz * az.x, 1, -sx * ax.y - sz * az.y).normalized()
+				n.position.y = (c[0] + c[1] + c[2] + c[3]) / 4 - .12
 			var b := n.basis
 			b.y = u * p.s
 			b.x = b.y.cross(b.z).normalized() * p.s

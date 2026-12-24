@@ -24,6 +24,8 @@ var flags: Array = []
 var _shot_n := 0
 var daze := 0.0
 var _surf: Image
+var _todo: Array = []
+var _todo_done := false
 
 
 func setup(battle: Battle, quality: int, side: int) -> void:
@@ -394,7 +396,19 @@ func _ground_snd(p: Vector3) -> String:
 	return "step_rubble" if c.g > .45 else "step_stone" if c.r > .45 else "step"
 
 
+## Loads what will be needed soon in the background: units in the queues first, then the rest of both armies.
 func _warm() -> void:
+	if _todo.is_empty() and not _todo_done:
+		_todo_done = true
+		for n in b.names:
+			for d in Defs.by_side[n]:
+				if d.kind == "inf":
+					_todo.append(d.model)
+			for d in Defs.buildings.values():
+				if d.side == n:
+					_todo.append(d.model)
+	if not _todo.is_empty():
+		Art.warm(_todo.pop_front())
 	for u in b.units:
 		if u is Sim.Building and u.alive and not u.queue.is_empty():
 			Art.warm(u.queue[0].model)

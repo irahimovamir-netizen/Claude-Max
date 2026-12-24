@@ -69,10 +69,10 @@ func _stage() -> void:
 	add_child(r)
 	var e := Environment.new()
 	e.background_mode = Environment.BG_COLOR
-	e.background_color = Color(.085, .083, .072)
+	e.background_color = Color(.20, .195, .175)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(.62, .66, .70)
-	e.ambient_light_energy = .75
+	e.ambient_light_energy = 1.25
 	e.tonemap_mode = Environment.TONE_MAPPER_AGX
 	e.tonemap_exposure = 1.25
 	e.ssao_enabled = true
@@ -246,15 +246,19 @@ func _unhandled_input(e: InputEvent) -> void:
 
 func _shots(f: String) -> void:
 	spin = false
+	var only := ""
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("only="):
+			only = a.trim_prefix("only=")
 	for i in items.size():
-		if i > 21:
-			break
+		if items[i][2] == "env" or not ResourceLoader.exists(items[i][3]) or only != "" and not Array(only.split(",")).any(func(o): return items[i][0].contains(o)):
+			continue
 		show_item(i)
 		yaw = PI + .62
 		for k in 3:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
-		get_viewport().get_texture().get_image().save_png("%s_%02d.png" % [f, i])
+		get_viewport().get_texture().get_image().save_png("%s_%s.png" % [f, items[i][0]])
 	get_tree().quit()
 
 
@@ -274,7 +278,7 @@ func _icons() -> void:
 	cam.current = true
 	for i in items.size():
 		var it: Array = items[i]
-		if it[2] == "env":
+		if it[2] == "env" or not ResourceLoader.exists(it[3]) or OS.get_cmdline_user_args().has("new=1") and FileAccess.file_exists("res://assets/ui/%s.png" % it[0]):
 			continue
 		clip = 1
 		show_item(i)

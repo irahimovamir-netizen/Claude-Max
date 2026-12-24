@@ -17,6 +17,7 @@ class Soldier:
 	var muzzle: Node3D
 	var stand: Node3D            # weapon that stands on the ground when its crew stops
 	var stand_t := 0.0
+	var medic := false
 	const CARRY := {"mortar82": "tube", "mortar80": "tube", "mortar60": "tube", "m1919": "m1919_hand"}
 	const WOMEN := ["ussr_inf_04", "ussr_inf_08"]
 	var step_d := 0.0
@@ -46,6 +47,7 @@ class Soldier:
 		ap.add_animation_library("", lib)
 		ap.playback_default_blend_time = .22
 		var heads := Art.scene("res://assets/models/soldiers/heads.glb")
+		medic = def.role == "medic"
 		var face := "Head%d" % (6 + m.look % 2 if def.id in WOMEN else m.look % 6)
 		_attach(sk, "head", heads.get_node_or_null(face))
 		heads.free()
@@ -170,7 +172,7 @@ class Soldier:
 					play("run" if speed > 2.4 else "walk", clampf(speed / (3.86 if speed > 2.4 else 1.48), .5, 1.6))
 		elif hold > 0 or auto_t > 0:
 			pass
-		elif stand and stand.visible and man.w.has("mortar"):
+		elif (stand and stand.visible and man.w.has("mortar") or medic) and not man.anim.begins_with("prone") and man.anim != "cower":
 			play("kneel")
 		else:
 			play(man.anim)
