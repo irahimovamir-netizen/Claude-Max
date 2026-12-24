@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dnb58ha7sjuim"
-path="res://.godot/imported/sandbags_sandbags_normal.jpg-624db31cfe940833094e9fc3fc94b3ad.ctex"
+path.s3tc="res://.godot/imported/sandbags_sandbags_normal.jpg-624db31cfe940833094e9fc3fc94b3ad.s3tc.ctex"
+path.etc2="res://.godot/imported/sandbags_sandbags_normal.jpg-624db31cfe940833094e9fc3fc94b3ad.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "0b640141d25621e3c1d7c372d9e9a004"
@@ -14,17 +16,17 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/env/sandbags_sandbags_normal.jpg"
-dest_files=["res://.godot/imported/sandbags_sandbags_normal.jpg-624db31cfe940833094e9fc3fc94b3ad.ctex"]
+dest_files=["res://.godot/imported/sandbags_sandbags_normal.jpg-624db31cfe940833094e9fc3fc94b3ad.s3tc.ctex", "res://.godot/imported/sandbags_sandbags_normal.jpg-624db31cfe940833094e9fc3fc94b3ad.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1
@@ -39,5 +41,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
-detect_3d/compress_to=1
+process/size_limit=1024
+detect_3d/compress_to=0

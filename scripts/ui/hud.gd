@@ -1,0 +1,544 @@
+class_name Hud
+extends Control
+## Battle interface. Same layout for mouse and fingers, bigger on the phone.
+
+var g: Node
+var res_l := {}
+var time_l: Label
+var tick_l := []
+var tick_bar := []
+var pts := []
+var mini: Minimap
+var cards: HBoxContainer
+var info_t: Label
+var info_s: Label
+var cmd: HBoxContainer
+var cmds := {}
+var shop: GridContainer
+var shop_items := {}
+var tabs := []
+var tab := "call"
+var feed: VBoxContainer
+var note: Label
+var powers := {}
+var sel_panel: PanelContainer
+var _sig := ""
+var hq_l: Label
+var hint: PanelContainer
+
+
+func setup(game: Node) -> void:
+	g = game
+	theme = Look.theme()
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_top()
+	_left()
+	_sel()
+	_right()
+	feed = VBoxContainer.new()
+	feed.position = Vector2(16, 92)
+	feed.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(feed)
+	note = Look.label("", 26, Look.AMBER, Look.bold())
+	note.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	note.position.y = 128
+	note.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	note.add_theme_constant_override("outline_size", 6)
+	note.add_theme_color_override("font_outline_color", Color(0, 0, 0, .7))
+	add_child(note)
+	hq_l = Look.label("", 40, Look.RED, Look.head())
+	hq_l.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	hq_l.position.y = 168
+	hq_l.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	hq_l.add_theme_constant_override("outline_size", 8)
+	hq_l.add_theme_color_override("font_outline_color", Color(0, 0, 0, .8))
+	add_child(hq_l)
+
+
+func _sign(k: String, s := 24.0, col := Look.PAPER) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(s, s)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.draw.connect(func(): Icons.draw(c, k, c.size / 2, s * .92, col))
+	return c
+
+
+func _top() -> void:
+	var l := PanelContainer.new()
+	l.add_theme_stylebox_override("panel", Look.box(Look.INK, Look.LINE, 1, 8))
+	l.position = Vector2(12, 12)
+	add_child(l)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 8)
+	l.add_child(h)
+	for k in ["men", "ammo", "fuel", "army"]:
+		var s := _sign(k, 26, Look.AMBER if k != "army" else Look.PAPER)
+		h.add_child(s)
+		var v := VBoxContainer.new()
+		v.add_theme_constant_override("separation", -7)
+		var a := Look.label("0", 25, Look.PAPER, Look.head())
+		a.custom_minimum_size.x = 62
+		var c := Look.label("", 15, Look.DIM)
+		v.add_child(a)
+		v.add_child(c)
+		v.tooltip_text = Loc.t(k)
+		h.add_child(v)
+		res_l[k] = [a, c]
+	# centre: reserves and points
+	var m := PanelContainer.new()
+	m.add_theme_stylebox_override("panel", Look.box(Look.INK, Look.LINE, 1, 8))
+	m.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	m.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	m.position.y = 12
+	add_child(m)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	m.add_child(row)
+	var side := func(i: int):
+		var box := HBoxContainer.new()
+		box.add_theme_constant_override("separation", 8)
+		var mark := _sign("star" if i == 0 else "cross", 28, Look.RED)
+		var lab := Look.label("400", 28, Look.PAPER, Look.head())
+		lab.custom_minimum_size.x = 52
+		lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var bar := ProgressBar.new()
+		bar.show_percentage = false
+		bar.custom_minimum_size = Vector2(120, 8)
+		bar.max_value = 400
+		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		bar.fill_mode = ProgressBar.FILL_END_TO_BEGIN if i == 0 else ProgressBar.FILL_BEGIN_TO_END
+		bar.add_theme_stylebox_override("background", Look.box(Color(.13, .135, .11), Look.LINE, 0, 0))
+		bar.add_theme_stylebox_override("fill", Look.box(Look.side_col(i), Look.LINE, 0, 0))
+		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var it := [mark, lab, bar]
+		if i == 1:
+			it.reverse()
+		for x in it:
+			box.add_child(x)
+		tick_l.append(lab)
+		tick_bar.append(bar)
+		return box
+	row.add_child(side.call(0))
+	var mid := VBoxContainer.new()
+	mid.add_theme_constant_override("separation", -2)
+	var pr := HBoxContainer.new()
+	pr.alignment = BoxContainer.ALIGNMENT_CENTER
+	pr.add_theme_constant_override("separation", 8)
+	for p in g.b.points:
+		var c := Control.new()
+		c.custom_minimum_size = Vector2(36, 36)
+		c.tooltip_text = p.info.ru if Loc.ru else p.info.en
+		c.draw.connect(func():
+			var o := c.size / 2
+			var col := Color(.55, .53, .46) if p.owner < 0 else Look.side_col(p.owner)
+			c.draw_circle(o, 15, Color(col, .28))
+			c.draw_arc(o, 15, 0, TAU, 30, Color(col, .7), 1.5, true)
+			if absf(p.prog) > .01:
+				c.draw_arc(o, 15, -PI / 2, -PI / 2 + TAU * absf(p.prog), 30, Look.side_col(0 if p.prog < 0 else 1), 3.5, true)
+			var f := Look.head()
+			var w := f.get_string_size(p.id, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x
+			c.draw_string(f, o + Vector2(-w / 2, 7), p.id, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Look.PAPER))
+		c.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed: g.rig.want_at = p.pos)
+		pr.add_child(c)
+		pts.append(c)
+	mid.add_child(pr)
+	time_l = Look.label("0:00", 17, Look.DIM)
+	time_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mid.add_child(time_l)
+	row.add_child(mid)
+	row.add_child(side.call(1))
+	# right: menu button and powers
+	var r := HBoxContainer.new()
+	r.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	r.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	r.position += Vector2(-12, 12)
+	r.add_theme_constant_override("separation", 8)
+	add_child(r)
+	if g.me >= 0:
+		powers["ability"] = _sq(r, "star" if g.me == 0 else "cross", Loc.t("ab%d" % g.me) + "\n" + Loc.t("ab%d_h" % g.me), func(): g.use_ability(), 58)
+		powers["arty"] = _sq(r, "arty", Loc.t("arty") + "\n" + Loc.t("arty_h"), func(): g.set_mode("arty"), 58)
+	_sq(r, "menu", Loc.t("menu"), func(): g.toggle_pause(), 58)
+
+
+## Square button with a drawn sign. meta "cd" 0..1 darkens it like a clock.
+func _sq(to: Node, k: String, tip: String, cb: Callable, s := 54.0, cap := "") -> Button:
+	var b := Button.new()
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(maxf(s, 62.0 if cap else s), s + (16 if cap else 0))
+	b.tooltip_text = tip
+	b.pressed.connect(func(): Sfx.click(); cb.call())
+	b.draw.connect(func():
+		var o := Vector2(b.size.x / 2, (b.size.y - (16 if cap else 0)) / 2)
+		var col := Look.PAPER if not b.disabled else Color(.45, .44, .38)
+		if b.get_meta("on", false):
+			b.draw_rect(Rect2(Vector2.ZERO, b.size), Look.AMBER, false, 2.5)
+			col = Look.AMBER
+		Icons.draw(b, k, o, s * .50, col)
+		if cap:
+			var f := Look.body()
+			var w := minf(b.size.x - 4, f.get_string_size(cap, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x)
+			b.draw_string(f, Vector2(b.size.x / 2 - w / 2, b.size.y - 6), cap, HORIZONTAL_ALIGNMENT_LEFT, b.size.x - 4, 15, col)
+		var cd: float = b.get_meta("cd", 0.0)
+		if cd > 0:
+			b.draw_rect(Rect2(0, b.size.y * (1 - cd), b.size.x, b.size.y * cd), Color(0, 0, 0, .55)))
+	to.add_child(b)
+	return b
+
+
+func _left() -> void:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", Look.box(Look.INK, Look.LINE, 1, 5))
+	p.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	p.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	p.position += Vector2(12, -12)
+	add_child(p)
+	mini = Minimap.new()
+	mini.custom_minimum_size = Vector2(252, 216)
+	mini.clip_contents = true
+	mini.setup(g)
+	p.add_child(mini)
+
+
+func _sel() -> void:
+	sel_panel = PanelContainer.new()
+	sel_panel.add_theme_stylebox_override("panel", Look.box(Look.INK, Look.LINE, 1, 9))
+	sel_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	sel_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	sel_panel.position += Vector2(290, -12)
+	add_child(sel_panel)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 7)
+	sel_panel.add_child(v)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 12)
+	v.add_child(top)
+	cards = HBoxContainer.new()
+	cards.add_theme_constant_override("separation", 5)
+	top.add_child(cards)
+	var t := VBoxContainer.new()
+	t.add_theme_constant_override("separation", -3)
+	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	info_t = Look.label("", 23, Look.PAPER, Look.head())
+	info_s = Look.label("", 18, Look.DIM)
+	info_s.custom_minimum_size.x = 250
+	t.add_child(info_t)
+	t.add_child(info_s)
+	top.add_child(t)
+	cmd = HBoxContainer.new()
+	cmd.add_theme_constant_override("separation", 5)
+	v.add_child(cmd)
+	for c in [["attack", "R", "attack"], ["run", "", "run"], ["stop", "X", "stop"], ["grenade", "G", "grenade"], ["smoke", "F", "smoke"], ["retreat", "Z", "retreat"]]:
+		var k: String = c[0]
+		var tip: String = Loc.t(k) + ("" if c[1] == "" or Cfg.phone else "  [%s]" % c[1])
+		cmds[k] = _sq(cmd, c[2], tip, func(): g.command(k), 50, Loc.t(k))
+	sel_panel.visible = false
+	# group buttons, always there: fingers need them
+	var gr := VBoxContainer.new()
+	gr.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	gr.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	gr.position += Vector2(12, -252)
+	add_child(gr)
+	if g.me >= 0:
+		var h := HBoxContainer.new()
+		gr.add_child(h)
+		_sq(h, "all", Loc.t("all"), func(): g.select_all(), 46)
+		cmds["box"] = _sq(h, "box", Loc.t("box"), func(): g.toggle_box(), 46)
+		cmds["turn"] = _sq(h, "turn", Loc.t("turn"), func(): g.turn(), 46)
+		cmds["cancel"] = _sq(h, "stop", Loc.t("cancel"), func(): g.set_mode(""), 46)
+
+
+func _right() -> void:
+	if g.me < 0:
+		return
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", Look.box(Look.INK, Look.LINE, 1, 8))
+	p.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	p.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	p.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	p.position += Vector2(-12, -12)
+	add_child(p)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 7)
+	p.add_child(v)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 5)
+	v.add_child(h)
+	for k in ["call", "build"]:
+		var b := Look.button(Loc.t(k), func(): show_tab(k), 19)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(b)
+		tabs.append([k, b])
+	shop = GridContainer.new()
+	shop.columns = 3
+	shop.add_theme_constant_override("h_separation", 5)
+	shop.add_theme_constant_override("v_separation", 5)
+	v.add_child(shop)
+	show_tab("call")
+
+
+func show_tab(k: String) -> void:
+	tab = k
+	for t in tabs:
+		t[1].add_theme_stylebox_override("normal", Look.box(Color(.30, .21, .08, .95) if t[0] == k else Look.INK2, Look.AMBER if t[0] == k else Look.LINE, 1, 6))
+	for c in shop.get_children():
+		c.queue_free()
+	shop_items.clear()
+	var side: String = Battle.SIDES[g.me]
+	var i := 0
+	if k == "call":
+		for d: UnitDef in Defs.by_side[side]:
+			i += 1
+			var lines := "%s  [%d]\n%s\n%s" % [d.title(), i, d.hint(), _cost_txt(d.cost)]
+			if d.kind == "tank":
+				lines += "\n%d HP  %s %d  %s %d/%d/%d" % [d.hp, Loc.t("pen"), d.pen, Loc.t("front"), d.armor.x, d.armor.y, d.armor.z]
+			_item(d.id, d.title(), d.cost, lines, func(): g.recruit(d))
+	else:
+		for kd in ["ammo", "fuel", "shop", "bunker", "hq"]:
+			var bd := Defs.building(side, kd)
+			_item(bd.id, bd.title(), bd.cost, "%s\n%s\n%s" % [bd.title(), bd.hint(), _cost_txt(bd.cost)], func(): g.start_place(bd))
+
+
+func _cost_txt(c: Vector3i) -> String:
+	var o := []
+	for i in 3:
+		if c[i] > 0:
+			o.append("%s %d" % [Loc.t(["men", "ammo", "fuel"][i]), c[i]])
+	return ", ".join(o)
+
+
+func _item(id: String, title: String, cost: Vector3i, tip: String, cb: Callable) -> void:
+	var b := Button.new()
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(112, 106)
+	b.tooltip_text = tip
+	b.pressed.connect(func(): Sfx.click(); cb.call())
+	var pic := Icons.portrait(id)
+	b.draw.connect(func():
+		var ok: bool = not b.disabled
+		var m := Color.WHITE if ok else Color(.42, .42, .40)
+		if pic:
+			b.draw_texture_rect(pic, Rect2(4, 3, b.size.x - 8, b.size.y - 42), false, m)
+		var f := Look.bold()
+		var fs := 16
+		while f.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > b.size.x - 8 and fs > 11:
+			fs -= 1
+		b.draw_string(f, Vector2(6, b.size.y - 24), title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Look.PAPER * m)
+		var x := 6.0
+		for i in 3:
+			if cost[i] > 0:
+				var lack: bool = g.b.sides[g.me].res[i] < cost[i]
+				var col := Look.RED.lightened(.15) if lack else Look.AMBER
+				Icons.draw(b, ["men", "ammo", "fuel"][i], Vector2(x + 6, b.size.y - 11), 13, col)
+				var t := str(cost[i])
+				b.draw_string(Look.bold(), Vector2(x + 14, b.size.y - 5), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, col)
+				x += 20 + Look.bold().get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+		if b.get_meta("lock", false):
+			Icons.draw(b, "lock", Vector2(b.size.x - 14, 14), 15, Look.AMBER)
+		var n: int = b.get_meta("n", 0)
+		if n > 0:
+			var pr: float = b.get_meta("p", 0.0)
+			b.draw_rect(Rect2(3, 3, (b.size.x - 6) * pr, 4), Look.AMBER)
+			b.draw_circle(Vector2(b.size.x - 15, 17), 11, Color(.05, .05, .04, .9))
+			var f2 := Look.head()
+			b.draw_string(f2, Vector2(b.size.x - 15 - f2.get_string_size(str(n), HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x / 2, 23), str(n), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Look.PAPER))
+	shop.add_child(b)
+	shop_items[id] = b
+
+
+func say(t: String, col := Look.PAPER) -> void:
+	var l := Look.label(t, 20, col, Look.bold())
+	l.add_theme_constant_override("outline_size", 5)
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, .7))
+	feed.add_child(l)
+	while feed.get_child_count() > 6:
+		feed.get_child(0).free()
+	var tw := l.create_tween()
+	tw.tween_interval(5.5)
+	tw.tween_property(l, "modulate:a", 0.0, 1.0)
+	tw.tween_callback(l.queue_free)
+
+
+func warn(k: String) -> void:
+	note.text = Loc.t(k)
+	note.modulate.a = 1
+	var tw := note.create_tween()
+	tw.tween_interval(1.4)
+	tw.tween_property(note, "modulate:a", 0.0, .6)
+
+
+func show_hint() -> void:
+	hint = PanelContainer.new()
+	hint.add_theme_stylebox_override("panel", Look.box(Look.INK, Look.AMBER.darkened(.2), 1, 14))
+	hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	hint.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	hint.position.y = 108
+	var v := VBoxContainer.new()
+	hint.add_child(v)
+	var a := Look.label(Loc.t("goal"), 23, Look.PAPER, Look.bold())
+	var c := Look.label(Loc.t("help_ph" if Cfg.phone else "help_pc"), 19, Look.DIM)
+	for l in [a, c]:
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = 700
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(l)
+	add_child(hint)
+	var tw := hint.create_tween()
+	tw.tween_interval(14)
+	tw.tween_property(hint, "modulate:a", 0.0, 1.0)
+	tw.tween_callback(hint.queue_free)
+
+
+func _status(u: Sim.Unit) -> String:
+	if u is Sim.Squad:
+		if u.panic > 0:
+			return Loc.t("s_panic")
+		if u.sup > 62:
+			return Loc.t("s_pin")
+		if u.fix:
+			return Loc.t("s_fix")
+	if u.foe and u.foe.alive:
+		return Loc.t("s_fight")
+	return Loc.t("s_" + u.order)
+
+
+func refresh() -> void:
+	var b: Battle = g.b
+	var who: int = maxi(g.me, 0)
+	var s := b.sides[who]
+	var inc := b.income(who)
+	for i in 3:
+		var k: String = ["men", "ammo", "fuel"][i]
+		res_l[k][0].text = str(int(s.res[i]))
+		res_l[k][1].text = "+%d" % inc[i]
+	var pop := b.pop(who)
+	res_l["army"][0].text = str(pop)
+	res_l["army"][1].text = "/ %d" % Battle.POP
+	for i in 2:
+		tick_l[i].text = str(ceili(b.sides[i].tickets))
+		tick_bar[i].value = b.sides[i].tickets
+	time_l.text = "%d:%02d" % [int(b.time) / 60, int(b.time) % 60]
+	for c in pts:
+		c.queue_redraw()
+	hq_l.text = ""
+	for i in 2:
+		if b.sides[i].hq_t >= 0:
+			hq_l.text = "%s: %s %d" % [Loc.t(Battle.SIDES[i]), Loc.t("why_hq"), ceili(b.sides[i].hq_t)]
+	# shop
+	for id in shop_items:
+		var it: Button = shop_items[id]
+		var n := 0
+		var p := 0.0
+		if Defs.units.has(id):
+			var d: UnitDef = Defs.units[id]
+			var any := false
+			for u in b.units:
+				if u is Sim.Building and u.alive and u.side == g.me and u.ready:
+					if u.bdef.kind == ("shop" if d.kind == "tank" else "hq"):
+						any = true
+					for x in u.queue:
+						if x == d:
+							n += 1
+					if not u.queue.is_empty() and u.queue[0] == d:
+						p = u.train_t / d.train_time
+			it.set_meta("lock", not any)
+			it.disabled = not any or not b.afford(g.me, d.cost) or pop + Battle.pop_of(d) > Battle.POP
+		else:
+			var bd: BuildingDef = Defs.buildings[id]
+			it.disabled = not b.afford(g.me, bd.cost)
+			it.set_meta("on", g.mode == "place" and g.place_def == bd)
+		it.set_meta("n", n)
+		it.set_meta("p", p)
+		it.queue_redraw()
+	if g.me >= 0:
+		powers.ability.set_meta("cd", s.ability_cd / 110.0)
+		powers.ability.set_meta("on", s.ability_t > 0)
+		powers.ability.disabled = s.ability_cd > 0
+		powers.arty.set_meta("cd", minf(1, s.arty_cd / 75.0))
+		powers.arty.set_meta("on", g.mode == "arty")
+		powers.arty.disabled = s.arty_cd > 0 or s.res.y < Battle.ARTY.y
+		powers.ability.queue_redraw()
+		powers.arty.queue_redraw()
+		cmds.box.set_meta("on", g.box_mode)
+		cmds.box.queue_redraw()
+		cmds.turn.visible = g.mode == "place"
+		cmds.cancel.visible = g.mode != ""
+	_selection()
+
+
+func _selection() -> void:
+	var sel: Array = g.sel
+	sel_panel.visible = not sel.is_empty()
+	if sel.is_empty():
+		_sig = ""
+		return
+	var sig := ""
+	for u in sel:
+		sig += str(u.uid) + ","
+	if sig != _sig:
+		_sig = sig
+		for c in cards.get_children():
+			c.free()
+		for u in sel.slice(0, 9):
+			var c := Control.new()
+			c.custom_minimum_size = Vector2(66, 66) if sel.size() > 1 else Vector2(96, 78)
+			var pic := Icons.portrait(u.def.id if u.def else u.bdef.id)
+			c.set_meta("u", u)
+			c.draw.connect(func():
+				c.draw_rect(Rect2(Vector2.ZERO, c.size), Color(.12, .125, .10))
+				if pic:
+					var a := pic.get_size()
+					var k := minf(c.size.x / a.x, (c.size.y - 6) / a.y)
+					c.draw_texture_rect(pic, Rect2((c.size.x - a.x * k) / 2, 0, a.x * k, a.y * k), false)
+				var f: float = u.hp / u.max_hp
+				c.draw_rect(Rect2(0, c.size.y - 5, c.size.x, 5), Color(.05, .05, .04))
+				c.draw_rect(Rect2(0, c.size.y - 5, c.size.x * f, 5), Look.GOOD if f > .35 else Look.AMBER)
+				c.draw_rect(Rect2(Vector2.ZERO, c.size), Look.LINE, false, 1))
+			c.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed: g.pick([u]))
+			cards.add_child(c)
+	for c in cards.get_children():
+		c.queue_redraw()
+	var u: Sim.Unit = sel[0]
+	var squad := false
+	var gren := false
+	var smoke := false
+	var mob := false
+	var gcd := 1.0
+	var scd := 1.0
+	for x in sel:
+		if not x is Sim.Building:
+			mob = true
+		if x is Sim.Squad:
+			squad = true
+			if x.def.grenade > 0:
+				gren = true
+				gcd = minf(gcd, x.gren_cd / 14.0)
+			if x.def.smoke:
+				smoke = true
+				scd = minf(scd, x.smoke_cd / 35.0)
+	if sel.size() == 1:
+		info_t.text = u.def.title() if u.def else u.bdef.title()
+		if u is Sim.Tank:
+			var a: Vector3 = u.def.armor
+			info_s.text = "%s\n%d / %d HP   %s %d   %s: %d\n%s %d  %s %d  %s %d" % [_status(u), u.hp, u.max_hp, Loc.t("pen"), u.def.pen, Loc.t("kills"), u.kills, Loc.t("front"), a.x, Loc.t("sides"), a.y, Loc.t("rear"), a.z]
+		elif u is Sim.Squad:
+			var cov := 0
+			for m in u.men:
+				if g.b.map.cover[g.b.map.idx(m.pos.x, m.pos.y)]:
+					cov += 1
+			info_s.text = "%s%s\n%d / %d   %s: %d" % [_status(u), ", " + Loc.t("s_cover") if cov * 2 >= u.men.size() and not u.men.is_empty() else "", u.men.size(), u.def.men, Loc.t("kills"), u.kills]
+		else:
+			info_s.text = "%d / %d HP\n%s" % [u.hp, u.max_hp, u.bdef.hint()]
+			if not u.ready:
+				info_s.text = "%s %d%%" % [Loc.t("s_build"), u.progress * 100]
+	else:
+		info_t.text = "%s: %d" % [Loc.t("army"), sel.size()]
+		info_s.text = _status(u)
+	cmd.visible = mob and g.me >= 0
+	cmds.grenade.visible = gren
+	cmds.smoke.visible = smoke
+	cmds.grenade.set_meta("cd", gcd if gren else 0.0)
+	cmds.smoke.set_meta("cd", scd if smoke else 0.0)
+	for k in ["grenade", "smoke", "attack"]:
+		cmds[k].set_meta("on", g.mode == k)
+		cmds[k].queue_redraw()

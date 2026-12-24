@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bwn1q1ul1srk2"
-path="res://.godot/imported/ger_inf_02_ger_inf_02_albedo.jpg-967ffd2dfc40deaa9dd652e55fd7ce0f.ctex"
+path.s3tc="res://.godot/imported/ger_inf_02_ger_inf_02_albedo.jpg-967ffd2dfc40deaa9dd652e55fd7ce0f.s3tc.ctex"
+path.etc2="res://.godot/imported/ger_inf_02_ger_inf_02_albedo.jpg-967ffd2dfc40deaa9dd652e55fd7ce0f.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "2f48e5d1b303a1bacb34e73576b0a2c6"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/soldiers/ger_inf_02_ger_inf_02_albedo.jpg"
-dest_files=["res://.godot/imported/ger_inf_02_ger_inf_02_albedo.jpg-967ffd2dfc40deaa9dd652e55fd7ce0f.ctex"]
+dest_files=["res://.godot/imported/ger_inf_02_ger_inf_02_albedo.jpg-967ffd2dfc40deaa9dd652e55fd7ce0f.s3tc.ctex", "res://.godot/imported/ger_inf_02_ger_inf_02_albedo.jpg-967ffd2dfc40deaa9dd652e55fd7ce0f.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +42,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

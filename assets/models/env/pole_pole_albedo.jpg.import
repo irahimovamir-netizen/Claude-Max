@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cf4h4aox0l7nr"
-path="res://.godot/imported/pole_pole_albedo.jpg-f2b2e968513ae89dfdb59b656e9167c3.ctex"
+path.s3tc="res://.godot/imported/pole_pole_albedo.jpg-f2b2e968513ae89dfdb59b656e9167c3.s3tc.ctex"
+path.etc2="res://.godot/imported/pole_pole_albedo.jpg-f2b2e968513ae89dfdb59b656e9167c3.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "3fb83e3697427b59c04cc4225b395743"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/env/pole_pole_albedo.jpg"
-dest_files=["res://.godot/imported/pole_pole_albedo.jpg-f2b2e968513ae89dfdb59b656e9167c3.ctex"]
+dest_files=["res://.godot/imported/pole_pole_albedo.jpg-f2b2e968513ae89dfdb59b656e9167c3.s3tc.ctex", "res://.godot/imported/pole_pole_albedo.jpg-f2b2e968513ae89dfdb59b656e9167c3.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +42,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

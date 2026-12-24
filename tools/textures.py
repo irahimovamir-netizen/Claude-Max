@@ -340,6 +340,17 @@ def png(name, a):
     print(name)
 
 
+def arrays():
+    """Stack the five ground sets into texture arrays; the single files are only the source."""
+    for k in 'ano':
+        W = Image.new('RGB', (N, N * 5))
+        for i, n in enumerate(('dirt', 'mud', 'grass', 'rubble', 'cobble')):
+            W.paste(Image.open(f'{OUT}/{n}_{k}.jpg'), (0, N * i))
+        W.save(f'{OUT}/ground_{k}.jpg', quality=91)
+        for n in ('dirt', 'mud', 'grass', 'rubble', 'cobble'):
+            os.remove(f'{OUT}/{n}_{k}.jpg')
+
+
 if __name__ == '__main__':
-    for f in sys.argv[1:] or ('dirt', 'mud', 'grass', 'rubble', 'cobble', 'sprites'):
+    for f in sys.argv[1:] or ('dirt', 'mud', 'grass', 'rubble', 'cobble', 'sprites', 'arrays'):
         globals()[f]()

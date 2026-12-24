@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://52chvd8p7v7x"
-path="res://.godot/imported/birch_2_birch_2_normal.jpg-737fd937d52046d5b139780e56a947b0.ctex"
+path.s3tc="res://.godot/imported/birch_2_birch_2_normal.jpg-737fd937d52046d5b139780e56a947b0.s3tc.ctex"
+path.etc2="res://.godot/imported/birch_2_birch_2_normal.jpg-737fd937d52046d5b139780e56a947b0.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "24d5b7b1bb342aab56ba3055e1d82c49"
@@ -14,17 +16,17 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/env/birch_2_birch_2_normal.jpg"
-dest_files=["res://.godot/imported/birch_2_birch_2_normal.jpg-737fd937d52046d5b139780e56a947b0.ctex"]
+dest_files=["res://.godot/imported/birch_2_birch_2_normal.jpg-737fd937d52046d5b139780e56a947b0.s3tc.ctex", "res://.godot/imported/birch_2_birch_2_normal.jpg-737fd937d52046d5b139780e56a947b0.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1
@@ -39,5 +41,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
-detect_3d/compress_to=1
+process/size_limit=1024
+detect_3d/compress_to=0

@@ -404,7 +404,7 @@ func _send_squad(s: Sim.Squad, to: Vector2, spread := 6.5) -> void:
 			cand.append([sc + rng.randf() * .8, p])
 	cand.sort_custom(func(a, b): return a[0] < b[0])
 	var got: Array[Vector2] = []
-	for gap: float in [1.7, 1.1]:
+	for gap: float in [2.5, 1.7, 1.1]:
 		for c in cand:
 			if got.size() >= s.men.size():
 				break
@@ -1212,9 +1212,12 @@ func _tank_drive(t: Sim.Tank, dt: float) -> void:
 	if tick % 4 == t.uid % 4 and absf(t.vel) > .8:
 		for p in map.props:
 			if p.crush and not p.dead and absf(p.x - t.pos.x) < 3.2 and absf(p.z - t.pos.y) < 3.2:
-				var l := (Vector2(p.x, p.z) - t.pos).rotated(t.yaw)
-				if absf(l.x) < 1.9 and absf(l.y) < 3.1:
-					_crush(p, t.pos)
+				var along := Vector2(cos(p.yaw), -sin(p.yaw)) * (1.6 if p.k in ["sandbags", "wire"] else 0.0)
+				for o: float in [0.0, -1.0, 1.0]:
+					var l := (Vector2(p.x, p.z) + along * o - t.pos).rotated(t.yaw)
+					if absf(l.x) < 1.9 and absf(l.y) < 3.1:
+						_crush(p, t.pos)
+						break
 		for u in units:
 			if u is Sim.Squad and u.alive and u.pos.distance_to(t.pos) < 12:
 				for m: Sim.Man in u.men.duplicate():

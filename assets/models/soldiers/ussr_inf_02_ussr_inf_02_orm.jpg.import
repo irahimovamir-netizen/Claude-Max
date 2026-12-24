@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c2av1d2ci6ea2"
-path="res://.godot/imported/ussr_inf_02_ussr_inf_02_orm.jpg-70ed76bd9559428b27a3c1a14e6c95ad.ctex"
+path.s3tc="res://.godot/imported/ussr_inf_02_ussr_inf_02_orm.jpg-70ed76bd9559428b27a3c1a14e6c95ad.s3tc.ctex"
+path.etc2="res://.godot/imported/ussr_inf_02_ussr_inf_02_orm.jpg-70ed76bd9559428b27a3c1a14e6c95ad.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "8958fd69e41f398d43a1faa956cf5243"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/soldiers/ussr_inf_02_ussr_inf_02_orm.jpg"
-dest_files=["res://.godot/imported/ussr_inf_02_ussr_inf_02_orm.jpg-70ed76bd9559428b27a3c1a14e6c95ad.ctex"]
+dest_files=["res://.godot/imported/ussr_inf_02_ussr_inf_02_orm.jpg-70ed76bd9559428b27a3c1a14e6c95ad.s3tc.ctex", "res://.godot/imported/ussr_inf_02_ussr_inf_02_orm.jpg-70ed76bd9559428b27a3c1a14e6c95ad.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +42,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

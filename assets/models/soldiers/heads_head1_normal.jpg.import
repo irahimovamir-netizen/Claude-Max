@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://du5v3ufc2ro21"
-path="res://.godot/imported/heads_head1_normal.jpg-001fa2aa40d37f8b231fe897e29a53ea.ctex"
+path.s3tc="res://.godot/imported/heads_head1_normal.jpg-001fa2aa40d37f8b231fe897e29a53ea.s3tc.ctex"
+path.etc2="res://.godot/imported/heads_head1_normal.jpg-001fa2aa40d37f8b231fe897e29a53ea.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "24fae87839bc435553fddfdb79804c4d"
@@ -14,17 +16,17 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/soldiers/heads_head1_normal.jpg"
-dest_files=["res://.godot/imported/heads_head1_normal.jpg-001fa2aa40d37f8b231fe897e29a53ea.ctex"]
+dest_files=["res://.godot/imported/heads_head1_normal.jpg-001fa2aa40d37f8b231fe897e29a53ea.s3tc.ctex", "res://.godot/imported/heads_head1_normal.jpg-001fa2aa40d37f8b231fe897e29a53ea.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1
@@ -40,4 +42,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

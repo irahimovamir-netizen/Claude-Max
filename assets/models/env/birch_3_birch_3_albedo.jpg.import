@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://x3dkc4wcr5xr"
-path="res://.godot/imported/birch_3_birch_3_albedo.jpg-126d34814b47130f2ac204c93d73de7d.ctex"
+path.s3tc="res://.godot/imported/birch_3_birch_3_albedo.jpg-126d34814b47130f2ac204c93d73de7d.s3tc.ctex"
+path.etc2="res://.godot/imported/birch_3_birch_3_albedo.jpg-126d34814b47130f2ac204c93d73de7d.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "e3263b366dc11b60e47b6615b1d2d19d"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/env/birch_3_birch_3_albedo.jpg"
-dest_files=["res://.godot/imported/birch_3_birch_3_albedo.jpg-126d34814b47130f2ac204c93d73de7d.ctex"]
+dest_files=["res://.godot/imported/birch_3_birch_3_albedo.jpg-126d34814b47130f2ac204c93d73de7d.s3tc.ctex", "res://.godot/imported/birch_3_birch_3_albedo.jpg-126d34814b47130f2ac204c93d73de7d.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +42,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0
