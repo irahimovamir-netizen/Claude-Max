@@ -3,7 +3,7 @@
 python3 tools/textures.py            -> assets/textures/*.jpg|png
 Ground sets: <name>_a (albedo, alpha=height packed separately), <name>_n (normal), <name>_o (AO, rough, height)
 """
-import os, sys
+import math, os, sys
 import numpy as np
 from scipy import ndimage as ndi
 from PIL import Image
@@ -340,6 +340,61 @@ def png(name, a):
     print(name)
 
 
+def cards():
+    """Wheat, sunflowers and reeds for the fields of the other maps (drawn here, own work)."""
+    from PIL import ImageDraw
+    for nm in ('wheat', 'sunflower', 'reed'):
+        S = 1024
+        im = Image.new('RGBA', (S, S), {'wheat': (176, 138, 62, 0), 'sunflower': (84, 98, 40, 0), 'reed': (120, 112, 62, 0)}[nm])
+        d = ImageDraw.Draw(im)
+        q = np.random.RandomState(6)
+        sh = lambda c, k: tuple(int(min(255, v * k)) for v in c) + (255,)
+
+        def blade(x, y, a, L, w, c, bend=.3):
+            pts = [(x, y)]
+            for i in range(8):
+                a += bend / 8
+                x, y = x + math.cos(a) * L / 8, y + math.sin(a) * L / 8
+                pts.append((x, y))
+            for i, (p0, p1) in enumerate(zip(pts, pts[1:])):
+                d.line((*p0, *p1), fill=c, width=max(2, int(w * (1 - i / 9))))
+            return x, y, a
+        if nm == 'wheat':
+            for i in range(105):
+                x = q.uniform(.03, .97) * S
+                k = q.uniform(.6, 1.12)
+                ex, ey, a = blade(x, S, -math.pi / 2 + q.normal(0, .06), S * q.uniform(.62, .84), 7, sh((186, 150, 74), k), q.normal(0, .25))
+                for j in range(9):                                    # the ear with its beard
+                    px, py = ex + math.cos(a) * j * 13, ey + math.sin(a) * j * 13
+                    for s_ in (-1, 1):
+                        d.ellipse((px + s_ * 7 - 7, py - 9, px + s_ * 7 + 7, py + 9), fill=sh((206, 162, 78), k * q.uniform(.85, 1.1)))
+                        d.line((px, py, px + s_ * 26 + math.cos(a) * 40, py + math.sin(a) * 60), fill=sh((214, 178, 100), k), width=2)
+        elif nm == 'sunflower':
+            for i in range(9):
+                x = (i + .5) / 9 * S + q.uniform(-20, 20)
+                k = q.uniform(.75, 1.1)
+                ex, ey, a = blade(x, S, -math.pi / 2, S * q.uniform(.62, .80), 15, sh((86, 104, 44), k), q.normal(0, .12))
+                for j in range(6):
+                    y = S - (S - ey) * (.22 + j * .13)
+                    s_ = 1 if j % 2 else -1
+                    L = q.uniform(75, 125)
+                    d.polygon([(x, y), (x + s_ * L * .5, y - 42), (x + s_ * L, y + 22), (x + s_ * L * .45, y + 36)], fill=sh((72, 98, 38), k * q.uniform(.75, 1.15)))
+                for j in range(20):
+                    t = j * math.tau / 20
+                    d.polygon([(ex + 24 * math.cos(t - .16), ey + 24 * math.sin(t - .16)), (ex + 66 * math.cos(t), ey + 62 * math.sin(t)), (ex + 24 * math.cos(t + .16), ey + 24 * math.sin(t + .16))], fill=sh((224, 160, 28), k * q.uniform(.85, 1.1)))
+                d.ellipse((ex - 32, ey - 30, ex + 32, ey + 30), fill=sh((66, 42, 20), k))
+        else:
+            for i in range(60):
+                x = q.uniform(.05, .95) * S
+                k = q.uniform(.55, 1.1)
+                L = S * q.uniform(.5, .92)
+                ex, ey, a = blade(x, S, -math.pi / 2 + q.normal(0, .10), L, 10, sh([(116, 116, 60), (142, 124, 72), (92, 104, 50)][q.randint(3)], k), q.normal(0, .5))
+                if i % 4 == 0:
+                    d.rounded_rectangle((ex - 10, ey - 20, ex + 10, ey + 60), 9, fill=sh((84, 52, 28), k))
+        im.resize((512, 512), Image.LANCZOS).save(f'{OUT}/{nm}_card.png', optimize=True)
+        print(nm + '_card')
+
+
 def arrays():
     """Stack the five ground sets into texture arrays; the single files are only the source."""
     for k in 'ano':
@@ -352,5 +407,5 @@ def arrays():
 
 
 if __name__ == '__main__':
-    for f in sys.argv[1:] or ('dirt', 'mud', 'grass', 'rubble', 'cobble', 'sprites', 'arrays'):
+    for f in sys.argv[1:] or ('dirt', 'mud', 'grass', 'rubble', 'cobble', 'sprites', 'arrays', 'cards'):
         globals()[f]()

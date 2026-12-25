@@ -17,6 +17,7 @@ var solid: PackedByteArray
 var tank_block: PackedByteArray
 var cover: PackedByteArray      # bit per direction, any obstacle
 var cover_tall: PackedByteArray
+var deep: PackedByteArray       # 1 = deep water: nobody can go there, but everyone sees over it
 var inf := AStarGrid2D.new()
 var tank := AStarGrid2D.new()
 var props: Array = []           # {k,pos,yaw,s,rects,crush,dead,tall}
@@ -36,6 +37,13 @@ func _init(id: String) -> void:
 		g.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 		g.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 		g.update()
+	if info.has("water") and not info.has("ice"):
+		deep.resize(w * d)
+		var lv: float = info.water - .35
+		for z in d:
+			for x in w:
+				var i := z * (w + 1) + x
+				deep[z * w + x] = 1 if (h[i] + h[i + 1] + h[i + w + 1] + h[i + w + 2]) * .25 < lv else 0
 	for it in info.items:
 		var rects: Array = _rects(it.k)
 		var top := 0.0
@@ -80,6 +88,8 @@ func _raster(area: Rect2i) -> void:
 	for z in range(pad.position.y, pad.end.y):
 		for x in range(pad.position.x, pad.end.x):
 			solid[(z - z0) * w + x - x0] = 0
+			if deep and deep[(z - z0) * w + x - x0]:
+				hard[(z - z0) * w + x - x0] = true
 	for p in props:
 		if p.dead:
 			continue
@@ -112,7 +122,7 @@ func _raster(area: Rect2i) -> void:
 		for x in range(area.position.x, area.end.x):
 			var i := (z - z0) * w + x - x0
 			var out := not play.has_point(Vector2(x + .5, z + .5))
-			inf.set_point_solid(Vector2i(x, z), solid[i] > 0 or out)
+			inf.set_point_solid(Vector2i(x, z), solid[i] > 0 or out or (not deep.is_empty() and deep[i] > 0))
 			var a := 0
 			var b := 0
 			for k in 8:

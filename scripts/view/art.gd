@@ -6,6 +6,7 @@ static var _scenes := {}
 static var _json := {}
 static var _mats := {}
 static var noise: Texture2D
+static var dust := Color(.42, .36, .29)     # what settles on vehicles on this map
 
 
 static func tex(n: String) -> Texture2D:
@@ -68,7 +69,38 @@ static func solid(src: Material, mode := 0) -> ShaderMaterial:
 			m.set_shader_parameter("tex_n", src.normal_texture)
 			m.set_shader_parameter("tex_o", src.roughness_texture)
 		_mats[key] = m
-	return _mats[key].duplicate()
+	var c: ShaderMaterial = _mats[key].duplicate()
+	c.set_shader_parameter("dust_col", dust)
+	return c
+
+
+## Paints a vehicle. c is a camouflage record from data/shop.json, empty = factory paint.
+static func camo(mats: Array, c: Dictionary) -> void:
+	for m: ShaderMaterial in mats:
+		m.set_shader_parameter("camo", 0.0 if c.is_empty() else 1.0)
+		if c:
+			m.set_shader_parameter("camo_a", Vector3(c.a[0], c.a[1], c.a[2]))
+			m.set_shader_parameter("camo_b", Vector3(c.b[0], c.b[1], c.b[2]))
+			m.set_shader_parameter("camo_scale", c.scale)
+			m.set_shader_parameter("camo_kind", int(c.kind))
+
+
+## The same textures with snow on everything that looks up.
+static func snowy(src: Material, k: float, leaves: bool) -> Material:
+	if not src is BaseMaterial3D:
+		return src
+	var key := "s%d" % src.get_instance_id()
+	if not _mats.has(key):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shaders/snow_leaves.gdshader" if leaves else "res://shaders/snow.gdshader")
+		m.set_shader_parameter("noise", tex("noise.png"))
+		m.set_shader_parameter("tex_a", src.albedo_texture)
+		m.set_shader_parameter("snow", k)
+		if not leaves:
+			m.set_shader_parameter("tex_n", src.normal_texture)
+			m.set_shader_parameter("tex_o", src.roughness_texture)
+		_mats[key] = m
+	return _mats[key]
 
 
 static func box_mat(c: Color, rough := .9) -> StandardMaterial3D:

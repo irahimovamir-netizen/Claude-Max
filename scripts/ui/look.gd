@@ -11,6 +11,8 @@ const AMBER := Color(.93, .62, .19)
 const RED := Color(.84, .25, .17)
 const BLUE := Color(.52, .62, .70)
 const GOOD := Color(.56, .72, .32)
+const SILVER := Color(.80, .83, .86)
+const GOLD := Color(.96, .77, .30)
 static var _head: FontVariation
 static var _body: FontVariation
 static var _bold: FontVariation
@@ -45,6 +47,7 @@ static func bold() -> Font:
 ## Colours of the two armies in the current battle.
 static var _cols := [RED, BLUE]
 const ARMY := {"ussr": RED, "usa": Color(.36, .68, .62), "germany": BLUE}
+const BRANCH := {"infantry": "men", "artillery": "arty", "tanks": "army", "air": "plane", "engineer": "build", "supply": "crate", "recon": "scope", "defence": "shield"}
 const SIGN := {"ussr": "star", "usa": "wstar", "germany": "cross"}
 
 
@@ -112,3 +115,33 @@ static func button(txt: String, cb: Callable, size := 22, w := 0) -> Button:
 	b.custom_minimum_size.x = w
 	b.pressed.connect(func(): Sfx.click(); cb.call())
 	return b
+
+
+## Shoulder board of a rank: bars, then one, two or three stripes with stars. Invented, the same for all armies.
+static func badge(c: CanvasItem, r: Rect2, rank: int) -> void:
+	c.draw_colored_polygon(PackedVector2Array([r.position + Vector2(0, r.size.y * .16), r.position + Vector2(r.size.x / 2, 0), r.position + Vector2(r.size.x, r.size.y * .16), r.end, r.position + Vector2(0, r.size.y)]), Color(.23, .25, .16))
+	var m := r.get_center()
+	var w := r.size.x
+	if rank == 0:
+		return
+	if rank <= 5:
+		for i in mini(rank, 3):
+			c.draw_rect(Rect2(r.position.x, r.end.y - w * (.32 + i * .24), w, w * .13), AMBER)
+		if rank > 3:
+			c.draw_rect(Rect2(m.x - w * .07, r.position.y + w * .14, w * .14, r.size.y - w * .14), AMBER)
+			if rank == 5:
+				Icons.draw(c, "star", Vector2(m.x, r.position.y + w * .36), w * .42, PAPER)
+		return
+	var stripes := 1 if rank < 10 else 2 if rank < 13 else 0
+	for i in stripes:
+		var x := m.x + (0.0 if stripes == 1 else (i - .5) * w * .5)
+		c.draw_rect(Rect2(x - w * .035, r.position.y + w * .12, w * .07, r.size.y - w * .12), RED)
+	if rank == 17:
+		Icons.draw(c, "star", m + Vector2(0, w * .04), w * .98, GOLD)
+		return
+	var n := rank - 5 if rank < 10 else rank - 9 if rank < 13 else rank - 12
+	var s := w * (.34 if rank < 13 else .42)
+	for i in n:
+		var y := r.end.y - w * .24 - (i / 2 if n > 2 and rank < 13 else i) * s * .85
+		var x := m.x + ((i % 2) - .5) * w * .46 if n > 2 and rank < 13 else m.x
+		Icons.draw(c, "star", Vector2(x, y), s, GOLD)

@@ -11,16 +11,25 @@ func setup(game: Node) -> void:
 	g = game
 	var m: MapData = g.b.map
 	var s1: Image = load("res://data/maps/%s_s1.png" % m.info.id).get_image()
+	var th: Dictionary = m.info.get("theme", {})
+	var pal := [Color(.27, .235, .185), Color(.40, .39, .37), Color(.36, .27, .22), Color(.24, .245, .15), Color(.14, .19, .22)]
+	if th.has("mini"):
+		pal[0] = TerrainView.v3(th.mini[0])
+		pal[4] = TerrainView.v3(th.mini[1])
+		pal[1] = pal[0].lerp(Color(.5, .49, .47), .45)
+		pal[2] = pal[0].lerp(Color(.42, .33, .27), .5)
+		pal[3] = pal[0].lerp(Color(.24, .27, .13) if not th.has("snow") else Color(.42, .47, .46), .55)
+	var lv: float = m.info.get("water", -6.0)
 	var im := Image.create(m.w, m.d, false, Image.FORMAT_RGB8)
 	for z in m.d:
 		for x in m.w:
 			var c := s1.get_pixel(int((x + .5) / m.w * s1.get_width()), int((z + .5) / m.d * s1.get_height()))
-			var col := Color(.27, .235, .185).lerp(Color(.40, .39, .37), c.r).lerp(Color(.36, .27, .22), c.g).lerp(Color(.24, .245, .15), c.b)
+			var col: Color = pal[0].lerp(pal[1], c.r).lerp(pal[2], c.g).lerp(pal[3], c.b)
 			var wx := x + m.x0
 			var wz := z + m.z0
 			var hh := m.height(wx, wz)
-			if hh < -6.0:
-				col = Color(.14, .19, .22)
+			if hh < lv:
+				col = pal[4]
 			var sl := m.height(wx - 1, wz) - hh
 			col = col.lightened(clampf(sl * .5, 0, .2)).darkened(clampf(-sl * .5, 0, .2))
 			if m.solid[z * m.w + x] == 2:

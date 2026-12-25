@@ -10,6 +10,8 @@ const SHELL_V := 210.0
 const ARTY := Vector3(0, 90, 0)
 const HQ_GRACE := 60.0
 const RECON := Vector3(0, 40, 0)
+const SCREEN := Vector3(0, 25, 0)            # smoke shells of the mortar battery
+const FLY := 7.0                            # seconds a bomber needs to cross the field
 const BASES := ["ussr", "germany"]             # keys of the two bases on the map: west, east
 const PRE := {"ussr": "ussr", "usa": "usa", "germany": "ger"}
 const START := {
@@ -35,11 +37,16 @@ var _slow := 0
 var _tk := 0.0
 var tick := 0
 var stats := {"shots": 0, "pens": 0, "bounces": 0, "errors": 0}
+var goal := {}                  # what a mission wants: {kind, side, t, id, n}
+var goal_t := 0.0               # progress in seconds
 
 
-func _init(m: MapData, seed := 0, armies := ["ussr", "germany"]) -> void:
+## extra: {mods: [side 0, side 1], generals: [..], start: [[ids], [ids]], allow: [..], res: [..], tickets: [..], owner: {point: side}, goal: {}, free_arty: [..],
+## guards: {point: [ids]} with guard_side: who already stands on the points}
+func _init(m: MapData, seed := 0, armies := ["ussr", "germany"], extra := {}) -> void:
 	names = armies.duplicate()
 	Defs.boot()
+	goal = extra.get("goal", {})
 	map = m
 	if seed:
 		rng.seed = seed
@@ -53,15 +60,68 @@ func _init(m: MapData, seed := 0, armies := ["ussr", "germany"]) -> void:
 		var s := Sim.SideState.new()
 		s.name = names[i]
 		sides.append(s)
+		s.mods = extra.get("mods", [{}, {}])[i].duplicate()
+		s.general = extra.get("generals", [{}, {}])[i]
+		s.allow = extra.get("allow", [{}, {}])[i]
+		s.free_arty = extra.get("free_arty", [0, 0])[i]
+		s.tickets = extra.get("tickets", [400.0, 400.0])[i]
+		s.res += Vector3(extra.get("res", [Vector3.ZERO, Vector3.ZERO])[i])
+		for k in s.general.get("mods", {}):
+			s.mods[k] = s.mods.get(k, 1.0) * s.general.mods[k]
+		_mix(s)
 		var b: Dictionary = map.info.bases[BASES[i]]
 		var hq := place(i, Defs.building(names[i], "hq"), Vector2(b.hq[0], b.hq[1]), deg_to_rad(b.hq[2]), true)
 		hq.rally = Vector2(b.spawn[0], b.spawn[1])
-		var ids: Array = START[names[i]]
+		var ids: Array = extra.start[i] if extra.has("start") and extra.start[i] else START[names[i]]
 		if names[i] == "usa":              # the first supply drop has to be waited for
 			sides[i].ability_cd = 110.0
 		for k in ids.size():
 			var q: Array = b.start[k % b.start.size()]
 			spawn(i, Defs.units[ids[k]], Vector2(q[0], q[1] + 9.0 * (k / b.start.size())))
+	for p in points:
+		if extra.get("owner", {}).has(p.id):
+			p.owner = int(extra.owner[p.id])
+			p.prog = -1.0 if p.owner == 0 else 1.0
+		_guards(p, int(extra.get("guard_side", 1)), extra.get("guards", {}).get(p.id, []))
+
+
+## Defenders of a mission dug in at a point, on the side of their own base.
+func _guards(p: Sim.Point, side: int, ids: Array) -> void:
+	var back := signf(home(side).x)
+	for i in ids.size():
+		var at := p.pos + Vector2(back * 5.0, (i - (ids.size() - 1) * .5) * 9.0)
+		if ids[i] != "bunker":
+			spawn(side, Defs.units[ids[i]], at)
+			continue
+		var bd := Defs.building(names[side], "bunker")
+		for k in 300:
+			var q := p.pos + Vector2(back * rng.randf_range(2, 13 + k * .03), rng.randf_range(-13, 13))
+			if can_place(side, bd, q, side_yaw(side)):
+				place(side, bd, q, side_yaw(side), true)
+				break
+
+
+## Factor of one quality of an army: 1 when nothing changes it.
+func mul(side: int, k: String) -> float:
+	return sides[side].cur.get(k, 1.0)
+
+
+func _mix(s: Sim.SideState) -> void:
+	s.cur = s.mods.duplicate()
+	for f in s.buffs:
+		for k in f.mods:
+			s.cur[k] = s.cur.get(k, 1.0) * f.mods[k]
+
+
+func buff(side: int, t: float, mods: Dictionary) -> void:
+	sides[side].buffs.append({"t": t, "mods": mods})
+	_mix(sides[side])
+
+
+## Price after the discounts of the general.
+func price(side: int, def: Resource) -> Vector3i:
+	var k := mul(side, "cost_bld") if def is BuildingDef else mul(side, "cost_tank" if def.kind == "tank" else "cost_inf")
+	return def.cost if k == 1.0 else Vector3i((Vector3(def.cost) * k).round())
 
 
 func has(side: int, kind: String) -> bool:
@@ -101,7 +161,7 @@ func spawn(side: int, def: UnitDef, at: Vector2) -> Sim.Unit:
 			if o is Sim.Tank and o.alive and o.pos.distance_to(t.pos) < 5:
 				t.pos += Vector2(0, 5.5 if t.pos.y <= 0 else -5.5)
 		t.yaw = side_yaw(side); t.prev_yaw = t.yaw
-		t.max_hp = def.hp
+		t.max_hp = def.hp * mul(side, "tank_hp")
 		t.is_tank = true
 		u = t
 	else:
@@ -156,7 +216,7 @@ func can_place(side: int, bd: BuildingDef, at: Vector2, yaw: float) -> bool:
 		for ix in range(-4, 5):
 			var l := Vector2(ix * hf.x / 4, iz * hf.y / 4)
 			var q := at + Vector2(l.x * c + l.y * s, -l.x * s + l.y * c)
-			if not map.play.has_point(q) or map.solid[map.idx(q.x, q.y)] > 0:
+			if not map.play.has_point(q) or map.solid[map.idx(q.x, q.y)] > 0 or (map.deep and map.deep[map.idx(q.x, q.y)] > 0):
 				return false
 			var y := map.height(q.x, q.y)
 			lo = minf(lo, y)
@@ -174,8 +234,8 @@ func place(side: int, bd: BuildingDef, at: Vector2, yaw: float, done := false) -
 	var b := Sim.Building.new()
 	b.uid = _uid; b.side = side; b.bdef = bd; b.is_building = true
 	b.pos = at; b.prev = at; b.yaw = yaw
-	b.max_hp = bd.hp
-	b.hp = bd.hp if done else bd.hp * .1
+	b.max_hp = bd.hp * mul(side, "bld_hp")
+	b.hp = b.max_hp if done else b.max_hp * .1
 	b.progress = 1.0 if done else 0.0
 	b.ready = done
 	b.rally = at + fwd(yaw) * (bd.half.y + 5)
@@ -242,6 +302,8 @@ func producer(side: int, def: UnitDef) -> Sim.Building:
 
 ## Which building is missing for this unit; "" when nothing is.
 func missing(side: int, def: UnitDef) -> String:
+	if sides[side].allow and not sides[side].allow.has(def.id):
+		return "year"
 	if producer(side, def) == null:
 		return "shop" if def.kind == "tank" else "hq"
 	return "" if def.needs == "" or has(side, def.needs) else def.needs
@@ -256,21 +318,23 @@ func can_train(side: int, def: UnitDef) -> String:
 		return "queue"
 	if pop(side) + pop_of(def) > POP:
 		return "pop"
-	return "" if afford(side, def.cost) else "res"
+	return "" if afford(side, price(side, def)) else "res"
 
 
 func train(side: int, def: UnitDef) -> String:
 	var no := can_train(side, def)
 	if no == "":
-		pay(side, def.cost)
+		pay(side, price(side, def))
 		producer(side, def).queue.append(def)
 	return no
 
 
 func order_build(side: int, sappers: Array, bd: BuildingDef, at: Vector2, yaw: float) -> String:
+	if sides[side].allow and not sides[side].allow.has(bd.kind):
+		return "need_year"
 	if not can_place(side, bd, at, yaw):
 		return "place"
-	if not pay(side, bd.cost):
+	if not pay(side, price(side, bd)):
 		return "res"
 	var b := place(side, bd, at, yaw)
 	for s in sappers:
@@ -363,7 +427,7 @@ func order_grenade(s: Sim.Squad, at: Vector2) -> bool:
 	m.yaw = yaw_of(at - m.pos)
 	ev.emit("throw", {"m": m, "u": s})
 	var d := m.pos.distance_to(at)
-	shells.append({"t": .62 + d / 17.0, "kind": "grenade", "from": m.pos, "at": at + Vector2(rng.randfn(0, .7), rng.randfn(0, .7)), "side": s.side, "dmg": s.def.grenade, "r": 4.2, "pen": 62.0, "by": s, "delay": .62, "fl": d / 17.0, "shown": false})
+	shells.append({"t": .62 + d / 17.0, "kind": "grenade", "from": m.pos, "at": at + Vector2(rng.randfn(0, .7), rng.randfn(0, .7)), "side": s.side, "dmg": s.def.grenade * mul(s.side, "gren"), "r": 4.2, "pen": 62.0, "by": s, "delay": .62, "fl": d / 17.0, "shown": false})
 	return true
 
 
@@ -382,25 +446,131 @@ func order_smoke(s: Sim.Squad, at: Vector2) -> bool:
 	return true
 
 
+func arty_cost(side: int) -> Vector3i:
+	return Vector3i((ARTY * mul(side, "arty_cost")).round())
+
+
 ## Returns "" or the reason: "need_comms", "wait", "res"
 func can_arty(side: int) -> String:
-	if not has(side, "comms"):
-		return "need_comms"
 	if sides[side].arty_cd > 0:
 		return "wait"
-	return "" if afford(side, Vector3i(ARTY)) else "res"
+	if sides[side].free_arty > 0:
+		return ""
+	if not has(side, "comms"):
+		return "need_comms"
+	return "" if afford(side, arty_cost(side)) else "res"
 
 
 func order_arty(side: int, at: Vector2) -> bool:
 	if can_arty(side) != "":
 		return false
-	pay(side, Vector3i(ARTY))
-	sides[side].arty_cd = 75.0
+	if sides[side].free_arty > 0:
+		sides[side].free_arty -= 1
+	else:
+		pay(side, arty_cost(side))
+	sides[side].arty_cd = 75.0 * mul(side, "arty_cd")
 	ev.emit("arty", {"at": at, "side": side})
-	for i in 9:
+	for i in roundi(9 * mul(side, "arty_n")):
 		var q := at + Vector2(rng.randfn(0, 5.5), rng.randfn(0, 5.5))
 		shells.append({"t": 4.0 + i * .55 + rng.randf() * .4, "kind": "arty", "from": q, "at": q, "side": side, "dmg": 210.0, "r": 6.5, "pen": 55.0, "by": null})
 	return true
+
+
+func can_screen(side: int) -> String:
+	if sides[side].screen_cd > 0:
+		return "wait"
+	return "" if afford(side, Vector3i(SCREEN)) else "res"
+
+
+## Mortars behind the lines put a wall of smoke across the way of the enemy.
+func order_screen(side: int, at: Vector2) -> bool:
+	if can_screen(side) != "":
+		return false
+	pay(side, Vector3i(SCREEN))
+	sides[side].screen_cd = 50.0 * mul(side, "screen_cd")
+	var across := (at - _home(side)).normalized().orthogonal()
+	for i in 5:
+		var q := at + across * (i - 2) * 7.0 + Vector2(rng.randfn(0, .8), rng.randfn(0, .8))
+		shells.append({"t": 1.6 + rng.randf() * .9, "kind": "smoke", "from": q, "at": q, "side": side, "r": 6.6, "last": 26.0})
+	ev.emit("screen", {"at": at, "side": side})
+	return true
+
+
+# ------------------------------------------------------------------ the general
+
+## The skill has to be aimed at a place.
+func aimed(side: int) -> bool:
+	return sides[side].general.get("do", []).any(func(e): return e.kind in ["shells", "bombs"])
+
+
+func can_skill(side: int) -> String:
+	if sides[side].general.is_empty():
+		return "none"
+	return "wait" if sides[side].skill_cd > 0 else ""
+
+
+func order_skill(side: int, at := Vector2.ZERO) -> bool:
+	if can_skill(side) != "":
+		return false
+	var s := sides[side]
+	s.skill_cd = s.general.cd
+	ev.emit("skill", {"side": side, "at": at, "general": s.general})
+	for e: Dictionary in s.general.do:
+		match e.kind:
+			"shells":
+				_salvo(side, at, e, e.get("delay", 3.5))
+			"bombs":
+				# the plane comes from its own side; flak brings part of the bombs down
+				var flak := has(1 - side, "aa")
+				var k := absf((150.0 if side == 0 else -150.0) - at.x) / 300.0
+				var f := e.duplicate()
+				if flak:
+					f.n = ceili(f.n * .5)
+				ev.emit("strike", {"side": side, "at": at, "planes": e.get("planes", 1), "shot": false, "fly": FLY})
+				_salvo(side, at, f, FLY * k + .5)
+			"buff":
+				s.skill_t = maxf(s.skill_t, e.t)
+				buff(side, e.t, e.mods)
+				if e.get("calm", 0):
+					for u in units:
+						if u is Sim.Squad and u.alive and u.side == side:
+							u.panic = 0
+							u.sup = 0
+			"weaken":
+				s.skill_t = maxf(s.skill_t, e.t)
+				buff(1 - side, e.t, e.mods)
+			"give":
+				s.res = (s.res + Vector3(e.res[0], e.res[1], e.res[2])).min(Vector3(1500, 500, 500))
+			"repair":
+				for u in units:
+					if u.alive and u.side == side and (u.is_tank and e.get("tanks", 0) or u is Sim.Building and u.ready and e.get("blds", 0)):
+						u.hp = minf(u.max_hp, u.hp + u.max_hp * e.k)
+					elif u is Sim.Squad and u.alive and u.side == side and e.get("men", 0):
+						_heal(u, 100)
+						if u.men.size() < u.def.men and u.def.role != "crew":
+							_reinforce(u, u.pos, 0)
+			"see":
+				s.recon_t = maxf(s.recon_t, e.t)
+				s.skill_t = maxf(s.skill_t, e.t)
+			"squads":
+				for i in e.ids.size():
+					var u := spawn(side, Defs.units[e.ids[i]], _home(side) + Vector2(0, (i - (e.ids.size() - 1) * .5) * 7))
+					ev.emit("trained", {"u": u})
+	return true
+
+
+func _salvo(side: int, at: Vector2, e: Dictionary, delay: float) -> void:
+	var dir := fwd(side_yaw(side))
+	var n := int(e.n)
+	for i in n:
+		var q := at + Vector2(rng.randfn(0, e.spread), rng.randfn(0, e.spread))
+		if e.get("line", 0.0) > 0:
+			q += dir * (i - (n - 1) * .5) / maxf(1, n - 1) * e.line
+		shells.append({"t": delay + i * e.gap + rng.randf() * .2, "kind": "arty", "from": q, "at": q, "side": side, "dmg": e.dmg, "r": e.r, "pen": e.get("pen", 55.0), "by": null})
+
+
+func recon_cost(side: int) -> Vector3i:
+	return Vector3i((RECON * mul(side, "recon_cost")).round())
 
 
 func can_recon(side: int) -> String:
@@ -408,17 +578,17 @@ func can_recon(side: int) -> String:
 		return "need_comms"
 	if sides[side].recon_cd > 0:
 		return "wait"
-	return "" if afford(side, Vector3i(RECON)) else "res"
+	return "" if afford(side, recon_cost(side)) else "res"
 
 
 ## A plane looks over the whole field. Enemy flak drives it away early.
 func order_recon(side: int) -> bool:
 	if can_recon(side) != "":
 		return false
-	pay(side, Vector3i(RECON))
-	sides[side].recon_cd = 90.0
+	pay(side, recon_cost(side))
+	sides[side].recon_cd = 90.0 * mul(side, "recon_cd")
 	var shot := has(1 - side, "aa")
-	sides[side].recon_t = 5.0 if shot else 16.0
+	sides[side].recon_t = (5.0 if shot else 16.0) * mul(side, "recon_t")
 	ev.emit("recon", {"side": side, "shot": shot})
 	return true
 
@@ -611,6 +781,7 @@ func _vision() -> void:
 					rr = u.def.sight
 				if t.is_tank or t.is_building:
 					rr += 14
+				rr *= mul(u.side, "sight")
 				if u is Sim.Building and not u.ready:
 					rr = 10
 				if t is Sim.Squad and t.def.stealth and t.reveal <= 0:
@@ -669,6 +840,8 @@ func _points(dt: float) -> void:
 			now = -1
 		if now != p.owner:
 			ev.emit("capture", {"p": p, "from": p.owner, "to": now})
+			if now >= 0:
+				sides[now].taken += 1
 			p.owner = now
 
 
@@ -682,7 +855,7 @@ func income(side: int) -> Vector3:
 	for u in units:
 		if u.alive and u.side == side and u is Sim.Building and u.ready:
 			v += u.bdef.income
-	return v * sides[side].bonus
+	return v * sides[side].bonus * Vector3(mul(side, "inc_men"), mul(side, "inc_ammo"), mul(side, "inc_fuel"))
 
 
 func _economy(dt: float) -> void:
@@ -698,6 +871,15 @@ func _economy(dt: float) -> void:
 		s.arty_cd = maxf(0, s.arty_cd - dt)
 		s.recon_cd = maxf(0, s.recon_cd - dt)
 		s.recon_t = maxf(0, s.recon_t - dt)
+		s.screen_cd = maxf(0, s.screen_cd - dt)
+		s.skill_cd = maxf(0, s.skill_cd - dt)
+		s.skill_t = maxf(0, s.skill_t - dt)
+		if s.buffs:
+			for f in s.buffs:
+				f.t -= dt
+			if s.buffs.any(func(f): return f.t <= 0):
+				s.buffs = s.buffs.filter(func(f): return f.t > 0)
+				_mix(s)
 		var df: int = own[1 - i] - own[i]
 		if df > 0:
 			s.tickets -= df * .17 * dt
@@ -719,6 +901,31 @@ func _economy(dt: float) -> void:
 		if s.tickets <= 0:
 			s.tickets = 0
 			_win(1 - i, "tickets")
+	if goal:
+		_goal(dt, own)
+
+
+## Missions can be won earlier: hold out, keep the points, destroy the headquarters.
+func _goal(dt: float, own: Array) -> void:
+	var me: int = goal.side
+	match goal.kind:
+		"hold":
+			goal_t += dt
+			if goal_t >= goal.t:
+				_win(me, "held")
+		"take":
+			goal_t = goal_t + dt if own[me] >= goal.n else maxf(0, goal_t - dt)
+			if goal_t >= goal.t:
+				_win(me, "taken")
+		"point":
+			for p in points:
+				if p.id == goal.id and p.owner == me:
+					goal_t += dt
+			if goal_t >= goal.t:
+				_win(me, "taken")
+		"hq":
+			if sides[1 - me].hq_t >= 0:
+				_win(me, "hq")
 
 
 func _win(side: int, why: String) -> void:
@@ -739,6 +946,8 @@ func _squad(s: Sim.Squad, dt: float) -> void:
 	var brave := able(s.side, "ussr")
 	if tick % 20 == s.uid % 20:
 		_roles(s)
+		if s.hurt_t > 6 and mul(s.side, "medkit") > 1:
+			_heal(s, (mul(s.side, "medkit") - 1) * 10)
 		if not s.alive:
 			return
 	if s.panic > 0:
@@ -949,7 +1158,7 @@ func _man_step(s: Sim.Squad, m: Sim.Man, dt: float, pinned: bool) -> void:
 		m.anim = "throw"
 		return
 	if m.moving:
-		var sp: float = s.def.speed
+		var sp: float = s.def.speed * mul(s.side, "inf_speed")
 		var a := "run"
 		if s.panic > 0 or s.order == "retreat":
 			sp *= 1.15
@@ -1047,7 +1256,7 @@ func _fire(s: Sim.Squad, m: Sim.Man, dt: float, k: float, pinned: bool) -> bool:
 		while m.burst > 0 and m.burst_t <= 0:
 			m.burst_t += m.w.gap
 			m.burst -= 1
-			_round(s, m.pos, m.w, t, m.aim_man, at, dd, k * (1.0 - s.sup * .0055) * (1.12 if s.led else 1.0), m)
+			_round(s, m.pos, m.w, t, m.aim_man, at, dd, k * (1.0 - s.sup * .0055) * (1.12 if s.led else 1.0) * mul(s.side, "inf_acc"), m)
 		return true
 	if m.cool <= 0 and absf(angle_difference(m.yaw, yaw_of(v))) < .35 and not (pinned and rng.randf() < .97):
 		if not sees(m.pos, at):
@@ -1056,7 +1265,7 @@ func _fire(s: Sim.Squad, m: Sim.Man, dt: float, k: float, pinned: bool) -> bool:
 		m.cool = m.w.cycle * rng.randf_range(.85, 1.25) + m.w.gap * m.w.burst
 		m.burst = int(m.w.burst) - 1
 		m.burst_t = m.w.gap
-		_round(s, m.pos, m.w, t, m.aim_man, at, dd, k * (1.0 - s.sup * .0055) * (1.12 if s.led else 1.0), m)
+		_round(s, m.pos, m.w, t, m.aim_man, at, dd, k * (1.0 - s.sup * .0055) * (1.12 if s.led else 1.0) * mul(s.side, "inf_acc"), m)
 	return true
 
 
@@ -1076,7 +1285,7 @@ func _heavy_weapon(s: Sim.Squad, m: Sim.Man, t: Sim.Unit, at: Vector2, dd: float
 	if w.has("mortar"):
 		var fl := 1.7 + dd / 65.0
 		var q := at + Vector2(rng.randfn(0, 1), rng.randfn(0, 1)) * (1.3 + dd * .028)
-		shells.append({"t": fl, "kind": "mortar", "from": m.pos, "at": q, "side": s.side, "by": s, "dmg": w.dmg, "r": w.mortar, "pen": 20.0})
+		shells.append({"t": fl, "kind": "mortar", "from": m.pos, "at": q, "side": s.side, "by": s, "dmg": w.dmg * mul(s.side, "mortar"), "r": w.mortar, "pen": 20.0})
 		ev.emit("mortar", {"by": s, "m": m, "at": q, "t": fl, "w": w})
 		return true
 	var fl := dd / float(w.v)
@@ -1085,7 +1294,7 @@ func _heavy_weapon(s: Sim.Squad, m: Sim.Man, t: Sim.Unit, at: Vector2, dd: float
 		at += (at - m.pos).normalized() * rng.randf_range(1, 6) + Vector2(rng.randfn(0, 1.6), rng.randfn(0, 1.6))
 	elif t.is_building:
 		at -= (at - m.pos).normalized() * t.radius() * .8
-	shells.append({"t": fl, "kind": "tank", "from": m.pos, "at": at, "side": s.side, "by": s, "target": t, "hit": hit, "dist": dd, "dmg": w.dmg, "pen": w.at, "solid": w.v > 200})
+	shells.append({"t": fl, "kind": "tank", "from": m.pos, "at": at, "side": s.side, "by": s, "target": t, "hit": hit, "dist": dd, "dmg": w.dmg, "pen": w.at * mul(s.side, "at_pen"), "solid": w.v > 200})
 	ev.emit("rocket", {"by": s, "m": m, "at": at, "t": fl, "w": w, "target": t, "hit": hit})
 	return true
 
@@ -1101,13 +1310,13 @@ func _round(by: Sim.Unit, from: Vector2, w: Dictionary, t: Sim.Unit, man: Sim.Ma
 		var c := map.cover_mul(man.pos, from)
 		if able(t.side, "germany") and not man.moving:
 			c *= .6
-		p *= c
+		p *= c * mul(t.side, "hidden")
 		p *= .5 if t.panic > 0 or t.order == "retreat" else .62 if man.stance == 2 and not man.moving else (.85 if man.stance == 1 or man.moving else 1.0)
 		hit = rng.randf() < p
-		t.sup = minf(100, t.sup + w.sup * (1.0 if hit else .55) * (.6 if c < .7 else 1.0) * (.35 if able(t.side, "ussr") else 1.0))
+		t.sup = minf(100, t.sup + w.sup * (1.0 if hit else .55) * (.6 if c < .7 else 1.0) * (.35 if able(t.side, "ussr") else 1.0) * mul(t.side, "inf_sup"))
 		t.hurt_t = minf(t.hurt_t, .6)
 		if hit:
-			_hurt_man(t, man, w.dmg * rng.randf_range(.75, 1.25), by, false)
+			_hurt_man(t, man, w.dmg * rng.randf_range(.75, 1.25) * mul(by.side, "inf_dmg"), by, false)
 	elif t.is_building:
 		hit = true
 		_hurt(t, w.dmg * .035, by)
@@ -1119,7 +1328,7 @@ func _round(by: Sim.Unit, from: Vector2, w: Dictionary, t: Sim.Unit, man: Sim.Ma
 func _hurt_man(s: Sim.Squad, m: Sim.Man, dmg: float, by: Sim.Unit, blast: bool) -> void:
 	if m.hp <= 0:
 		return
-	m.hp -= dmg
+	m.hp -= dmg * mul(s.side, "inf_hurt")
 	s.hurt_t = 0
 	if m.hp <= 0:
 		var i := s.men.find(m)
@@ -1162,7 +1371,7 @@ func home(side: int) -> Vector2:
 func _hurt(u: Sim.Unit, dmg: float, by: Sim.Unit) -> void:
 	if not u.alive:
 		return
-	u.hp -= dmg
+	u.hp -= dmg * (mul(u.side, "bld_hurt") if u.is_building else 1.0)
 	u.hurt_t = 0
 	if u.hp > 0:
 		return
@@ -1214,7 +1423,7 @@ func _blast(at: Vector2, r: float, dmg: float, pen: float, by: Sim.Unit, side: i
 			continue
 		if u is Sim.Squad:
 			if dd < r + 6 and u.side != side:
-				u.sup = minf(100, u.sup + 34 * clampf(1.4 - dd / (r + 6), 0, 1) * (.35 if able(u.side, "ussr") else 1.0))
+				u.sup = minf(100, u.sup + 34 * clampf(1.4 - dd / (r + 6), 0, 1) * (.35 if able(u.side, "ussr") else 1.0) * mul(u.side, "inf_sup"))
 				u.hurt_t = minf(u.hurt_t, .3)
 			for m: Sim.Man in u.men.duplicate():
 				var q := m.pos.distance_to(at)
@@ -1254,8 +1463,9 @@ func _shells(dt: float) -> void:
 				"tank":
 					_impact(s)
 				"smoke":
-					smokes.append({"p": s.at, "r": 6.0, "t": 22.0})
-					ev.emit("smoke", {"at": s.at, "t": 22.0})
+					var last: float = s.get("last", 22.0)
+					smokes.append({"p": s.at, "r": s.get("r", 6.0), "t": last})
+					ev.emit("smoke", {"at": s.at, "t": last})
 				"grenade":
 					_blast(s.at, s.r, s.dmg, s.pen, s.by, s.side, "grenade")
 				"arty":
@@ -1271,7 +1481,7 @@ func _impact(s: Dictionary) -> void:
 	var by: Sim.Unit = s.by
 	if s.hit and t is Sim.Tank and t.alive:
 		var rel := absf(angle_difference(t.yaw, yaw_of(s.from - t.pos)))
-		var ar: Vector3 = t.def.armor
+		var ar: Vector3 = t.def.armor * mul(t.side, "tank_armor")
 		var a := ar.x
 		if rel > 2.36:
 			a = ar.z
@@ -1304,7 +1514,7 @@ static func blast_r(dmg: float) -> float:
 ## A shell from a tank or a gun position. Returns nothing: everything goes through events.
 func _shell(by: Sim.Unit, foe: Sim.Unit, d: Resource, moving: bool) -> void:
 	var dd := by.pos.distance_to(foe.pos)
-	var p: float = (.96 - .34 * dd / d.gun_range) * d.accuracy * (.55 if moving else 1.0)
+	var p: float = (.96 - .34 * dd / d.gun_range) * d.accuracy * (minf(1, .55 * mul(by.side, "tank_move")) if moving else 1.0) * mul(foe.side, "hidden") * mul(by.side, "tank_acc")
 	if foe is Sim.Tank and absf(foe.vel) > 3:
 		p *= .8
 	var hit: bool = rng.randf() < p
@@ -1318,7 +1528,7 @@ func _shell(by: Sim.Unit, foe: Sim.Unit, d: Resource, moving: bool) -> void:
 		at += (at - by.pos).normalized() * rng.randf_range(1, 7) + Vector2(rng.randfn(0, 2), rng.randfn(0, 2))
 	elif foe.is_building:
 		at -= (at - by.pos).normalized() * foe.radius() * .8
-	shells.append({"t": dd / SHELL_V, "kind": "tank", "from": by.pos, "at": at, "side": by.side, "by": by, "target": foe, "hit": hit, "dist": dd, "dmg": d.damage, "pen": d.pen})
+	shells.append({"t": dd / SHELL_V, "kind": "tank", "from": by.pos, "at": at, "side": by.side, "by": by, "target": foe, "hit": hit, "dist": dd, "dmg": d.damage * mul(by.side, "tank_dmg"), "pen": d.pen * mul(by.side, "tank_pen")})
 	ev.emit("cannon", {"u": by, "at": at, "t": dd / SHELL_V, "target": foe, "hit": hit})
 
 
@@ -1425,7 +1635,7 @@ func _tank_drive(t: Sim.Tank, dt: float) -> void:
 				df = angle_difference(t.yaw + PI, yaw_of(to))
 			turn = clampf(df * 4, -tr, tr)
 			var cut := clampf(1.25 - absf(df) * 1.5, 0, 1)
-			want = t.def.speed * cut * (-.45 if back else 1.0)
+			want = t.def.speed * mul(t.side, "tank_speed") * cut * (-.45 if back else 1.0)
 			if last:
 				want *= clampf(to.length() / 7, .3, 1)
 			elif t.careful > 0:
@@ -1543,7 +1753,7 @@ func _tank_gun(t: Sim.Tank, dt: float) -> void:
 	var off := absf(angle_difference(t.turret, want)) if not t.def.hull_gun else maxf(0, absf(want) - arc)
 	if t.foe and t.foe.alive and t.gun_cd <= 0 and off < .03 and sees(t.pos, t.foe.pos):
 		if t.pos.distance_to(t.foe.pos) <= t.def.gun_range + (t.foe.radius() if t.foe.is_building else 0.0):
-			t.gun_cd = t.def.reload * rng.randf_range(.95, 1.08)
+			t.gun_cd = t.def.reload * mul(t.side, "tank_reload") * rng.randf_range(.95, 1.08)
 			_shell(t, t.foe, t.def, absf(t.vel) > 1.5)
 	# coaxial machine gun
 	var g := t.mg_foe
@@ -1568,7 +1778,7 @@ func _tank_gun(t: Sim.Tank, dt: float) -> void:
 func _building(b: Sim.Building, dt: float) -> void:
 	if not b.ready:
 		if b.workers > 0:
-			var k := (.55 + .15 * b.workers) * dt / b.bdef.build_time
+			var k := (.55 + .15 * b.workers) * dt / b.bdef.build_time * mul(b.side, "build")
 			b.progress = minf(1, b.progress + k)
 			b.hp = minf(b.max_hp, b.hp + b.max_hp * .9 * k)
 			if b.progress >= 1:
@@ -1579,7 +1789,7 @@ func _building(b: Sim.Building, dt: float) -> void:
 		return
 	if not b.queue.is_empty():
 		var d: UnitDef = b.queue[0]
-		b.train_t += dt
+		b.train_t += dt * mul(b.side, "train")
 		if b.train_t >= d.train_time:
 			b.train_t = 0
 			b.queue.pop_front()
@@ -1641,7 +1851,7 @@ func _gun_site(b: Sim.Building, dt: float) -> void:
 	b.turret = wrapf(rotate_toward(b.turret, want, deg_to_rad(38) * dt), -PI, PI)
 	if b.foe and b.foe.alive and b.cool <= 0 and absf(angle_difference(b.turret, want)) < .04:
 		b.burst += 1
-		b.cool = d.reload * rng.randf_range(.95, 1.08)
+		b.cool = d.reload * mul(b.side, "bld_reload") * rng.randf_range(.95, 1.08)
 		if d.clip > 0 and b.burst % d.clip == 0:
 			b.cool = 2.6
 		_shell(b, b.foe, d, false)

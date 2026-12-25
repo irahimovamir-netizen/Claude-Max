@@ -42,6 +42,9 @@ func _ready() -> void:
 	if args.has("icons=1"):
 		_icons()
 		return
+	if args.has("gens=1"):
+		_generals()
+		return
 	_ui()
 	show_item(0)
 	for a in args:
@@ -178,7 +181,8 @@ func _process(dt: float) -> void:
 			m.set_shader_parameter("scroll", scroll)
 	if ap and not ap.is_playing():
 		ap.play(CLIPS[clip])
-	_cam()
+	if model:
+		_cam()
 
 
 func _ui() -> void:
@@ -259,6 +263,50 @@ func _shots(f: String) -> void:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("%s_%s.png" % [f, items[i][0]])
+	get_tree().quit()
+
+
+## Portraits of the generals: our own soldier models without a gun, from the chest up.
+func _generals() -> void:
+	const BODY := {"infantry": "09", "artillery": "09", "tanks": "10", "air": "10", "engineer": "05", "supply": "01", "recon": "04", "defence": "03"}
+	spin = false
+	var vp := SubViewport.new()
+	vp.size = Vector2i(468, 528)
+	vp.transparent_bg = true
+	vp.msaa_3d = Viewport.MSAA_4X
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(vp)
+	for c in get_children():
+		if c is Light3D or c is WorldEnvironment or c == cam or c == stand:
+			c.reparent(vp)
+	cam.current = true
+	cam.fov = 22
+	Profile.boot("user://shot.cfg")
+	for g in Profile.generals:
+		for c in stand.get_children():
+			c.free()
+		var n := int(g.id.right(2))
+		var pre: String = {"ussr": "ussr", "usa": "usa", "germany": "ger"}[g.army]
+		var def: UnitDef = Defs.units["%s_inf_%s" % [pre, BODY[g.branch]]].duplicate()
+		def.engineer = false
+		var m := Sim.Man.new()
+		m.look = (n * 5 + pre.length()) % 6
+		m.weapon = ""
+		var s := UnitView.Soldier.new()
+		stand.add_child(s)
+		s.setup(m, def)
+		s.ap.play("idle")
+		s.ap.seek(.3 * n, true)
+		s.ap.pause()
+		var a := PI + (.42 if n % 2 else -.42)
+		cam.look_at_from_position(Vector3(sin(a) * 1.95, 1.62, cos(a) * 1.95), Vector3(0, 1.52, 0))
+		for k in 3:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var im := vp.get_texture().get_image()
+		im.resize(156, 176, Image.INTERPOLATE_LANCZOS)
+		im.save_png("res://assets/ui/%s.png" % g.id)
+	print("generals done")
 	get_tree().quit()
 
 

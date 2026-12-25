@@ -2,7 +2,7 @@ class_name Game
 extends Node3D
 ## One battle on the screen: runs the rules, draws them, turns mouse and fingers into orders.
 
-signal finished(to_menu: bool)
+signal finished(what: String)       # menu, again, next, campaign, shop
 
 var b: Battle
 var view: BattleView
@@ -43,18 +43,24 @@ var _hudt := 0.0
 var pause: Control
 var ended := false
 var groups := {}
+var mission := {}
+var lvl := 1
 
 
-func setup(side: int, level: int, quality: int, with_hud := true, armies := ["ussr", "germany"]) -> void:
+## opt: {map: id, mission: record, rules: what Battle takes as `extra`}
+func setup(side: int, level: int, quality: int, with_hud := true, armies := ["ussr", "germany"], opt := {}) -> void:
 	me = side
 	hud_on = with_hud
-	b = Battle.new(MapData.new("map_04"), 0, armies)
+	lvl = level
+	mission = opt.get("mission", {})
+	b = Battle.new(MapData.new(opt.get("map", "map_04")), 0, armies, opt.get("rules", {}))
 	Look.armies(armies)
 	for i in 2:
 		if i != side:
 			bots.append(Bot.new(b, i, level if side >= 0 else 1))
 	view = BattleView.new()
 	add_child(view)
+	view.paint = opt.get("camo", {})
 	view.setup(b, quality, side)
 	rig = Rig.new()
 	rig.map = b.map
@@ -231,7 +237,7 @@ func _touch(e: InputEvent) -> void:
 			if _fingers.size() == 1:
 				box_a = e.position
 				box_b = e.position
-				if mode == "place" or mode == "arty":
+				if mode in ["place", "arty", "screen", "skill"]:
 					cursor = rig.ground(e.position)
 			elif _fingers.size() == 2:
 				box_on = false
@@ -302,10 +308,7 @@ func _key(e: InputEventKey) -> void:
 			toggle_pause()
 		return
 	if k == KEY_SPACE:
-		if pause == null:
-			running = not running
-			hud.note.modulate.a = 1.0 if not running else 0.0
-			hud.note.text = Loc.t("pause")
+		freeze()
 		return
 	if me < 0:
 		return
@@ -323,7 +326,11 @@ func _key(e: InputEventKey) -> void:
 		KEY_F: command("smoke")
 		KEY_X: command("stop")
 		KEY_R: turn() if mode == "place" else command("attack")
-		KEY_Z: command("retreat")
+		KEY_Z: fall_back()
+		KEY_C: quick_order()
+		KEY_T: want_arty()
+		KEY_Y: want_screen()
+		KEY_U: want_skill()
 		KEY_B: hud.show_tab({"call": "tanks", "tanks": "build", "build": "call"}[hud.tab])
 		KEY_TAB: select_all()
 		KEY_H: rig.want_at = b.home(me)
@@ -524,7 +531,7 @@ func start_place(bd: BuildingDef) -> void:
 	if mode == "place" and place_def == bd:
 		set_mode("")
 		return
-	if not b.afford(me, bd.cost):
+	if not b.afford(me, b.price(me, bd)):
 		hud.warn("n_res")
 		return
 	set_mode("place")
@@ -577,6 +584,21 @@ func act(p: Vector2, u: Sim.Unit, keep: bool) -> void:
 			else:
 				b.order_arty(me, p)
 			set_mode("")
+		"screen":
+			var r := b.can_screen(me)
+			if r != "":
+				hud.warn("n_" + r)
+			else:
+				b.order_screen(me, p)
+				ping(p, Look.AMBER)
+			set_mode("")
+		"skill":
+			if b.can_skill(me) != "":
+				hud.warn("n_wait")
+			else:
+				b.order_skill(me, p)
+				ping(p, Look.AMBER)
+			set_mode("")
 		"place":
 			var s := _sappers()
 			if s.is_empty():
@@ -601,7 +623,7 @@ func recruit(d: UnitDef) -> void:
 
 ## Units of one page: "call" men, "tanks" vehicles. Rescued crews cannot be called.
 func menu_list(page: String) -> Array:
-	return Defs.by_side[b.names[me]].filter(func(d): return d.kind == ("tank" if page == "tanks" else "inf") and d.role != "crew")
+	return Defs.by_side[b.names[me]].filter(func(d): return d.kind == ("tank" if page == "tanks" else "inf") and d.role != "crew" and (b.sides[me].allow.is_empty() or b.sides[me].allow.has(d.id)))
 
 
 func use_ability() -> void:
@@ -620,6 +642,100 @@ func want_arty() -> void:
 		set_mode("" if mode == "arty" else "arty")
 		if mode == "arty":
 			hud.warn("m_arty")
+
+
+## The three support orders ask for a place; a second press takes the order back.
+func want_screen() -> void:
+	var r := b.can_screen(me)
+	if r != "":
+		hud.warn("n_" + r)
+	else:
+		set_mode("" if mode == "screen" else "screen")
+		if mode == "screen":
+			hud.warn("m_screen")
+
+
+func want_skill() -> void:
+	if b.can_skill(me) != "":
+		hud.warn("n_wait")
+	elif b.aimed(me):
+		set_mode("" if mode == "skill" else "skill")
+		if mode == "skill":
+			hud.warn("m_skill")
+	else:
+		b.order_skill(me)
+
+
+## Everybody goes home, or only the chosen units when some are chosen.
+func fall_back() -> void:
+	var l := mine().filter(func(u): return not u is Sim.Building)
+	if l.is_empty():
+		l = b.units.filter(func(u): return u.alive and u.side == me and not u is Sim.Building and not (u is Sim.Squad and u.def.engineer))
+	if l.is_empty():
+		hud.warn("n_army")
+		return
+	for u in l:
+		b.order_move(u, b.home(me) + Vector2(randf_range(-5, 5), randf_range(-10, 10)), "retreat")
+	Sfx.click("ui_order")
+	hud.say(Loc.t("e_back") + str(l.size()), Look.AMBER)
+
+
+## One press: the unit the army needs most among those that can be paid for now.
+func quick_order() -> void:
+	var have := {}
+	var tanks := 0
+	var armour := 0
+	for u in b.units:
+		if not u.alive or u is Sim.Building:
+			for d: UnitDef in (u.queue if u is Sim.Building and u.alive and u.side == me else []):
+				have[d.role if d.kind == "inf" else "tank"] = have.get(d.role if d.kind == "inf" else "tank", 0) + 1
+			continue
+		if u.side != me:
+			armour += 1 if u.is_tank and u.seen else 0
+			continue
+		var k: String = "tank" if u.is_tank else u.def.role
+		have[k] = have.get(k, 0) + 1
+	tanks = have.get("tank", 0)
+	var best: UnitDef = null
+	var bs := -1e9
+	var why := ""
+	for d: UnitDef in Defs.by_side[b.names[me]]:
+		if d.role == "crew":
+			continue
+		var no := b.can_train(me, d)
+		if no != "":
+			if why == "" or no == "res":
+				why = no
+			continue
+		var n: int = have.get("tank" if d.kind == "tank" else d.role, 0)
+		var sc := 0.0
+		if d.kind == "tank":
+			sc = 60.0 - tanks * 12 + b.price(me, d).x * .03
+		else:
+			sc = {"rifle": 42.0, "mg": 40.0, "assault": 38.0, "sapper": 95.0 if n == 0 else -50.0, "at": 30.0 + armour * 14, "mortar": 30.0, "sniper": 22.0, "medic": 24.0, "officer": 24.0}[d.role] - n * (11.0 if d.role in ["rifle", "mg", "assault"] else 34.0)
+		if sc > bs:
+			bs = sc
+			best = d
+	if best == null:
+		hud.warn("n_" + why)
+		return
+	b.train(me, best)
+	Sfx.click("ui_order")
+	hud.say(Loc.t("e_order") + best.title(), Look.GOOD)
+	hud.refresh()
+
+
+## The battle stands still, orders can still be given.
+func freeze() -> void:
+	if pause or ended:
+		return
+	running = not running
+	hud.note.text = "" if running else Loc.t("m_freeze")
+	hud.hold_note(not running)
+
+
+func faster() -> void:
+	speed = 1.0 if speed > 1.5 else 2.0
 
 
 func want_recon() -> void:
@@ -669,6 +785,15 @@ func _event(n: String, d: Dictionary) -> void:
 		"saved":
 			if d.u.side == me:
 				hud.say(Loc.t("e_crew_ok"), Look.GOOD)
+		"skill":
+			if me >= 0:
+				var g: Dictionary = d.general
+				var who: String = Loc.pick(g.name) + ": " + Loc.pick(g.skill)
+				hud.say(who if d.side == me else Loc.t("e_ability") + who, Look.GOOD if d.side == me else Look.RED)
+				Sfx.click("capture" if d.side == me else "lost")
+		"screen":
+			if d.side == me:
+				hud.say(Loc.t("e_screen"), Look.AMBER)
 		"ability":
 			if d.side != me and me >= 0:
 				hud.say(Loc.t("e_ability") + Loc.t("ab_" + b.names[d.side]), Look.AMBER)
@@ -690,8 +815,8 @@ func toggle_pause() -> void:
 	v.add_child(Look.button(Loc.t("resume"), toggle_pause, 26, 300))
 	SettingsUi.fps(v)
 	SettingsUi.sliders(v)
-	v.add_child(Look.button(Loc.t("restart"), func(): finished.emit(false), 26, 300))
-	v.add_child(Look.button(Loc.t("menu"), func(): finished.emit(true), 26, 300))
+	v.add_child(Look.button(Loc.t("restart"), func(): finished.emit("again"), 26, 300))
+	v.add_child(Look.button(Loc.t("menu"), func(): finished.emit("menu"), 26, 300))
 
 
 func _panel(t: String, col: Color) -> Control:
@@ -723,6 +848,7 @@ func _end(d: Dictionary) -> void:
 	if me < 0:
 		t = "%s %s" % [Loc.t("won"), Loc.t(b.names[d.side])]
 	Sfx.click("capture" if d.side == me or me < 0 else "lost")
+	var pay := Profile.reward(b, me, d.side == me, lvl, mission) if me >= 0 and Profile.v else {}
 	await get_tree().create_timer(2.5).timeout
 	var c := _panel(t, Look.GOOD if d.side == me else Look.side_col(d.side))
 	var v: VBoxContainer = c.get_meta("v")
@@ -743,5 +869,49 @@ func _end(d: Dictionary) -> void:
 	row.call(Loc.t("lost_men"), b.sides[0].lost_men, b.sides[1].lost_men)
 	row.call(Loc.t("lost_tanks"), b.sides[0].lost_tanks, b.sides[1].lost_tanks)
 	row.call(Loc.t("built"), b.sides[0].built, b.sides[1].built)
-	v.add_child(Look.button(Loc.t("restart"), func(): finished.emit(false), 26, 300))
-	v.add_child(Look.button(Loc.t("menu"), func(): finished.emit(true), 26, 300))
+	if pay:
+		_paid(v, pay)
+	var h := HBoxContainer.new()
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.add_theme_constant_override("separation", 8)
+	v.add_child(h)
+	if mission and d.side == me and mission.id != Profile.missions[-1].id:
+		h.add_child(Look.button(Loc.t("next"), func(): finished.emit("next"), 24))
+	h.add_child(Look.button(Loc.t("again"), func(): finished.emit("again"), 24))
+	if me >= 0:
+		h.add_child(Look.button(Loc.t("shop"), func(): finished.emit("shop"), 24))
+	h.add_child(Look.button(Loc.t("campaign") if mission else Loc.t("menu"), func(): finished.emit("campaign" if mission else "menu"), 24))
+
+
+## Experience, money, stars and a new rank under the table of results.
+func _paid(v: Container, p: Dictionary) -> void:
+	if p.stars > 0:
+		var st := Control.new()
+		st.custom_minimum_size = Vector2(150, 44)
+		st.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		st.draw.connect(func():
+			for i in 3:
+				Icons.draw(st, "star", Vector2(27 + i * 48, 22), 42, Look.AMBER if i < p.stars else Color(.30, .29, .25)))
+		v.add_child(st)
+	var h := HBoxContainer.new()
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.add_theme_constant_override("separation", 14)
+	v.add_child(h)
+	h.add_child(Look.label(Loc.t("earned"), 22, Look.DIM))
+	h.add_child(Look.label("+%d XP" % p.xp, 26, Look.AMBER, Look.head()))
+	for g in [[p.silver, Look.SILVER], [p.gold, Look.GOLD]]:
+		if g[0] > 0:
+			h.add_child(hud._sign("coin", 26, g[1]))
+			h.add_child(Look.label("+%d" % g[0], 26, g[1], Look.head()))
+	if p.to > p.from:
+		var r := HBoxContainer.new()
+		r.alignment = BoxContainer.ALIGNMENT_CENTER
+		r.add_theme_constant_override("separation", 12)
+		v.add_child(r)
+		var b := Control.new()
+		b.custom_minimum_size = Vector2(34, 44)
+		b.draw.connect(func(): Look.badge(b, Rect2(Vector2.ZERO, b.size), p.to))
+		r.add_child(b)
+		r.add_child(Look.label(Loc.t("new_rank") + Profile.rank_name(p.to), 26, Look.GOOD, Look.bold()))
+		r.add_child(Look.label("%s+%d" % [Loc.t("gift"), p.gift[0]], 21, Look.SILVER))
+		r.add_child(Look.label("+%d" % p.gift[1], 21, Look.GOLD))

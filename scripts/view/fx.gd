@@ -4,7 +4,7 @@ extends Node3D
 ## so nothing is created or freed while the battle runs.
 
 const FLAGS := GPUParticles3D.EMIT_FLAG_POSITION | GPUParticles3D.EMIT_FLAG_VELOCITY | GPUParticles3D.EMIT_FLAG_COLOR | GPUParticles3D.EMIT_FLAG_CUSTOM
-const DUST := Color(.50, .42, .33)
+static var DUST := Color(.50, .42, .33)       # set by the map
 const EARTH := Color(.20, .155, .115)
 
 var q := 2

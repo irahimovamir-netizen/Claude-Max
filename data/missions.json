@@ -1,0 +1,1152 @@
+[
+ {
+  "id": "m01",
+  "map": "map_02",
+  "side": 0,
+  "armies": [
+   "ussr",
+   "germany"
+  ],
+  "year": 1941,
+  "name": [
+   "Крепость",
+   "The fortress"
+  ],
+  "text": [
+   "Июнь 1941 года, Брест. Гарнизон окружён в старых казармах. Продержитесь 8 минут, пока соседи отходят за реку.",
+   "June 1941, Brest. The garrison is surrounded in the old barracks. Hold out for 8 minutes while the neighbours cross the river."
+  ],
+  "goal": {
+   "kind": "hold",
+   "t": 480,
+   "side": 0
+  },
+  "start": [
+   "ussr_inf_01",
+   "ussr_inf_01",
+   "ussr_inf_03",
+   "ussr_inf_05",
+   "ussr_inf_07",
+   "ussr_tank_01"
+  ],
+  "foe": [
+   "ger_inf_01",
+   "ger_inf_01",
+   "ger_inf_03",
+   "ger_inf_05",
+   "ger_tank_02"
+  ],
+  "level": 0,
+  "silver": 350,
+  "gold": 5,
+  "xp": 220,
+  "owner": {
+   "A": 0,
+   "B": 0
+  },
+  "allow": [
+   [
+    "ussr_inf_01",
+    "ussr_inf_02",
+    "ussr_inf_03",
+    "ussr_inf_04",
+    "ussr_inf_05",
+    "ussr_inf_06",
+    "ussr_inf_07",
+    "ussr_inf_08",
+    "ussr_inf_09",
+    "ussr_inf_10",
+    "ussr_tank_01",
+    "ussr_tank_02",
+    "ussr_tank_04",
+    "ussr_tank_06",
+    "ussr_tank_07",
+    "hq",
+    "ammo",
+    "fuel",
+    "barracks",
+    "shop",
+    "hospital",
+    "comms",
+    "bunker",
+    "gun",
+    "aa"
+   ],
+   [
+    "ger_inf_01",
+    "ger_inf_02",
+    "ger_inf_03",
+    "ger_inf_04",
+    "ger_inf_05",
+    "ger_inf_06",
+    "ger_inf_07",
+    "ger_inf_08",
+    "ger_inf_09",
+    "ger_inf_10",
+    "ger_tank_01",
+    "ger_tank_02",
+    "hq",
+    "ammo",
+    "fuel",
+    "barracks",
+    "shop",
+    "hospital",
+    "comms",
+    "bunker",
+    "gun",
+    "aa"
+   ]
+  ]
+ },
+ {
+  "id": "m02",
+  "map": "map_03",
+  "side": 0,
+  "armies": [
+   "ussr",
+   "germany"
+  ],
+  "year": 1941,
+  "name": [
+   "Снег под Москвой",
+   "Snow near Moscow"
+  ],
+  "text": [
+   "Декабрь 1941 года. Мороз, моторы врага не заводятся. Возьмите все три точки и удержите их две минуты.",
+   "December 1941. Frost, the engines of the enemy will not start. Take all three points and keep them for two minutes."
+  ],
+  "goal": {
+   "kind": "take",
+   "n": 3,
+   "t": 120,
+   "side": 0
+  },
+  "start": [
+   "ussr_inf_01",
+   "ussr_inf_01",
+   "ussr_inf_02",
+   "ussr_inf_03",
+   "ussr_inf_05",
+   "ussr_tank_04"
+  ],
+  "foe": [
+   "ger_inf_01",
+   "ger_inf_01",
+   "ger_inf_03",
+   "ger_inf_05",
+   "ger_tank_02"
+  ],
+  "level": 0,
+  "silver": 400,
+  "gold": 5,
+  "xp": 260,
+  "owner": {
+   "A": 1,
+   "B": 1,
+   "C": 1
+  },
+  "foe_mods": {
+   "tank_speed": 0.85,
+   "tank_reload": 1.1
+  },
+  "guards": {
+   "A": [
+    "ger_inf_03"
+   ],
+   "B": [
+    "ger_inf_01",
+    "ger_inf_03"
+   ],
+   "C": [
+    "ger_inf_01"
+   ]
+  },
+  "allow": [
+   [
+    "ussr_inf_01",
+    "ussr_inf_02",
+    "ussr_inf_03",
+    "ussr_inf_04",
+    "ussr_inf_05",
+    "ussr_inf_06",
+    "ussr_inf_07",
+    "ussr_inf_08",
+    "ussr_inf_09",
+    "ussr_inf_10",
+    "ussr_tank_01",
+    "ussr_tank_02",
+    "ussr_tank_04",
+    "ussr_tank_06",
+    "ussr_tank_07",
+    "hq",
+    "ammo",
+    "fuel",
+    "barracks",
+    "shop",
+    "hospital",
+    "comms",
+    "bunker",
+    "gun",
+    "aa"
+   ],
+   [
+    "ger_inf_01",
+    "ger_inf_02",
+    "ger_inf_03",
+    "ger_inf_04",
+    "ger_inf_05",
+    "ger_inf_06",
+    "ger_inf_07",
+    "ger_inf_08",
+    "ger_inf_09",
+    "ger_inf_10",
+    "ger_tank_01",
+    "ger_tank_02",
+    "hq",
+    "ammo",
+    "fuel",
+    "barracks",
+    "shop",
+    "hospital",
+    "comms",
+    "bunker",
+    "gun",
+    "aa"
+   ]
+  ]
+ },
+ {
+  "id": "m03",
+  "map": "map_05",
+  "side": 0,
+  "armies": [
+   "usa",
+   "germany"
+  ],
+  "year": 1942,
+  "name": [
+   "Пески",
+   "The sands"
+  ],
+  "text": [
+   "Осень 1942 года, пустыня у Эль-Аламейна. Местность открытая, решают танки и пушки. Истощите резервы врага.",
+   "Autumn 1942, the desert at El Alamein. The ground is open, tanks and guns decide. Drain the reserves of the enemy."
+  ],
+  "goal": {
+   "kind": "tickets",
+   "side": 0
+  },
+  "start": [
+   "usa_inf_01",
+   "usa_inf_01",
+   "usa_inf_03",
+   "usa_inf_05",
+   "usa_tank_01",
+   "usa_tank_03"
+  ],
+  "foe": [
+   "ger_inf_01",
+   "ger_inf_01",
+   "ger_inf_03",
+   "ger_inf_05",
+   "ger_tank_03",
+   "ger_tank_01"
+  ],
+  "level": 0,
+  "silver": 450,
+  "gold": 6,
+  "xp": 300,
+  "tickets": [
+   400,
+   320
+  ],
+  "allow": [
+   [
+    "usa_inf_01",
+    "usa_inf_02",
+    "usa_inf_03",
+    "usa_inf_04",
+    "usa_inf_05",
+    "usa_inf_06",
+    "usa_inf_07",
+    "usa_inf_08",
+    "usa_inf_09",
+    "usa_inf_10",
+    "usa_tank_01",
+    "usa_tank_03",
+    "usa_tank_04",
+    "hq",
+    "ammo",
+    "fuel",
+    "barracks",
+    "shop",
+    "hospital",
+    "comms",
+    "bunker",
+    "gun",
+    "aa"
+   ],
+   [
+    "ger_inf_01",
+    "ger_inf_02",
+    "ger_inf_03",
+    "ger_inf_04",
+    "ger_inf_05",
+    "ger_inf_06",
+    "ger_inf_07",
+    "ger_inf_08",
+    "ger_inf_09",
+    "ger_inf_10",
+    "ger_tank_01",
+    "ger_tank_02",
+    "ger_tank_03",
+    "ger_tank_06",
+    "hq",
+    "ammo",
+    "fuel",
+    "barracks",
+    "shop",
+    "hospital",
+    "comms",
+    "bunker",
+    "gun",
+    "aa"
+   ]
+  ]
+ },
+ {
+  "id": "m04",
+  "map": "map_04",
+  "side": 0,
+  "armies": [
+   "ussr",
+   "germany"
+  ],
+  "year": 1942,
+  "name": [
+   "Город на Волге",
+   "City on the Volga"
+  ],
+  "text": [
+   "Ноябрь 1942 года, Сталинград. Бой идёт за каждый дом. Удерживайте площадь в центре 5 минут.",
+   "November 1942, Stalingrad. The fight is for every house. Hold the square in the centre for 5 minutes in all."
+  ],
+  "goal": {
+   "kind": "point",
+   "id": "B",
+   "t": 300,
+   "side": 0
+  },
+  "start": [
+   "ussr_inf_01",
+   "ussr_inf_02",
+   "ussr_inf_02",
+   "ussr_inf_03",
+   "ussr_inf_04",
+   "ussr_inf_05",
+   "ussr_tank_04"
+  ],
+  "foe": [
+   "ger_inf_01",
+   "ger_inf_02",
+   "ger_inf_03",
+   "ger_inf_01",
+   "ger_inf_05",
+   "ger_tank_03"
+  ],
+  "level": 1,
+  "silver": 550,
+  "gold": 8,
+  "xp": 380,
+  "allow": [
+   [
+    "ussr_inf_01",
+    "ussr_inf_02",
+    "ussr_inf_03",
+    "ussr_inf_04",
+    "ussr_inf_05",
+    "ussr_inf_06",
+    "ussr_inf_07",
+    "ussr_inf_08",
+    "ussr_inf_09",
+    "ussr_inf_10",
+    "ussr_tank_01",
+    "ussr_tank_02",
+    "ussr_tank_03",
+    "ussr_tank_04",
+    "ussr_tank_06",
+    "ussr_tank_07",
+    "hq",
+    "ammo",
+    "fuel",
+    "barracks",
+    "shop",
+    "hospital",
+    "comms",
+    "bunker",
+    "gun",
+    "aa"
+   ],
+   [
+    "ger_inf_01",
+    "ger_inf_02",
+    "ger_inf_03",
+    "ger_inf_04",
+    "ger_inf_05",
+    "ger_inf_06",
+    "ger_inf_07",
+    "ger_inf_08",
+    "ger_inf_09",
+    "ger_inf_10",
+    "ger_tank_01",
+    "ger_tank_02",
+    "ger_tank_03",
+    "ger_tank_06",
+    "hq",
+    "ammo",
+    "fuel",
+    "barracks",
+    "shop",
+    "hospital",
+    "comms",
+    "bunker",
+    "gun",
+    "aa"
+   ]
+  ]
+ },
+ {
+  "id": "m05",
+  "map": "map_06",
+  "side": 0,
+  "armies": [
+   "ussr",
+   "germany"
+  ],
+  "year": 1943,
+  "name": [
+   "Танковое поле",
+   "The tank field"
+  ],
+  "text": [
+   "Июль 1943 года, Прохоровка. Навстречу идут тяжёлые танки. Сбейте их напор и истощите резервы.",
+   "July 1943, Prokhorovka. Heavy tanks are coming. Break their attack and drain their reserves."
+  ],
+  "goal": {
+   "kind": "tickets",
+   "side": 0
+  },
+  "start": [
+   "ussr_inf_01",
+   "ussr_inf_01",
+   "ussr_inf_03",
+   "ussr_inf_07",
+   "ussr_inf_05",
+   "ussr_tank_04",
+   "ussr_tank_04"
+  ],
+  "foe": [
+   "ger_inf_01",
+   "ger_inf_01",
+   "ger_inf_03",
+   "ger_inf_05",
+   "ger_tank_04"
+  ],
+  "level": 1,
+  "silver": 650,
+  "gold": 8,
+  "xp": 450,
+  "res": [
+   [
+    200,
+    60,
+    140
+   ],
+   [
+    0,
+    0,
+    0
+   ]
+  ],
+  "tickets": [
+   420,
+   380
+  ],
+  "allow": [
+   [
+    "ussr_inf_01",
+    "ussr_inf_02",
+    "ussr_inf_03",
+    "ussr_inf_04",
+    "ussr_inf_05",
+    "ussr_inf_06",
+    "ussr_inf_07",
+    "ussr_inf_08",
+    "ussr_inf_09",
+    "ussr_inf_10",
+    "ussr_tank_01",
+    "ussr_tank_02",
+    "ussr_tank_03",
+    "ussr_tank_04",
+    "ussr_tank_06",
+    "ussr_tank_07",
+    "ussr_tank_09",
+    "hq",
+    "ammo",
+    "fuel",
+    "barracks",
+    "shop",
+    "hospital",
+    "comms",
+    "bunker",
+    "gun",
+    "aa"
+   ],
+   [
+    "ger_inf_01",
+    "ger_inf_02",
+    "ger_inf_03",
+    "ger_inf_04",
+    "ger_inf_05",
+    "ger_inf_06",
+    "ger_inf_07",
+    "ger_inf_08",
+    "ger_inf_09",
+    "ger_inf_10",
+    "ger_tank_01",
+    "ger_tank_02",
+    "ger_tank_03",
+    "ger_tank_04",
+    "ger_tank_06",
+    "ger_tank_08",
+    "hq",
+    "ammo",
+    "fuel",
+    "barracks",
+    "shop",
+    "hospital",
+    "comms",
+    "bunker",
+    "gun",
+    "aa"
+   ]
+  ]
+ },
+ {
+  "id": "m06",
+  "map": "map_07",
+  "side": 0,
+  "armies": [
+   "usa",
+   "germany"
+  ],
+  "year": 1944,
+  "name": [
+   "Высадка",
+   "The landing"
+  ],
+  "text": [
+   "Июнь 1944 года, Нормандия. Пехота выходит из воды под огонь дотов. Возьмите все три точки и удержите их две минуты.",
+   "June 1944, Normandy. Infantry leaves the water under the fire of pillboxes. Take all three points and keep them for two minutes."
+  ],
+  "goal": {
+   "kind": "take",
+   "n": 3,
+   "t": 120,
+   "side": 0
+  },
+  "start": [
+   "usa_inf_01",
+   "usa_inf_01",
+   "usa_inf_02",
+   "usa_inf_03",
+   "usa_inf_05",
+   "usa_inf_07",
+   "usa_tank_04"
+  ],
+  "foe": [
+   "ger_inf_01",
+   "ger_inf_03",
+   "ger_inf_03",
+   "ger_inf_05",
+   "ger_tank_03"
+  ],
+  "level": 1,
+  "silver": 750,
+  "gold": 10,
+  "xp": 520,
+  "owner": {
+   "A": 1,
+   "B": 1,
+   "C": 1
+  },
+  "res": [
+   [
+    200,
+    60,
+    60
+   ],
+   [
+    0,
+    0,
+    0
+   ]
+  ],
+  "tickets": [
+   460,
+   400
+  ],
+  "guards": {
+   "A": [
+    "bunker",
+    "ger_inf_01"
+   ],
+   "B": [
+    "ger_inf_03",
+    "ger_inf_01"
+   ],
+   "C": [
+    "bunker",
+    "ger_inf_03"
+   ]
+  },
+  "allow": [
+   [
+    "usa_inf_01",
+    "usa_inf_02",
+    "usa_inf_03",
+    "usa_inf_04",
+    "usa_inf_05",
+    "usa_inf_06",
+    "usa_inf_07",
+    "usa_inf_08",
+    "usa_inf_09",
+    "usa_inf_10",
+    "usa_tank_01",
+    "usa_tank_02",
+    "usa_tank_03",
+    "usa_tank_04",
+    "usa_tank_05",
+    "usa_tank_06",
+    "usa_tank_08",
+    "usa_tank_09",
+    "usa_tank_10",
+    "hq",
+    "ammo",
+    "fuel",
+    "barracks",
+    "shop",
+    "hospital",
+    "comms",
+    "bunker",
+    "gun",
+    "aa"
+   ],
+   [
+    "ger_inf_01",
+    "ger_inf_02",
+    "ger_inf_03",
+    "ger_inf_04",
+    "ger_inf_05",
+    "ger_inf_06",
+    "ger_inf_07",
+    "ger_inf_08",
+    "ger_inf_09",
+    "ger_inf_10",
+    "ger_tank_01",
+    "ger_tank_02",
+    "ger_tank_03",
+    "ger_tank_04",
+    "ger_tank_05",
+    "ger_tank_06",
+    "ger_tank_07",
+    "ger_tank_08",
+    "ger_tank_09",
+    "ger_tank_10",
+    "hq",
+    "ammo",
+    "fuel",
+    "barracks",
+    "shop",
+    "hospital",
+    "comms",
+    "bunker",
+    "gun",
+    "aa"
+   ]
+  ]
+ },
+ {
+  "id": "m07",
+  "map": "map_08",
+  "side": 0,
+  "armies": [
+   "ussr",
+   "germany"
+  ],
+  "year": 1944,
+  "name": [
+   "Через болота",
+   "Through the swamps"
+  ],
+  "text": [
+   "Июнь 1944 года, Беларусь. Дороги только по гатям. Прорвитесь и уничтожьте штаб врага.",
+   "June 1944, Belarus. The only roads are made of logs. Break through and destroy the enemy headquarters."
+  ],
+  "goal": {
+   "kind": "hq",
+   "side": 0
+  },
+  "start": [
+   "ussr_inf_01",
+   "ussr_inf_01",
+   "ussr_inf_02",
+   "ussr_inf_03",
+   "ussr_inf_05",
+   "ussr_tank_05",
+   "ussr_tank_05"
+  ],
+  "foe": [
+   "ger_inf_01",
+   "ger_inf_01",
+   "ger_inf_03",
+   "ger_inf_07",
+   "ger_inf_05",
+   "ger_tank_04"
+  ],
+  "level": 1,
+  "silver": 850,
+  "gold": 10,
+  "xp": 600,
+  "res": [
+   [
+    150,
+    60,
+    100
+   ],
+   [
+    0,
+    0,
+    0
+   ]
+  ],
+  "allow": [
+   [
+    "ussr_inf_01",
+    "ussr_inf_02",
+    "ussr_inf_03",
+    "ussr_inf_04",
+    "ussr_inf_05",
+    "ussr_inf_06",
+    "ussr_inf_07",
+    "ussr_inf_08",
+    "ussr_inf_09",
+    "ussr_inf_10",
+    "ussr_tank_01",
+    "ussr_tank_02",
+    "ussr_tank_03",
+    "ussr_tank_04",
+    "ussr_tank_05",
+    "ussr_tank_06",
+    "ussr_tank_07",
+    "ussr_tank_08",
+    "ussr_tank_09",
+    "ussr_tank_10",
+    "hq",
+    "ammo",
+    "fuel",
+    "barracks",
+    "shop",
+    "hospital",
+    "comms",
+    "bunker",
+    "gun",
+    "aa"
+   ],
+   [
+    "ger_inf_01",
+    "ger_inf_02",
+    "ger_inf_03",
+    "ger_inf_04",
+    "ger_inf_05",
+    "ger_inf_06",
+    "ger_inf_07",
+    "ger_inf_08",
+    "ger_inf_09",
+    "ger_inf_10",
+    "ger_tank_01",
+    "ger_tank_02",
+    "ger_tank_03",
+    "ger_tank_04",
+    "ger_tank_05",
+    "ger_tank_06",
+    "ger_tank_07",
+    "ger_tank_08",
+    "ger_tank_09",
+    "ger_tank_10",
+    "hq",
+    "ammo",
+    "fuel",
+    "barracks",
+    "shop",
+    "hospital",
+    "comms",
+    "bunker",
+    "gun",
+    "aa"
+   ]
+  ]
+ },
+ {
+  "id": "m08",
+  "map": "map_01",
+  "side": 0,
+  "armies": [
+   "usa",
+   "germany"
+  ],
+  "year": 1944,
+  "name": [
+   "Порт у пролива",
+   "The port on the Channel"
+  ],
+  "text": [
+   "Осень 1944 года, Дюнкерк. Гарнизон заперт у моря и не сдаётся. Удерживайте посёлок 6 минут.",
+   "Autumn 1944, Dunkirk. The garrison is locked in at the sea and does not surrender. Hold the village for 6 minutes in all."
+  ],
+  "goal": {
+   "kind": "point",
+   "id": "C",
+   "t": 360,
+   "side": 0
+  },
+  "start": [
+   "usa_inf_01",
+   "usa_inf_01",
+   "usa_inf_03",
+   "usa_inf_05",
+   "usa_inf_06",
+   "usa_tank_05",
+   "usa_tank_08"
+  ],
+  "foe": [
+   "ger_inf_01",
+   "ger_inf_01",
+   "ger_inf_03",
+   "ger_inf_06",
+   "ger_inf_05",
+   "ger_tank_08",
+   "ger_tank_03"
+  ],
+  "level": 1,
+  "silver": 950,
+  "gold": 12,
+  "xp": 680,
+  "allow": [
+   [
+    "usa_inf_01",
+    "usa_inf_02",
+    "usa_inf_03",
+    "usa_inf_04",
+    "usa_inf_05",
+    "usa_inf_06",
+    "usa_inf_07",
+    "usa_inf_08",
+    "usa_inf_09",
+    "usa_inf_10",
+    "usa_tank_01",
+    "usa_tank_02",
+    "usa_tank_03",
+    "usa_tank_04",
+    "usa_tank_05",
+    "usa_tank_06",
+    "usa_tank_08",
+    "usa_tank_09",
+    "usa_tank_10",
+    "hq",
+    "ammo",
+    "fuel",
+    "barracks",
+    "shop",
+    "hospital",
+    "comms",
+    "bunker",
+    "gun",
+    "aa"
+   ],
+   [
+    "ger_inf_01",
+    "ger_inf_02",
+    "ger_inf_03",
+    "ger_inf_04",
+    "ger_inf_05",
+    "ger_inf_06",
+    "ger_inf_07",
+    "ger_inf_08",
+    "ger_inf_09",
+    "ger_inf_10",
+    "ger_tank_01",
+    "ger_tank_02",
+    "ger_tank_03",
+    "ger_tank_04",
+    "ger_tank_05",
+    "ger_tank_06",
+    "ger_tank_07",
+    "ger_tank_08",
+    "ger_tank_09",
+    "ger_tank_10",
+    "hq",
+    "ammo",
+    "fuel",
+    "barracks",
+    "shop",
+    "hospital",
+    "comms",
+    "bunker",
+    "gun",
+    "aa"
+   ]
+  ]
+ },
+ {
+  "id": "m09",
+  "map": "map_09",
+  "side": 0,
+  "armies": [
+   "usa",
+   "germany"
+  ],
+  "year": 1944,
+  "name": [
+   "Ёлки и броня",
+   "Firs and armour"
+  ],
+  "text": [
+   "Декабрь 1944 года, Бастонь. Туман, авиации нет, кольцо сжимается. Продержитесь 11 минут.",
+   "December 1944, Bastogne. Fog, no planes, the ring is closing. Hold out for 11 minutes."
+  ],
+  "goal": {
+   "kind": "hold",
+   "t": 660,
+   "side": 0
+  },
+  "start": [
+   "usa_inf_01",
+   "usa_inf_01",
+   "usa_inf_03",
+   "usa_inf_05",
+   "usa_inf_07",
+   "usa_inf_08",
+   "usa_tank_08",
+   "usa_tank_05"
+  ],
+  "foe": [
+   "ger_inf_01",
+   "ger_inf_01",
+   "ger_inf_02",
+   "ger_inf_03",
+   "ger_inf_05",
+   "ger_tank_05",
+   "ger_tank_08"
+  ],
+  "level": 2,
+  "silver": 1100,
+  "gold": 15,
+  "xp": 800,
+  "owner": {
+   "B": 0
+  },
+  "tickets": [
+   400,
+   460
+  ],
+  "allow": [
+   [
+    "usa_inf_01",
+    "usa_inf_02",
+    "usa_inf_03",
+    "usa_inf_04",
+    "usa_inf_05",
+    "usa_inf_06",
+    "usa_inf_07",
+    "usa_inf_08",
+    "usa_inf_09",
+    "usa_inf_10",
+    "usa_tank_01",
+    "usa_tank_02",
+    "usa_tank_03",
+    "usa_tank_04",
+    "usa_tank_05",
+    "usa_tank_06",
+    "usa_tank_08",
+    "usa_tank_09",
+    "usa_tank_10",
+    "hq",
+    "ammo",
+    "fuel",
+    "barracks",
+    "shop",
+    "hospital",
+    "comms",
+    "bunker",
+    "gun",
+    "aa"
+   ],
+   [
+    "ger_inf_01",
+    "ger_inf_02",
+    "ger_inf_03",
+    "ger_inf_04",
+    "ger_inf_05",
+    "ger_inf_06",
+    "ger_inf_07",
+    "ger_inf_08",
+    "ger_inf_09",
+    "ger_inf_10",
+    "ger_tank_01",
+    "ger_tank_02",
+    "ger_tank_03",
+    "ger_tank_04",
+    "ger_tank_05",
+    "ger_tank_06",
+    "ger_tank_07",
+    "ger_tank_08",
+    "ger_tank_09",
+    "ger_tank_10",
+    "hq",
+    "ammo",
+    "fuel",
+    "barracks",
+    "shop",
+    "hospital",
+    "comms",
+    "bunker",
+    "gun",
+    "aa"
+   ]
+  ]
+ },
+ {
+  "id": "m10",
+  "map": "map_10",
+  "side": 0,
+  "armies": [
+   "ussr",
+   "germany"
+  ],
+  "year": 1945,
+  "name": [
+   "Последний рубеж",
+   "The last line"
+  ],
+  "text": [
+   "Апрель 1945 года, Берлин. Последние кварталы у канала. Уничтожьте штаб врага и закончите войну.",
+   "April 1945, Berlin. The last blocks at the canal. Destroy the enemy headquarters and end the war."
+  ],
+  "goal": {
+   "kind": "hq",
+   "side": 0
+  },
+  "start": [
+   "ussr_inf_01",
+   "ussr_inf_02",
+   "ussr_inf_02",
+   "ussr_inf_03",
+   "ussr_inf_05",
+   "ussr_inf_07",
+   "ussr_tank_05",
+   "ussr_tank_08"
+  ],
+  "foe": [
+   "ger_inf_01",
+   "ger_inf_02",
+   "ger_inf_03",
+   "ger_inf_07",
+   "ger_inf_05",
+   "ger_tank_05",
+   "ger_tank_10"
+  ],
+  "level": 2,
+  "silver": 1500,
+  "gold": 25,
+  "xp": 1200,
+  "res": [
+   [
+    200,
+    80,
+    120
+   ],
+   [
+    100,
+    40,
+    60
+   ]
+  ],
+  "allow": [
+   [
+    "ussr_inf_01",
+    "ussr_inf_02",
+    "ussr_inf_03",
+    "ussr_inf_04",
+    "ussr_inf_05",
+    "ussr_inf_06",
+    "ussr_inf_07",
+    "ussr_inf_08",
+    "ussr_inf_09",
+    "ussr_inf_10",
+    "ussr_tank_01",
+    "ussr_tank_02",
+    "ussr_tank_03",
+    "ussr_tank_04",
+    "ussr_tank_05",
+    "ussr_tank_06",
+    "ussr_tank_07",
+    "ussr_tank_08",
+    "ussr_tank_09",
+    "ussr_tank_10",
+    "hq",
+    "ammo",
+    "fuel",
+    "barracks",
+    "shop",
+    "hospital",
+    "comms",
+    "bunker",
+    "gun",
+    "aa"
+   ],
+   [
+    "ger_inf_01",
+    "ger_inf_02",
+    "ger_inf_03",
+    "ger_inf_04",
+    "ger_inf_05",
+    "ger_inf_06",
+    "ger_inf_07",
+    "ger_inf_08",
+    "ger_inf_09",
+    "ger_inf_10",
+    "ger_tank_01",
+    "ger_tank_02",
+    "ger_tank_03",
+    "ger_tank_04",
+    "ger_tank_05",
+    "ger_tank_06",
+    "ger_tank_07",
+    "ger_tank_08",
+    "ger_tank_09",
+    "ger_tank_10",
+    "hq",
+    "ammo",
+    "fuel",
+    "barracks",
+    "shop",
+    "hospital",
+    "comms",
+    "bunker",
+    "gun",
+    "aa"
+   ]
+  ]
+ }
+]

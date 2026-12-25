@@ -9,6 +9,10 @@ a = json.load(open(P))
 for o in a['objects']:
     m = re.match(r'(ussr|usa|ger)_(tank|inf|bld)_\d+$', o['id'])
     if not m:
+        t = {'tree_02': 'pine', 'tree_03': 'spruce', 'tree_04': 'oak', 'tree_06': 'poplar', 'tree_07': 'willow', 'tree_08': 'apple', 'tree_09': 'palm'}.get(o['id'])
+        fs = [f'assets/models/env/{t}_{k}.glb' for k in (1, 2)] if t else [f'data/maps/{o["id"]}.json'] if o['id'].startswith('map_') else []
+        if fs and all(map(os.path.exists, fs)):
+            o['status'], o['files'] = 'в игре', fs + [x for x in o['files'] if x not in fs]
         continue
     d = {'tank': 'tanks', 'inf': 'soldiers', 'bld': 'buildings'}[m[2]]
     f = f'assets/models/{d}/{o["id"]}.glb'

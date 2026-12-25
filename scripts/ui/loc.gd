@@ -12,3 +12,8 @@ static func t(k: String) -> String:
 	if not _d.has(k):
 		return k
 	return _d[k][0 if ru else 1]
+
+
+## One of a pair [russian, english] from a data file.
+static func pick(a: Array) -> String:
+	return a[0 if ru else 1]

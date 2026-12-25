@@ -1,7 +1,7 @@
 path,what,author,license,source
 assets/models/tanks/*,"Tank models and textures",project,own work,tools/blender/tanks.py tools/blender/park.py
 assets/models/buildings/*,"Military buildings",project,own work,tools/blender/buildings.py tools/blender/bases.py
-assets/models/env/*,"City, trees, props",project,own work,tools/blender/city.py
+assets/models/env/*,"City, trees, props",project,own work,tools/blender/city.py tools/blender/places.py
 assets/models/soldiers/weapons.glb,"Weapons",project,own work,tools/blender/weapons.py
 assets/models/soldiers/weapons2.glb,"Weapons, second set",project,own work,tools/blender/arsenal.py
 assets/models/soldiers/anims.glb,"Animations",project,own work,tools/blender/anims.py
@@ -9,7 +9,10 @@ assets/models/soldiers/*_inf_*.glb,"Uniforms and gear on a MakeHuman base body",
 assets/models/soldiers/heads.glb,"Heads from the MakeHuman base mesh","project; MakeHuman team",CC0-1.0,npm ara3d-data 1.4.0 (MakeHuman data)
 assets/textures/*,"Ground, smoke, fire, marks",project,own work,tools/textures.py
 assets/audio/*,"Gun shots, steps, metal, fire, digging, wind: edited recordings","Kenney; OpenGameArt and Freesound authors; packed by Chris Wu",CC0-1.0,npm game-sound-effects 0.2.5 (package README and LICENSE state CC0 1.0 for all sounds)
+assets/audio/gun_*,"A shot for each of the 30 tanks: computed layers over CC0 recordings","project; Kenney and Freesound authors",CC0-1.0,tools/sounds.py; npm game-sound-effects 0.2.5
+data/maps/*,"Maps",project,own work,tools/map_04.py tools/maps.py
+data/{generals;shop;missions}.json,"Generals (invented people), goods, missions",project,own work,tools/make_meta.py
 assets/audio/{engine_*;tracks;plane;whistle;music}*,"Engines, squeals, shell whistle, music: computed",project,own work,tools/sounds.py
-assets/ui/*,"Icons rendered from the project models",project,own work,scenes/tools/gallery.tscn
+assets/ui/*,"Icons, portraits of invented generals and map pictures rendered from the project models",project,own work,scenes/tools/gallery.tscn tools/shot.sh
 assets/fonts/oswald-*,"Oswald",The Oswald Project Authors,OFL-1.1,npm @fontsource/oswald
 assets/fonts/pt-sans-narrow-*,"PT Sans Narrow",ParaType,OFL-1.1,npm @fontsource/pt-sans-narrow

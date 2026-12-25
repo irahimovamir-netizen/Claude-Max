@@ -3,13 +3,17 @@ extends SceneTree
 
 func _init() -> void:
 	Defs.boot()
+	var place := "map_04"
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("map="):
+			place = a.trim_prefix("map=")
 	var bad := 0
 	for mode in ["alone", "enemy tank in sight", "column of five", "street with wrecks"]:
 		var good := 0
 		var n := 0
 		var why := {}
 		for seed in 8:
-			var b := Battle.new(MapData.new("map_04"), seed + 1)
+			var b := Battle.new(MapData.new(place), seed + 1)
 			for u in b.units.duplicate():
 				if not u is Sim.Building:
 					b.units.erase(u)
@@ -58,7 +62,7 @@ func _init() -> void:
 		print("%s: %d of %d arrived  %s" % [mode, good, n, why])
 		if good < n * .97:
 			bad += 1
-	print("drive: failed %d" % bad)
+	print(place, " drive: failed %d" % bad)
 	quit(bad)
 
 ## the order a plain tap gives

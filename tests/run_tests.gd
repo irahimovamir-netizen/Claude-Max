@@ -20,9 +20,17 @@ func arg(k: String, d: int) -> int:
 	return d
 
 
+func word(k: String, d: String) -> String:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with(k + "="):
+			return a.split("=")[1]
+	return d
+
+
 func _initialize() -> void:
 	await process_frame
 	Defs.boot()
+	seed(arg("seed", 1))
 	if arg("rules", 1):
 		_data()
 		_rules()
@@ -256,8 +264,22 @@ func _matches(k: int, seed: int) -> void:
 	for i in k:
 		var t0 := Time.get_ticks_msec()
 		var pairs := [["ussr", "germany"], ["usa", "germany"], ["ussr", "usa"], ["germany", "germany"], ["germany", "ussr"], ["germany", "usa"], ["usa", "ussr"]]
-		var b := Battle.new(MapData.new("map_04"), seed + i, pairs[arg("pair", 0)])
-		var bots := [Bot.new(b, 0, 1), Bot.new(b, 1, 1)]
+		var place := word("map", "map_04")
+		var pair: Array = pairs[arg("pair", 0)]
+		var extra := {}
+		var lv := [1, 1]
+		if arg("mission", 0):               # the bot plays the player's side of a mission
+			Profile.boot("user://test.cfg")
+			var q: Dictionary = Profile.missions[arg("mission", 0) - 1]
+			place = q.map
+			pair = q.armies
+			lv[1 - int(q.side)] = int(q.level)
+			extra = Profile.rules(int(q.side), pair, int(q.level), q, false)
+		elif arg("gens", 0):
+			Profile.boot("user://test.cfg")
+			extra = {"generals": [Profile.staff(pair[0])[(seed + i) % 8], Profile.staff(pair[1])[(seed + i * 3) % 8]]}
+		var b := Battle.new(MapData.new(place), seed + i, pair, extra)
+		var bots := [Bot.new(b, 0, lv[0]), Bot.new(b, 1, lv[1])]
 		while b.winner < 0 and b.time < 2700:
 			for q in bots:
 				q.step(Battle.STEP)
@@ -268,4 +290,4 @@ func _matches(k: int, seed: int) -> void:
 				bad += 1
 		ok(b.winner >= 0, "match %d has a winner" % i)
 		ok(bad == 0, "match %d: nobody left the map" % i)
-		print("match %d: %s by %s, %d min, tickets %d:%d, men lost %d:%d, tanks lost %d:%d, built %d:%d, shells through/off %d/%d, %.1f s real" % [seed + i, b.names[b.winner] if b.winner >= 0 else "-", b.reason, b.time / 60, b.sides[0].tickets, b.sides[1].tickets, b.sides[0].lost_men, b.sides[1].lost_men, b.sides[0].lost_tanks, b.sides[1].lost_tanks, b.sides[0].built, b.sides[1].built, b.stats.pens, b.stats.bounces, (Time.get_ticks_msec() - t0) / 1000.0])
+		print(place, " match %d: %s by %s, %d min, tickets %d:%d, men lost %d:%d, tanks lost %d:%d, built %d:%d, shells through/off %d/%d, %.1f s real" % [seed + i, b.names[b.winner] if b.winner >= 0 else "-", b.reason, b.time / 60, b.sides[0].tickets, b.sides[1].tickets, b.sides[0].lost_men, b.sides[1].lost_men, b.sides[0].lost_tanks, b.sides[1].lost_tanks, b.sides[0].built, b.sides[1].built, b.stats.pens, b.stats.bounces, (Time.get_ticks_msec() - t0) / 1000.0])

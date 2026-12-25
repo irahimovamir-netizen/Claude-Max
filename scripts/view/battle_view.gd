@@ -23,6 +23,7 @@ var engines := {}
 var flags: Array = []
 var _shot_n := 0
 var daze := 0.0
+var paint := {}                 # camouflage of the player's tanks
 var _surf: Image
 var _todo: Array = []
 var _todo_done := false
@@ -38,6 +39,7 @@ func setup(battle: Battle, quality: int, side: int) -> void:
 	fx = Fx.new()
 	add_child(fx)
 	fx.setup(b.map, q)
+	Fx.DUST = Color(.50, .42, .33) if land.th.is_empty() else Art.dust.lerp(Color(.5, .47, .43), .45)
 	tracks = _marks("track.png", 2600 if q else 1200, 80.0, Vector2(.52, .62))
 	steps = _marks("", 1600 if q else 500, 60.0, Vector2(.13, .30))
 	b.ev.connect(_on)
@@ -151,6 +153,8 @@ func _on(n: String, d: Dictionary) -> void:
 				add_child(v)
 				v.setup(u)
 				tanks[u.uid] = v
+				if u.side == me and paint:
+					Art.camo(v.mats, paint)
 				if Sfx.on:
 					var a := AudioStreamPlayer3D.new()
 					var s: AudioStreamOggVorbis = load("res://assets/audio/%s.ogg" % engine_of(u.def))
@@ -209,6 +213,9 @@ func _on(n: String, d: Dictionary) -> void:
 			_mortar(d)
 		"recon":
 			_plane(d)
+		"strike":
+			for i in int(d.planes):
+				_plane(d, d.at.y + (i - (d.planes - 1) * .5) * 13.0, i * .22)
 		"pen":
 			var v: UnitView.TankV = tanks.get(d.t.uid)
 			if v:
@@ -252,7 +259,7 @@ func _on(n: String, d: Dictionary) -> void:
 				var away := Vector3(d.p.x - d.from.x, 0, d.p.z - d.from.y).normalized()
 				var ax := Vector3.UP.cross(away).normalized()
 				var tw := create_tween()
-				if d.p.k in ["pole", "lamp_post", "birch_1", "birch_2", "birch_3", "snag_1", "snag_2"]:
+				if d.p.k in ["pole", "lamp_post", "birch_1", "birch_2", "birch_3", "snag_1", "snag_2"] or d.p.k.get_slice("_", 0) in ["spruce", "pine", "palm", "willow", "oak", "apple", "poplar"]:
 					var from := o.basis
 					tw.tween_method(func(a: float): o.basis = Basis(ax, a) * from, 0.0, 1.5, .9).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 				else:
@@ -446,7 +453,7 @@ func _cannon(d: Dictionary) -> void:
 	else:
 		fx.cannon(mz, dr, gpos(Vector2(mz.x, mz.z)), big)
 	fx.shell_trail(mz, to, b.names[d.u.side] != "ussr")
-	Sfx.play("cannon_s" if small else "tank_heavy" if df.damage >= 175 else "tank", mz, 3.0 if df.damage > 300 else 0.0)
+	Sfx.cannon(df, mz)
 	if df.reload > 2:
 		fx.after(minf(1.2, df.reload * .4), func(): Sfx.play("reload", mz))
 	if cam and not small:
@@ -512,13 +519,15 @@ func _mortar(d: Dictionary) -> void:
 
 
 ## A light aeroplane crosses the field; flak bursts follow it when the enemy has a gun.
-func _plane(d: Dictionary) -> void:
-	var p := Art.scene("res://assets/models/buildings/plane.glb")
+func _plane(d: Dictionary, line := NAN, late := 0.0) -> void:
+	var kind := "plane" if is_nan(line) else "bomber" if d.planes > 2 else "attacker"
+	var p := Art.scene("res://assets/models/buildings/%s.glb" % kind)
 	add_child(p)
 	for m in Art.meshes(p):
 		m.material_override = Art.solid(m.mesh.surface_get_material(0) if m.mesh.get_surface_count() else null, 0)
 	var x := 150.0 if d.side == 0 else -150.0
-	var z := randf_range(-25, 25)
+	var z := randf_range(-25, 25) if is_nan(line) else line
+	p.position = Vector3(x * 1.3, 30, z)
 	p.rotation.y = b.side_yaw(d.side)
 	var snd: AudioStreamPlayer3D
 	if Sfx.on:
@@ -549,7 +558,9 @@ func _plane(d: Dictionary) -> void:
 				fx.e(fx.smoke, o + fx.ball(.4), fx.ball(.6), Color(.12, .11, .10, .75), .7, 2.4, 2.6, -.004)
 			Sfx.play("grenade", o, -4)
 	var tw := create_tween()
-	tw.tween_method(fly, 0.0, 1.0, 14.0)
+	if late > 0:
+		tw.tween_interval(late)
+	tw.tween_method(fly, 0.0, 1.0, d.get("fly", 14.0))
 	tw.tween_callback(p.queue_free)
 
 

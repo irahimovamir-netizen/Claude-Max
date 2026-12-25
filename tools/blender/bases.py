@@ -874,6 +874,56 @@ def plane():
     return o
 
 
-ALL2 = dict(plane=plane, ussr_bld_02=ussr_barracks, ussr_bld_06=ussr_hospital, ussr_bld_07=ussr_comms, ussr_bld_09=ussr_aa, ussr_bld_10=ussr_gun,
+def warplane(twin=False):
+    """Ground attack aeroplane, invented, no markings: low wing, one engine; twin=True: two engines and a glass nose."""
+    m = paint((.075, .085, .055), .8, .35, .1) if not twin else paint((.105, .108, .062), .8, .35, .1)
+    un, dk, gl = paint((.21, .235, .25), .5, .3, .1), steel((.05, .05, .05), .2), steel((.10, .14, .17), 0, .2, .08)
+    L = 1.25 if twin else 1.0
+    ring = lambda y, w, h, z, n=14: [(w / 2 * math.cos(a) * (1.06 if abs(math.cos(a)) > .7 else 1), y, z + h / 2 * math.sin(a)) for a in [i * 2 * math.pi / n for i in range(n)]]
+    st = [(4.3, .62, .62, 1.0), (4.0, 1.12, 1.14, 1.0), (2.2, 1.24, 1.36, 1.0), (.2, 1.18, 1.5, 1.02), (-1.6, .98, 1.22, 1.06), (-4.2, .46, .62, 1.18), (-5.2, .14, .30, 1.26)]
+    st = [(y * L, w * (1.15 if twin else 1), h * (1.15 if twin else 1), z) for y, w, h, z in st]
+    o = [hull(gl if twin and i == 0 else m, ring(*a) + ring(*b), .012, 1) for i, (a, b) in enumerate(zip(st, st[1:]))]
+    # canopy with frames
+    cy = 1.1 if twin else .9
+    o.append(hull(gl, [(sx * w, y, z) for sx in (-1, 1) for w, y, z in ((.42, cy + 1.0, 1.60), (.30, cy + .35, 2.08), (.30, cy - 1.0, 2.10), (.40, cy - 1.9, 1.66))], .04, 2))
+    for y in (cy + .33, cy - .3, cy - 1.0):
+        o.append(box(m, (.66, .05, .06), (0, y, 2.09), bevel=0))
+        o += [rod(m, (sx * .31, y, 2.09), (sx * .47, y, 1.62), .025, 6) for sx in (-1, 1)]
+
+    def wing(s, x0, x1, y0, y1, c0, c1, z0, z1, t0, t1, mt=m):
+        q = []
+        for x, y, c, z, t in ((x0, y0, c0, z0, t0), (x1, y1, c1, z1, t1)):
+            q += [(s * x, y + c * .5, z), (s * x, y + c * .34, z + t * .55), (s * x, y + c * .1, z + t * .6), (s * x, y - c * .5, z), (s * x, y + c * .3, z - t * .45), (s * x, y - c * .1, z - t * .35)]
+        return hull(mt, q, .01)
+    W = 1.35 if twin else 1.0
+    P, B = [], []
+    for s in (-1, 1):
+        o += [wing(s, .3, 2.4 * W, .75, .75, 2.7, 2.6, .62, .62, .44, .40), wing(s, 2.4 * W, 6.2 * W, .75, .35, 2.6, 1.25, .62, 1.12, .40, .16), wing(s, 6.2 * W, 6.7 * W, .35, .15, 1.25, .5, 1.12, 1.17, .16, .05)]
+        o += [wing(s, .1, 2.35 * W, -4.6 * L, -4.75 * L, 1.35, .75, 1.32, 1.36, .14, .06)]
+        # flap and aileron lines, guns, bombs
+        o += [box(dk, (3.4 * W, .035, .02), (s * 2.6 * W, -.28, .86), (0, -s * .06, 0), bevel=0)]
+        o += [cyl(dk, .045, .9, (s * 2.1 * W, 2.3, .62), 'y', 8), cyl(dk, .035, .6, (s * 2.35 * W, 2.2, .62), 'y', 8)]
+        for x in (1.0, 1.7):
+            o.append(lathe(dk, [(0, -.75), (.10, -.62), (.17, -.25), (.17, .25), (.10, .52), (0, .62)], (s * x, .8, .16), 'y', 12))
+            o.append(box(un, (.05, .7, .24), (s * x, .75, .40), bevel=0))
+        if twin:
+            nx = s * 2.75
+            o += [hull(m, [(nx + p[0], p[1], p[2]) for p in ring(3.35, .95, .95, .72) + ring(1.6, 1.06, 1.1, .72)], .02, 1), hull(m, [(nx + p[0], p[1], p[2]) for p in ring(1.6, 1.06, 1.1, .72) + ring(-1.6, .26, .34, .70)], .02, 1)]
+            o += [lathe(dk, [(0, .5), (.16, .32), (.22, 0)], (nx, 3.35, .72), 'y', 14)]
+            o += [box(dk, (.17, .03, 2.7), (nx, 3.62, .72), (0, a, 0), .01) for a in (.4, .4 + math.pi / 2)]
+    fy = -4.75 * L
+    o.append(hull(m, [(d, y, z) for d in (-.05, .05) for y, z in ((fy + 1.35, 1.35), (fy + .45, 2.75), (fy - .25, 2.75), (fy - .45, 1.3))], .015))
+    if twin:
+        P = [box(dk, (.1, .1, .1), (0, 4.0, 1.0), bevel=0)]
+    else:
+        o += [lathe(dk, [(0, .55), (.18, .34), (.28, 0)], (0, 4.3, 1.0), 'y', 16)]
+        o += [cyl(dk, .05, .35, (sx * .62, 3.2 - k * .32, 1.18), 'x', 8) for sx in (-1, 1) for k in range(4)]
+        P = [box(dk, (.2, .03, 3.1), (0, 4.62, 1.0), (0, a, 0), .01) for a in (.3, .3 + math.pi / 2)]
+    B = [box(dk, (.05, .02, .05), (0, 4.62 if not twin else 4.0, 1.0), bevel=0)]
+    GUN.update(turn=P, bar=B, pivot=(0, 4.62 if not twin else 4.0, 1.0), muzzle=(0, 4.7, 1.0))
+    return o
+
+
+ALL2 = dict(plane=plane, attacker=lambda: warplane(), bomber=lambda: warplane(True), ussr_bld_02=ussr_barracks, ussr_bld_06=ussr_hospital, ussr_bld_07=ussr_comms, ussr_bld_09=ussr_aa, ussr_bld_10=ussr_gun,
             ger_bld_02=ger_barracks, ger_bld_06=ger_hospital, ger_bld_07=ger_comms, ger_bld_09=ger_aa, ger_bld_10=ger_gun,
             usa_bld_01=usa_hq, usa_bld_02=usa_barracks, usa_bld_03=usa_shop, usa_bld_04=usa_ammo, usa_bld_05=usa_fuel, usa_bld_06=usa_hospital, usa_bld_07=usa_comms, usa_bld_08=usa_bunker, usa_bld_09=usa_aa, usa_bld_10=usa_gun)

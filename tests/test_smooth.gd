@@ -106,16 +106,17 @@ func _ready() -> void:
 		g.queue_free()
 		await get_tree().process_frame
 	await layout()
-	# regulator
-	ok(Pace.next(.78, .78, 45, 60, 20) < .78, "slow video card: coarser picture")
-	ok(Pace.next(.78, .78, 45, 60, 5) == .78, "slow processor: the picture stays")
-	ok(Pace.next(.55, .78, 45, 60, 20) == .55, "never below the limit")
-	ok(Pace.next(.60, .78, 60, 60, 5) > .60 and Pace.next(.78, .78, 60, 60, 2) == .78, "room again: sharper, up to the setting")
+	# the frame rate and the graphics quality do not touch each other
+	var vp := get_viewport()
+	vp.scaling_3d_scale = 1.0
 	Cfg.v.fps = 30
 	Pace.apply()
 	ok(Engine.max_fps == 30, "setting 30")
 	Cfg.v.fps = 60
 	Pace.apply()
 	ok(Engine.max_fps == 60, "setting 60")
+	for i in 90:
+		await get_tree().process_frame
+	ok(vp.scaling_3d_scale == 1.0, "the frame rate leaves the picture quality alone")
 	print("smooth: failed ", bad)
 	get_tree().quit(bad)

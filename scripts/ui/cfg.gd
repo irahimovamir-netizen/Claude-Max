@@ -3,7 +3,8 @@ extends RefCounted
 ## Player settings, saved in user://settings.cfg
 
 const PATH := "user://settings.cfg"
-static var v := {"lang": "", "quality": -1, "fps": 60, "battle": .9, "voices": .9, "music": .5, "ambience": .7, "army": "ussr", "foe": "germany", "level": 1, "edge": true}
+const VER := 2                  # 2: best graphics and 60 frames are the default everywhere
+static var v := {"ver": 0, "lang": "", "quality": -1, "fps": 60, "battle": .9, "voices": .9, "music": .5, "ambience": .5, "grade": "none", "army": "ussr", "foe": "germany", "level": 1, "map": "map_04", "edge": true}
 static var phone := OS.has_feature("mobile")
 static var _loaded := false
 
@@ -16,8 +17,11 @@ static func boot() -> void:
 	if c.load(PATH) == OK:
 		for k in v:
 			v[k] = c.get_value("s", k, v[k])
-	if v.quality < 0:
-		v.quality = 0 if phone else 2
+	if v.ver < VER:
+		v.ver = VER
+		v.quality = 3
+		v.fps = 60
+		v.ambience = .5
 	if v.lang != "":
 		Loc.ru = v.lang == "ru"
 

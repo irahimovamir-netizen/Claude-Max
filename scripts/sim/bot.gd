@@ -64,7 +64,7 @@ func _build(sap: Array, count: Dictionary) -> void:
 		var need := {}
 		for k: String in plan:
 			need[k] = need.get(k, 0) + 1
-			if count.get(k, 0) < need[k] and not want.has(k):
+			if count.get(k, 0) < need[k] and not want.has(k) and (b.sides[side].allow.is_empty() or b.sides[side].allow.has(k)):
 				want.append(k)
 	# unfinished work first
 	for s: Sim.Squad in sap:
@@ -80,7 +80,7 @@ func _build(sap: Array, count: Dictionary) -> void:
 	if free.is_empty():
 		return
 	for k in want:
-		if not b.afford(side, Defs.building(b.names[side], k).cost) or _site(k, free):
+		if not b.afford(side, b.price(side, Defs.building(b.names[side], k))) or _site(k, free):
 			return                      # saves for it or builds it; with no room for it, the next one
 
 
@@ -327,22 +327,22 @@ func _powers() -> void:
 	var s := b.sides[side]
 	if s.res.y > 150 and level > 0 and b.time > 200 and b.can_recon(side) == "" and b.rng.randf() < .05:
 		b.order_recon(side)
-	if b.can_arty(side) == "" and s.res.y > 95 and level > 0:
-		var best: Sim.Unit = null
-		var bn := 1
-		for u in b.units:
-			if u.alive and u.side != side and u.seen and not u.is_tank:
-				var n := 0
-				for v in b.units:
-					if v.alive and v.side != side and v.seen and v.pos.distance_to(u.pos) < 11:
-						n += 1
-					elif v.alive and v.side == side and v.pos.distance_to(u.pos) < 13:
-						n -= 3
-				if n > bn:
-					bn = n
-					best = u
+	if b.can_arty(side) == "" and (s.res.y > 95 or s.free_arty > 0) and level > 0:
+		var best := _crowd(1)
 		if best:
 			b.order_arty(side, best.pos)
+	if b.can_skill(side) == "" and level > 0 and b.time > 60:
+		if b.aimed(side):
+			var best := _crowd(2)
+			if best:
+				b.order_skill(side, best.pos)
+		else:
+			var hot := 0
+			for u in b.units:
+				if u.alive and u.side == side and not u.is_building and u.foe:
+					hot += 1
+			if hot >= 3:
+				b.order_skill(side)
 	if s.ability_cd <= 0 and b.names[side] == "usa":
 		b.order_ability(side)
 	elif s.ability_cd <= 0:
@@ -352,3 +352,21 @@ func _powers() -> void:
 				bad += 1
 		if bad >= 2:
 			b.order_ability(side)
+
+
+## The enemy with most of his friends near and none of ours; null when there are not more than `least`.
+func _crowd(least: int) -> Sim.Unit:
+	var best: Sim.Unit = null
+	var bn := least
+	for u in b.units:
+		if u.alive and u.side != side and u.seen and not u.is_tank:
+			var n := 0
+			for v in b.units:
+				if v.alive and v.side != side and v.seen and v.pos.distance_to(u.pos) < 11:
+					n += 1
+				elif v.alive and v.side == side and v.pos.distance_to(u.pos) < 13:
+					n -= 3
+			if n > bn:
+				bn = n
+				best = u
+	return best

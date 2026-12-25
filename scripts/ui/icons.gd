@@ -114,6 +114,60 @@ static func draw(c: CanvasItem, k: String, p: Vector2, s: float, col: Color) -> 
 		"menu":
 			for y in [-5.0, 0.0, 5.0]:
 				c.draw_line(p + Vector2(-7, y) * u, p + Vector2(7, y) * u, col, 2.2 * u)
+		"pause":
+			for x in [-4.4, 4.4]:
+				c.draw_rect(Rect2(p + Vector2(x - 2.3, -7.5) * u, Vector2(4.6, 15) * u), col)
+		"quick":
+			c.draw_colored_polygon(P.call([2, -10, -7, 2, -1, 2, -3, 10, 7, -3, 1, -3]), col)
+		"shield":
+			c.draw_colored_polygon(P.call([0, -9.5, 8, -6.5, 7, 3, 0, 10, -7, 3, -8, -6.5]), col)
+		"boots":
+			c.draw_colored_polygon(P.call([-5, -9, 1, -9, 1, 2, 8, 5, 8, 9, -5, 9]), col)
+		"net":
+			for i in range(-2, 3):
+				c.draw_line(p + Vector2(i * 4 - 3, -9) * u, p + Vector2(i * 4 + 3, 9) * u, col, 1.4 * u)
+				c.draw_line(p + Vector2(-9, i * 4 + 3) * u, p + Vector2(9, i * 4 - 3) * u, col, 1.4 * u)
+		"radio":
+			c.draw_rect(Rect2(p + Vector2(-7, -2) * u, Vector2(14, 11) * u), col, false, 2 * u)
+			c.draw_circle(p + Vector2(-2.6, 3.6) * u, 2.4 * u, col)
+			c.draw_line(p + Vector2(5, -2) * u, p + Vector2(8, -10) * u, col, 1.7 * u)
+		"kitchen":
+			c.draw_colored_polygon(P.call([-8, -1, 8, -1, 6, 8, -6, 8]), col)
+			for x in [-4.0, 0.0, 4.0]:
+				c.draw_polyline(P.call([x, -3, x + 1.4, -5.4, x - .6, -7, x + .6, -9.6]), col, 1.4 * u, true)
+		"bullet", "bullet2":
+			for x in ([-5.0, 0.0, 5.0] if k == "bullet" else [-3.6, 3.6]):
+				c.draw_rect(Rect2(p + Vector2(x - 1.7, 0) * u, Vector2(3.4, 9) * u), col)
+				c.draw_colored_polygon(P.call([x - 1.5, -1, x - 1.2, -5, x, -9, x + 1.2, -5, x + 1.5, -1]), Color(.86, .42, .20) if k == "bullet" else Color(.72, .78, .84))
+		"shell_ap", "shell_apcr", "shell_he":
+			c.draw_rect(Rect2(p + Vector2(-3.4, -1) * u, Vector2(6.8, 10.5) * u), col)
+			var tip := {"shell_ap": Color(.30, .31, .33), "shell_apcr": Color(.62, .68, .74), "shell_he": Color(.42, .47, .24)}[k] as Color
+			c.draw_colored_polygon(P.call([-3, -2, -2.8, -5, 0, -10, 2.8, -5, 3, -2]) if k != "shell_apcr" else P.call([-3, -2, -1.2, -5, 0, -11, 1.2, -5, 3, -2]), tip)
+			c.draw_line(p + Vector2(-3.6, 8.6) * u, p + Vector2(3.6, 8.6) * u, col.darkened(.4), 1.4 * u)
+		"coin":
+			c.draw_circle(p, 9 * u, col.darkened(.35))
+			c.draw_circle(p, 7.6 * u, col)
+			var o := PackedVector2Array()
+			for i in 10:
+				o.append(p + Vector2.from_angle(-PI / 2 + i * PI / 5) * (5.2 if i % 2 == 0 else 2.1) * u)
+			c.draw_colored_polygon(o, col.darkened(.45))
+		"check":
+			c.draw_polyline(P.call([-7, 0, -2, 6, 8, -7]), col, 3 * u, true)
+		"gear":
+			c.draw_arc(p, 5.4 * u, 0, TAU, 24, col, 3 * u, true)
+			for i in 8:
+				var v := Vector2.from_angle(i * PI / 4)
+				c.draw_line(p + v * 6 * u, p + v * 9.6 * u, col, 3 * u)
+		"map":
+			c.draw_colored_polygon(P.call([-9, -6, -3, -8.5, -3, 6, -9, 8.5]), col)
+			c.draw_colored_polygon(P.call([-2, -8.5, 3, -6, 3, 8.5, -2, 6]), col.darkened(.25))
+			c.draw_colored_polygon(P.call([4, -6, 9, -8.5, 9, 6, 4, 8.5]), col)
+		"flag":
+			c.draw_line(p + Vector2(-6, -10) * u, p + Vector2(-6, 10) * u, col, 2 * u)
+			c.draw_colored_polygon(P.call([-5, -9, 8, -6, 4, -2.5, 8, 1, -5, 2]), col)
+		"palette":
+			for q in [[0.0, Color(.80, .30, .22)], [2.1, Color(.82, .66, .26)], [4.2, Color(.32, .52, .70)]]:
+				c.draw_circle(p + Vector2.from_angle(q[0] - PI / 2) * 4 * u, 5 * u, Color(q[1], .85))
 		"lock":
 			c.draw_rect(Rect2(p + Vector2(-6, -1) * u, Vector2(12, 9) * u), col)
 			c.draw_arc(p + Vector2(0, -1) * u, 4 * u, PI, TAU, 16, col, 2 * u, true)

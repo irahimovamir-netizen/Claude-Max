@@ -24,6 +24,7 @@ var powers := {}
 var sel_panel: PanelContainer
 var _sig := ""
 var hq_l: Label
+var goal_l: Label
 var hint: PanelContainer
 var tip: Label
 var _warn_t: Tween
@@ -47,14 +48,14 @@ func setup(game: Node) -> void:
 	add_child(feed)
 	note = Look.label("", 26, Look.AMBER, Look.bold())
 	note.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	note.position.y = 128
+	note.position.y = 122
 	note.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	note.add_theme_constant_override("outline_size", 6)
 	note.add_theme_color_override("font_outline_color", Color(0, 0, 0, .7))
 	add_child(note)
 	hq_l = Look.label("", 40, Look.RED, Look.head())
 	hq_l.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	hq_l.position.y = 168
+	hq_l.position.y = 156
 	hq_l.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	hq_l.add_theme_constant_override("outline_size", 8)
 	hq_l.add_theme_color_override("font_outline_color", Color(0, 0, 0, .8))
@@ -153,21 +154,46 @@ func _top() -> void:
 	time_l = Look.label("0:00", 17, Look.DIM)
 	time_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	mid.add_child(time_l)
+	if g.mission or g.b.goal:
+		goal_l = Look.label("", 17, Look.AMBER, Look.bold())
+		goal_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	row.add_child(mid)
 	row.add_child(side.call(1))
-	# right: menu button and powers
-	var r := HBoxContainer.new()
-	r.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	r.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	r.position += Vector2(-12, 12)
-	r.add_theme_constant_override("separation", 8)
-	add_child(r)
+	if goal_l:                              # the task of the mission right under the score
+		var gp := PanelContainer.new()
+		gp.add_theme_stylebox_override("panel", Look.box(Look.INK, Look.AMBER.darkened(.45), 1, 5))
+		gp.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+		gp.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		gp.position.y = 86
+		gp.add_child(goal_l)
+		add_child(gp)
+	# right: what is needed all the time in one row, support in the other
+	var gr := GridContainer.new()
+	gr.columns = 5
+	gr.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	gr.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	gr.position += Vector2(-12, 12)
+	gr.add_theme_constant_override("h_separation", 6)
+	gr.add_theme_constant_override("v_separation", 6)
+	add_child(gr)
+	var key := func(k: String) -> String: return "" if Cfg.phone else "  [%s]" % k
+	if g.me >= 0:
+		powers["all"] = _sq(gr, "all", Loc.t("all") + key.call("Tab"), func(): g.select_all(), 52, Loc.t("c_all"))
+		powers["back"] = _sq(gr, "retreat", Loc.t("retreat") + key.call("Z") + "\n" + Loc.t("back_h"), func(): g.fall_back(), 52, Loc.t("c_back"))
+		powers["order"] = _sq(gr, "quick", Loc.t("order_h") + key.call("C"), func(): g.quick_order(), 52, Loc.t("c_order"))
+	else:
+		powers["speed"] = _sq(gr, "run", Loc.t("c_speed"), func(): g.faster(), 52, Loc.t("c_speed"))
+	powers["pause"] = _sq(gr, "pause", Loc.t("pause") + key.call("␣") + "\n" + Loc.t("freeze_h"), func(): g.freeze(), 52, Loc.t("c_pause"))
+	_sq(gr, "menu", Loc.t("menu") + key.call("Esc"), func(): g.toggle_pause(), 52, Loc.t("c_menu"))
 	if g.me >= 0:
 		var a: String = g.b.names[g.me]
-		powers["ability"] = _sq(r, "crate" if a == "usa" else Look.SIGN[a], Loc.t("ab_" + a) + "\n" + Loc.t("ab_%s_h" % a), func(): g.use_ability(), 58)
-		powers["arty"] = _sq(r, "arty", Loc.t("arty") + "\n" + Loc.t("arty_h"), func(): g.want_arty(), 58)
-		powers["recon"] = _sq(r, "plane", Loc.t("recon") + "\n" + Loc.t("recon_h"), func(): g.want_recon(), 58)
-	_sq(r, "menu", Loc.t("menu"), func(): g.toggle_pause(), 58)
+		powers["ability"] = _sq(gr, "crate" if a == "usa" else Look.SIGN[a], Loc.t("ab_" + a) + "\n" + Loc.t("ab_%s_h" % a), func(): g.use_ability(), 52, Loc.t("c_army"))
+		var gen: Dictionary = g.b.sides[g.me].general
+		if gen:
+			powers["skill"] = _sq(gr, Look.BRANCH[gen.branch], Loc.pick(gen.skill) + key.call("U") + "\n" + Loc.pick(gen.text), func(): g.want_skill(), 52, Loc.t("c_gen"))
+		powers["arty"] = _sq(gr, "arty", Loc.t("arty") + key.call("T") + "\n" + Loc.t("arty_h"), func(): g.want_arty(), 52, Loc.t("c_arty"))
+		powers["screen"] = _sq(gr, "smoke", Loc.t("screen") + key.call("Y") + "\n" + Loc.t("screen_h"), func(): g.want_screen(), 52, Loc.t("c_smoke"))
+		powers["recon"] = _sq(gr, "plane", Loc.t("recon") + "\n" + Loc.t("recon_h"), func(): g.want_recon(), 52, Loc.t("c_recon"))
 
 
 ## Square button with a drawn sign. meta "cd" 0..1 darkens it like a clock.
@@ -188,6 +214,9 @@ func _sq(to: Node, k: String, tip: String, cb: Callable, s := 54.0, cap := "") -
 			var f := Look.body()
 			var w := minf(b.size.x - 4, f.get_string_size(cap, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x)
 			b.draw_string(f, Vector2(b.size.x / 2 - w / 2, b.size.y - 6), cap, HORIZONTAL_ALIGNMENT_LEFT, b.size.x - 4, 15, col)
+		if b.get_meta("n", 0) > 0:
+			b.draw_circle(Vector2(b.size.x - 11, 11), 9, Look.AMBER.darkened(.25))
+			b.draw_string(Look.head(), Vector2(b.size.x - 15, 17), str(b.get_meta("n")), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.BLACK)
 		var cd: float = b.get_meta("cd", 0.0)
 		if cd > 0:
 			b.draw_rect(Rect2(0, b.size.y * (1 - cd), b.size.x, b.size.y * cd), Color(0, 0, 0, .55)))
@@ -249,7 +278,6 @@ func _sel() -> void:
 	if g.me >= 0:
 		var h := HBoxContainer.new()
 		gr.add_child(h)
-		_sq(h, "all", Loc.t("all"), func(): g.select_all(), 46)
 		cmds["box"] = _sq(h, "box", Loc.t("box"), func(): g.toggle_box(), 46)
 		cmds["turn"] = _sq(h, "turn", Loc.t("turn"), func(): g.turn(), 46)
 		cmds["cancel"] = _sq(h, "stop", Loc.t("cancel"), func(): g.set_mode(""), 46)
@@ -303,14 +331,14 @@ func show_tab(k: String) -> void:
 	if k != "build":
 		for d: UnitDef in g.menu_list(k):
 			i += 1
-			var lines := "%s  [%d]\n%s\n%s" % [d.title(), i % 10, d.hint(), _cost_txt(d.cost)]
+			var lines := "%s  [%d]\n%s\n%s" % [d.title(), i % 10, d.hint(), _cost_txt(g.b.price(g.me, d))]
 			if d.kind == "tank":
 				lines += "\n%d HP  %s %d  %s %d/%d/%d" % [d.hp, Loc.t("pen"), d.pen, Loc.t("front"), d.armor.x, d.armor.y, d.armor.z]
-			_item(d.id, d.title(), d.cost, lines, func(): g.recruit(d))
+			_item(d.id, d.title(), g.b.price(g.me, d), lines, func(): g.recruit(d))
 	else:
 		for kd in BUILD:
 			var bd := Defs.building(side, kd)
-			_item(bd.id, bd.title(), bd.cost, "%s\n%s\n%s" % [bd.title(), bd.hint(), _cost_txt(bd.cost)], func(): g.start_place(bd))
+			_item(bd.id, bd.title(), g.b.price(g.me, bd), "%s\n%s\n%s" % [bd.title(), bd.hint(), _cost_txt(g.b.price(g.me, bd))], func(): g.start_place(bd))
 	if note:
 		refresh()
 
@@ -393,15 +421,37 @@ func warn(k: String) -> void:
 	_warn_t.tween_property(note, "modulate:a", 0.0, .6)
 
 
+## A message that stays while the battle stands still.
+func hold_note(on: bool) -> void:
+	if _warn_t:
+		_warn_t.kill()
+	note.modulate.a = 1.0 if on else 0.0
+
+
+func goal_text() -> String:
+	var q: Dictionary = g.b.goal
+	if q.is_empty():
+		return ""
+	var t := Loc.t("g_" + q.kind)
+	var left := maxi(0, ceili(float(q.get("t", 0)) - g.b.goal_t))
+	if q.kind == "point":
+		for p in g.b.points:
+			if p.id == q.id:
+				t += " %s (%s)" % [p.id, p.info.ru if Loc.ru else p.info.en]
+	if q.has("t"):
+		t += "  %d:%02d" % [left / 60, left % 60]
+	return t
+
+
 func show_hint() -> void:
 	hint = PanelContainer.new()
 	hint.add_theme_stylebox_override("panel", Look.box(Look.INK, Look.AMBER.darkened(.2), 1, 14))
 	hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	hint.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	hint.position.y = 108
+	hint.position.y = 184
 	var v := VBoxContainer.new()
 	hint.add_child(v)
-	var a := Look.label(Loc.t("goal"), 23, Look.PAPER, Look.bold())
+	var a := Look.label(Loc.t("goal") if g.mission.is_empty() else Loc.pick(g.mission.text), 23, Look.PAPER, Look.bold())
 	var c := Look.label(Loc.t("help_ph" if Cfg.phone else "help_pc"), 19, Look.DIM)
 	for l in [a, c]:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -473,11 +523,18 @@ func refresh() -> void:
 			it.set_meta("dim", no != "")
 		else:
 			var bd: BuildingDef = Defs.buildings[id]
-			it.set_meta("dim", not b.afford(g.me, bd.cost))
+			it.set_meta("dim", not b.afford(g.me, b.price(g.me, bd)))
 			it.set_meta("on", g.mode == "place" and g.place_def == bd)
 		it.set_meta("n", n)
 		it.set_meta("p", p)
 		it.queue_redraw()
+	if goal_l:
+		goal_l.text = goal_text()
+	powers.pause.set_meta("on", not g.running)
+	if powers.has("speed"):
+		powers.speed.set_meta("on", g.speed > 1.5)
+	for k in powers:
+		powers[k].queue_redraw()
 	if g.me >= 0:
 		powers.ability.set_meta("cd", s.ability_cd / 110.0)
 		powers.ability.set_meta("on", s.ability_t > 0)
@@ -485,12 +542,17 @@ func refresh() -> void:
 		powers.arty.set_meta("cd", minf(1, s.arty_cd / 75.0))
 		powers.arty.set_meta("on", g.mode == "arty")
 		powers.arty.set_meta("dim", b.can_arty(g.me) != "")
+		powers.arty.set_meta("n", s.free_arty)
 		powers.recon.set_meta("cd", minf(1, s.recon_cd / 90.0))
 		powers.recon.set_meta("on", s.recon_t > 0)
 		powers.recon.set_meta("dim", b.can_recon(g.me) != "")
-		powers.recon.queue_redraw()
-		powers.ability.queue_redraw()
-		powers.arty.queue_redraw()
+		powers.screen.set_meta("cd", minf(1, s.screen_cd / 50.0))
+		powers.screen.set_meta("on", g.mode == "screen")
+		powers.screen.set_meta("dim", b.can_screen(g.me) != "")
+		if powers.has("skill"):
+			powers.skill.set_meta("cd", minf(1, s.skill_cd / float(s.general.cd)))
+			powers.skill.set_meta("on", g.mode == "skill" or s.skill_t > 0)
+			powers.skill.set_meta("dim", s.skill_cd > 0)
 		cmds.box.set_meta("on", g.box_mode)
 		cmds.box.queue_redraw()
 		cmds.turn.visible = g.mode == "place"

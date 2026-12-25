@@ -149,3 +149,13 @@ class SideState:
 	var lost_tanks := 0
 	var built := 0
 	var killed := 0
+	var taken := 0              # points captured
+	var mods := {}              # lasting changes: equipment, shells, the general. key -> factor
+	var buffs: Array = []       # [{t, mods}] passing ones
+	var cur := {}               # both multiplied together
+	var general := {}           # record from data/generals.json or empty
+	var skill_cd := 45.0
+	var skill_t := 0.0
+	var screen_cd := 0.0
+	var free_arty := 0          # strikes that need neither a signal post nor shells
+	var allow := {}             # ids and building kinds a mission allows; empty = all

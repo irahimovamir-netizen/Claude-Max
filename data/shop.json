@@ -1,0 +1,706 @@
+[
+ {
+  "id": "optics",
+  "cat": "gear",
+  "name": [
+   "Просветлённая оптика",
+   "Coated optics"
+  ],
+  "text": [
+   "Все видят дальше на 10%",
+   "Everyone sees 10% further"
+  ],
+  "silver": 600,
+  "gold": 0,
+  "rank": 0,
+  "icon": "scope",
+  "mods": {
+   "sight": 1.1
+  }
+ },
+ {
+  "id": "rack",
+  "cat": "gear",
+  "name": [
+   "Боеукладка",
+   "Ammunition rack"
+  ],
+  "text": [
+   "Танки заряжают на 8% быстрее",
+   "Tanks load 8% faster"
+  ],
+  "silver": 800,
+  "gold": 0,
+  "rank": 0,
+  "icon": "ammo",
+  "mods": {
+   "tank_reload": 0.92
+  }
+ },
+ {
+  "id": "stab",
+  "cat": "gear",
+  "name": [
+   "Стабилизатор пушки",
+   "Gun stabiliser"
+  ],
+  "text": [
+   "На ходу танки стреляют на 35% точнее",
+   "Tanks shoot 35% better on the move"
+  ],
+  "silver": 900,
+  "gold": 0,
+  "rank": 2,
+  "icon": "attack",
+  "mods": {
+   "tank_move": 1.35
+  }
+ },
+ {
+  "id": "engine",
+  "cat": "gear",
+  "name": [
+   "Форсированный мотор",
+   "Tuned engine"
+  ],
+  "text": [
+   "Танки быстрее на 10%",
+   "Tanks drive 10% faster"
+  ],
+  "silver": 750,
+  "gold": 0,
+  "rank": 0,
+  "icon": "run",
+  "mods": {
+   "tank_speed": 1.1
+  }
+ },
+ {
+  "id": "plates",
+  "cat": "gear",
+  "name": [
+   "Навесная броня",
+   "Bolted armour plates"
+  ],
+  "text": [
+   "Броня танков крепче на 6%, скорость ниже на 3%",
+   "Tank armour is 6% stronger, speed 3% lower"
+  ],
+  "silver": 1200,
+  "gold": 0,
+  "rank": 4,
+  "icon": "shield",
+  "mods": {
+   "tank_armor": 1.06,
+   "tank_speed": 0.97
+  }
+ },
+ {
+  "id": "vest",
+  "cat": "gear",
+  "name": [
+   "Стальные нагрудники",
+   "Steel breastplates"
+  ],
+  "text": [
+   "Пехота получает на 10% меньше урона",
+   "Infantry takes 10% less damage"
+  ],
+  "silver": 850,
+  "gold": 0,
+  "rank": 1,
+  "icon": "shield",
+  "mods": {
+   "inf_hurt": 0.9
+  }
+ },
+ {
+  "id": "boots",
+  "cat": "gear",
+  "name": [
+   "Походные сапоги",
+   "Marching boots"
+  ],
+  "text": [
+   "Пехота бежит на 8% быстрее",
+   "Infantry runs 8% faster"
+  ],
+  "silver": 500,
+  "gold": 0,
+  "rank": 0,
+  "icon": "boots",
+  "mods": {
+   "inf_speed": 1.08
+  }
+ },
+ {
+  "id": "kits",
+  "cat": "gear",
+  "name": [
+   "Индивидуальные аптечки",
+   "First-aid kits"
+  ],
+  "text": [
+   "Вне боя раненые понемногу лечатся сами",
+   "Out of combat the wounded slowly heal themselves"
+  ],
+  "silver": 700,
+  "gold": 0,
+  "rank": 0,
+  "icon": "medic",
+  "mods": {
+   "medkit": 1.5
+  }
+ },
+ {
+  "id": "nets",
+  "cat": "gear",
+  "name": [
+   "Маскировочные сети",
+   "Camouflage nets"
+  ],
+  "text": [
+   "Врагу на 7% труднее попасть",
+   "The enemy hits 7% less often"
+  ],
+  "silver": 0,
+  "gold": 25,
+  "rank": 5,
+  "icon": "net",
+  "mods": {
+   "hidden": 0.93
+  }
+ },
+ {
+  "id": "radio",
+  "cat": "gear",
+  "name": [
+   "Полевые радиостанции",
+   "Field radios"
+  ],
+  "text": [
+   "Артналёт готов на 20% раньше, дымовая завеса на 25%",
+   "Artillery is ready 20% sooner, smoke screen 25%"
+  ],
+  "silver": 950,
+  "gold": 0,
+  "rank": 3,
+  "icon": "radio",
+  "mods": {
+   "arty_cd": 0.8,
+   "screen_cd": 0.75
+  }
+ },
+ {
+  "id": "tools",
+  "cat": "gear",
+  "name": [
+   "Инструмент сапёра",
+   "Engineer tools"
+  ],
+  "text": [
+   "Стройка идёт на 20% быстрее",
+   "Building is 20% faster"
+  ],
+  "silver": 550,
+  "gold": 0,
+  "rank": 0,
+  "icon": "build",
+  "mods": {
+   "build": 1.2
+  }
+ },
+ {
+  "id": "kitchen",
+  "cat": "gear",
+  "name": [
+   "Полевая кухня",
+   "Field kitchen"
+  ],
+  "text": [
+   "Людей приходит на 6% больше",
+   "6% more men arrive"
+  ],
+  "silver": 0,
+  "gold": 20,
+  "rank": 2,
+  "icon": "kitchen",
+  "mods": {
+   "inc_men": 1.06
+  }
+ },
+ {
+  "id": "ap",
+  "cat": "shells",
+  "name": [
+   "Усиленные бронебойные",
+   "Heavy armour-piercing"
+  ],
+  "text": [
+   "Танки пробивают на 12% больше брони",
+   "Tanks pierce 12% more armour"
+  ],
+  "silver": 180,
+  "gold": 0,
+  "rank": 0,
+  "icon": "shell_ap",
+  "mods": {
+   "tank_pen": 1.12
+  }
+ },
+ {
+  "id": "apcr",
+  "cat": "shells",
+  "name": [
+   "Подкалиберные снаряды",
+   "Sub-calibre shells"
+  ],
+  "text": [
+   "Танки пробивают на 22% больше, урон больше на 5%",
+   "Tanks pierce 22% more and hit 5% harder"
+  ],
+  "silver": 0,
+  "gold": 4,
+  "rank": 2,
+  "icon": "shell_apcr",
+  "mods": {
+   "tank_pen": 1.22,
+   "tank_dmg": 1.05
+  }
+ },
+ {
+  "id": "he",
+  "cat": "shells",
+  "name": [
+   "Мощные фугасы",
+   "High-power explosive"
+  ],
+  "text": [
+   "Урон танковых снарядов больше на 12%",
+   "Tank shells do 12% more damage"
+  ],
+  "silver": 200,
+  "gold": 0,
+  "rank": 0,
+  "icon": "shell_he",
+  "mods": {
+   "tank_dmg": 1.12
+  }
+ },
+ {
+  "id": "tracer",
+  "cat": "shells",
+  "name": [
+   "Трассирующие патроны",
+   "Tracer rounds"
+  ],
+  "text": [
+   "Пехота стреляет точнее на 10%",
+   "Infantry shoots 10% better"
+  ],
+  "silver": 140,
+  "gold": 0,
+  "rank": 0,
+  "icon": "bullet",
+  "mods": {
+   "inf_acc": 1.1
+  }
+ },
+ {
+  "id": "steel",
+  "cat": "shells",
+  "name": [
+   "Патроны со стальным сердечником",
+   "Steel-core rounds"
+  ],
+  "text": [
+   "Урон пехоты больше на 14%",
+   "Infantry does 14% more damage"
+  ],
+  "silver": 170,
+  "gold": 0,
+  "rank": 1,
+  "icon": "bullet2",
+  "mods": {
+   "inf_dmg": 1.14
+  }
+ },
+ {
+  "id": "nades",
+  "cat": "shells",
+  "name": [
+   "Связки гранат",
+   "Bundled grenades"
+  ],
+  "text": [
+   "Гранаты и фаустпатроны сильнее на 20%",
+   "Grenades and rockets are 20% stronger"
+  ],
+  "silver": 130,
+  "gold": 0,
+  "rank": 0,
+  "icon": "grenade",
+  "mods": {
+   "gren": 1.2,
+   "at_pen": 1.2
+  }
+ },
+ {
+  "id": "stock",
+  "cat": "shells",
+  "name": [
+   "Большой боекомплект",
+   "Large ammunition load"
+  ],
+  "text": [
+   "Бой начинается с запасом: +80 боеприпасов",
+   "The battle starts with 80 more ammunition"
+  ],
+  "silver": 150,
+  "gold": 0,
+  "rank": 0,
+  "icon": "crate",
+  "res": [
+   0,
+   80,
+   0
+  ]
+ },
+ {
+  "id": "reserve",
+  "cat": "shells",
+  "name": [
+   "Резервный артналёт",
+   "Reserve strike"
+  ],
+  "text": [
+   "Один артналёт бесплатно и без узла связи",
+   "One artillery strike free, without a signal post"
+  ],
+  "silver": 220,
+  "gold": 0,
+  "rank": 1,
+  "icon": "arty",
+  "free_arty": 1
+ },
+ {
+  "id": "forest",
+  "cat": "camo",
+  "name": [
+   "Лесной",
+   "Woodland"
+  ],
+  "text": [
+   "Зелёные и бурые пятна",
+   "Green and brown patches"
+  ],
+  "silver": 300,
+  "gold": 0,
+  "rank": 0,
+  "icon": "forest",
+  "a": [
+   0.115,
+   0.15,
+   0.06
+  ],
+  "b": [
+   0.165,
+   0.11,
+   0.062
+  ],
+  "scale": 1.3,
+  "kind": 0
+ },
+ {
+  "id": "autumn",
+  "cat": "camo",
+  "name": [
+   "Осенний",
+   "Autumn"
+  ],
+  "text": [
+   "Ржавые и охристые полосы",
+   "Rust and ochre stripes"
+  ],
+  "silver": 350,
+  "gold": 0,
+  "rank": 0,
+  "icon": "autumn",
+  "a": [
+   0.29,
+   0.165,
+   0.055
+  ],
+  "b": [
+   0.135,
+   0.08,
+   0.04
+  ],
+  "scale": 1.5,
+  "kind": 1
+ },
+ {
+  "id": "winter",
+  "cat": "camo",
+  "name": [
+   "Зимний",
+   "Winter"
+  ],
+  "text": [
+   "Потёртая побелка",
+   "Worn whitewash"
+  ],
+  "silver": 350,
+  "gold": 0,
+  "rank": 0,
+  "icon": "winter",
+  "a": [
+   0.66,
+   0.68,
+   0.69
+  ],
+  "b": [
+   0.5,
+   0.52,
+   0.53
+  ],
+  "scale": 0.8,
+  "kind": 3
+ },
+ {
+  "id": "desert",
+  "cat": "camo",
+  "name": [
+   "Пустынный",
+   "Desert"
+  ],
+  "text": [
+   "Песок с тёмными пятнами",
+   "Sand with dark patches"
+  ],
+  "silver": 400,
+  "gold": 0,
+  "rank": 1,
+  "icon": "desert",
+  "a": [
+   0.45,
+   0.345,
+   0.2
+  ],
+  "b": [
+   0.235,
+   0.155,
+   0.085
+  ],
+  "scale": 1.7,
+  "kind": 0
+ },
+ {
+  "id": "city",
+  "cat": "camo",
+  "name": [
+   "Городской",
+   "Urban"
+  ],
+  "text": [
+   "Серые изломанные плитки",
+   "Grey broken blocks"
+  ],
+  "silver": 450,
+  "gold": 0,
+  "rank": 2,
+  "icon": "city",
+  "a": [
+   0.225,
+   0.225,
+   0.22
+  ],
+  "b": [
+   0.095,
+   0.098,
+   0.1
+  ],
+  "scale": 1.1,
+  "kind": 2
+ },
+ {
+  "id": "ambush",
+  "cat": "camo",
+  "name": [
+   "Засадный",
+   "Ambush"
+  ],
+  "text": [
+   "Мелкие пятна, как свет в листве",
+   "Small dots like light in the leaves"
+  ],
+  "silver": 0,
+  "gold": 15,
+  "rank": 3,
+  "icon": "ambush",
+  "a": [
+   0.31,
+   0.245,
+   0.115
+  ],
+  "b": [
+   0.085,
+   0.115,
+   0.048
+  ],
+  "scale": 0.45,
+  "kind": 0
+ },
+ {
+  "id": "night",
+  "cat": "camo",
+  "name": [
+   "Ночной",
+   "Night"
+  ],
+  "text": [
+   "Почти чёрный с синевой",
+   "Almost black with a blue tone"
+  ],
+  "silver": 0,
+  "gold": 20,
+  "rank": 4,
+  "icon": "night",
+  "a": [
+   0.032,
+   0.038,
+   0.05
+  ],
+  "b": [
+   0.06,
+   0.068,
+   0.082
+  ],
+  "scale": 1.4,
+  "kind": 1
+ },
+ {
+  "id": "parade",
+  "cat": "camo",
+  "name": [
+   "Гвардейский",
+   "Guard"
+  ],
+  "text": [
+   "Тёмно-зелёный с бронзовым отливом",
+   "Dark green with a bronze sheen"
+  ],
+  "silver": 0,
+  "gold": 60,
+  "rank": 8,
+  "icon": "parade",
+  "a": [
+   0.075,
+   0.105,
+   0.045
+  ],
+  "b": [
+   0.245,
+   0.175,
+   0.07
+  ],
+  "scale": 2.2,
+  "kind": 2
+ },
+ {
+  "id": "film",
+  "cat": "grade",
+  "name": [
+   "Кинохроника",
+   "Newsreel"
+  ],
+  "text": [
+   "Холодные тени, спокойные цвета",
+   "Cool shadows, calm colours"
+  ],
+  "silver": 250,
+  "gold": 0,
+  "rank": 0,
+  "icon": "film"
+ },
+ {
+  "id": "warm",
+  "cat": "grade",
+  "name": [
+   "Тёплый вечер",
+   "Warm evening"
+  ],
+  "text": [
+   "Больше золотого света",
+   "More golden light"
+  ],
+  "silver": 250,
+  "gold": 0,
+  "rank": 0,
+  "icon": "warm"
+ },
+ {
+  "id": "cold",
+  "cat": "grade",
+  "name": [
+   "Холодный фронт",
+   "Cold front"
+  ],
+  "text": [
+   "Синие тени, морозный воздух",
+   "Blue shadows, frosty air"
+  ],
+  "silver": 250,
+  "gold": 0,
+  "rank": 0,
+  "icon": "cold"
+ },
+ {
+  "id": "vivid",
+  "cat": "grade",
+  "name": [
+   "Сочные цвета",
+   "Vivid colours"
+  ],
+  "text": [
+   "Яркая и контрастная картинка",
+   "A bright and contrasty picture"
+  ],
+  "silver": 300,
+  "gold": 0,
+  "rank": 0,
+  "icon": "vivid"
+ },
+ {
+  "id": "sepia",
+  "cat": "grade",
+  "name": [
+   "Старая фотография",
+   "Old photograph"
+  ],
+  "text": [
+   "Коричневый тон военных альбомов",
+   "The brown tone of wartime albums"
+  ],
+  "silver": 0,
+  "gold": 10,
+  "rank": 0,
+  "icon": "sepia"
+ },
+ {
+  "id": "bw",
+  "cat": "grade",
+  "name": [
+   "Чёрно-белое кино",
+   "Black and white"
+  ],
+  "text": [
+   "Как в фильме тех лет",
+   "Like a film of those years"
+  ],
+  "silver": 0,
+  "gold": 12,
+  "rank": 0,
+  "icon": "bw"
+ }
+]

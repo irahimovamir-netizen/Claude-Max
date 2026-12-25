@@ -1,11 +1,11 @@
 # РУБЕЖ 45 / FRONTIER 45
 
-Real-time WW2 tactics in Godot 4.6. Three armies (USSR, USA, Germany) with 10 squads, 10 vehicles and 10 buildings each; one battlefield, Stalingrad, you against a bot. Windows PC and Android.
+Real-time WW2 tactics in Godot 4.6. Three armies (USSR, USA, Germany) with 10 squads, 10 vehicles and 10 buildings each; ten battlefields from Brest to Berlin, a campaign of ten missions, 24 generals, ranks from private to marshal, a shop for silver and gold earned in battle; you against a bot. Windows PC and Android.
 
 - Open the folder in Godot 4.6 and press F5, or build with `tools/export.sh`.
 - Rules: [GAME_RULES.md](GAME_RULES.md). Status: [PROGRESS.md](PROGRESS.md). Working rules and test commands: [AGENTS.md](AGENTS.md). Art brief: [ART_MASTER_PROMPT.md](ART_MASTER_PROMPT.md).
 
-**Mouse:** left click or frame selects, right click advances or attacks, double right click runs. WASD moves the camera, wheel zooms, Q and E rotate. 1–0 recruit, B next page (infantry, vehicles, buildings), G grenade, F smoke, X stop, Z fall back, Space pause.
+**Mouse:** left click or frame selects, right click advances or attacks, double right click runs. WASD moves the camera, wheel zooms, Q and E rotate. 1–0 recruit, B next page (infantry, vehicles, buildings), G grenade, F smoke, X stop, Z fall back, C quick order, T barrage, Y smoke screen, U the general's order, Space pause.
 
 **Touch:** tap selects, tap on ground moves, tap on enemy attacks. One finger pans, two fingers zoom and rotate.
 

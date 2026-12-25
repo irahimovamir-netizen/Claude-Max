@@ -42,6 +42,11 @@ func _ready() -> void:
 		bank[k] = []
 		for i in N[k]:
 			bank[k].append(load("res://assets/audio/" + (k if N[k] == 1 else "%s_%d" % [k, i]) + ".wav"))
+	for id in Defs.units:                        # every tank has its own gun
+		if Defs.units[id].kind == "tank" and ResourceLoader.exists("res://assets/audio/gun_%s_0.wav" % id):
+			bank["gun_" + id] = []
+			for i in 3:
+				bank["gun_" + id].append(load("res://assets/audio/gun_%s_%d.wav" % [id, i]))
 	for i in 16 if Cfg.phone else 32:
 		var p := AudioStreamPlayer3D.new()
 		p.bus = "Battle"
@@ -57,7 +62,7 @@ func _ready() -> void:
 	ui.max_polyphony = 4
 	add_child(ui)
 	music = _loop("music.ogg", "Music", -6)
-	amb = _loop("ambience.ogg", "Ambience", -4)
+	amb = _loop("ambience.ogg", "Ambience", -10)
 	apply()
 
 
@@ -90,6 +95,15 @@ func mood(menu: bool) -> void:
 		music.play()
 	var t := create_tween()
 	t.tween_property(music, "volume_db", -6.0 if menu else -16.0, 2.0)
+
+
+## The gun of this very tank; a gun without its own record sounds like its calibre.
+func cannon(df: Resource, at: Vector3) -> void:
+	var own: String = "gun_" + df.id
+	if bank.has(own):
+		play(own, at, 6.0 if df.damage < 100 else 8.0 if df.damage < 175 else 10.0 if df.damage < 300 else 12.0)
+	else:
+		play("cannon_s" if df.damage < 100 else "tank_heavy" if df.damage >= 175 else "tank", at, 3.0 if df.damage > 300 else 0.0)
 
 
 func play(k: String, at: Vector3, db := 0.0) -> void:
@@ -141,7 +155,7 @@ func _process(dt: float) -> void:
 		best.stream = bank[q[1]].pick_random()
 		best.position = q[2]
 		best.volume_db = VOL.get(q[1], 0.0) + q[3]
-		best.pitch_scale = randf_range(.95, 1.05)
+		best.pitch_scale = randf_range(.985, 1.015) if q[1].begins_with("gun_") else randf_range(.95, 1.05)
 		best.set_meta("w", loud)
 		best.play()
 	queue = rest

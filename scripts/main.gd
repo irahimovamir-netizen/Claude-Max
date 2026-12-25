@@ -4,12 +4,8 @@ extends Node
 
 var game: Game
 var layer: CanvasLayer
-var menu: Control
-var side := 0
-var army := "ussr"
-var foe := "germany"
-const ORDER := ["ussr", "usa", "germany"]         # west base first
-var level := 1
+var menu: MenuUi
+var last := {}                  # the battle that is played: {side, armies, level, map, mission}
 var busy := false
 
 
@@ -19,9 +15,6 @@ func _ready() -> void:
 	get_tree().root.content_scale_factor = 1.0
 	if Cfg.phone:
 		get_tree().root.content_scale_factor = 1.22
-	army = Cfg.v.army if Cfg.v.army in ORDER else "ussr"
-	foe = Cfg.v.foe if Cfg.v.foe in ORDER and Cfg.v.foe != army else ORDER[(ORDER.find(army) + 2) % 3]
-	level = Cfg.v.level
 	_quality()
 	layer = CanvasLayer.new()
 	layer.layer = 5
@@ -33,19 +26,32 @@ func _ready() -> void:
 	if a.has("menu"):
 		if a.has("lang"):
 			Loc.ru = a.lang == "ru"
+		if a.has("phone"):
+			Cfg.phone = true
+			get_tree().root.content_scale_factor = 1.22
+		Cfg.v.quality = int(a.get("q", "1"))
+		_quality()
+		Profile.boot("user://shot.cfg")
+		Profile.v = Profile.fresh()
+		if a.has("rich"):                   # an account in the middle of the game
+			Profile.v.merge({"xp": 7100, "silver": 4280, "gold": 63, "own": ["optics", "rack", "vest", "kits", "forest", "winter", "film", "ussr_gen_02", "ussr_gen_03"], "stock": {"ap": 3, "tracer": 2, "stock": 1}, "gear": ["optics", "rack", "vest"], "shells": ["ap", "tracer"], "camo": a.get("camo", "forest"), "missions": {"m01": 3, "m02": 2, "m03": 3, "m04": 1}}, true)
 		await _back_battle()
-		if a.menu == "2":
-			_page_settings()
-		for i in 6:
-			await get_tree().process_frame
-		await RenderingServer.frame_post_draw
-		get_viewport().get_texture().get_image().save_png(a.shot)
+		for k in a.menu.split(","):            # menu=home,shop:camo,generals
+			var w: PackedStringArray = k.split(":")
+			if w.size() > 1:
+				menu.cat = w[1]
+				menu.staff = w[1]
+			menu.show_page(w[0])
+			for i in 5:
+				await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png(a.shot.replace(".png", "_%s.png" % k.replace(":", "_")))
 		get_tree().quit()
 		return
 	if a.has("shot"):
 		_auto(a)
 		return
-	add_child(Pace.new())
+	Profile.boot()
 	_back_battle()
 
 
@@ -53,11 +59,10 @@ func _quality() -> void:
 	var q: int = Cfg.v.quality
 	var vp := get_viewport()
 	vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_4X][q]
-	Pace.base = [.78, 1.0, 1.0, 1.0][q]
-	vp.scaling_3d_scale = Pace.base
+	vp.scaling_3d_scale = [.78, 1.0, 1.0, 1.0][q]
 	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 	vp.mesh_lod_threshold = [3.5, 2.0, 1.0, .7][q]
-	RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 4096, 8192][q], q == 0)
+	RenderingServer.directional_shadow_atlas_set_size(mini([2048, 4096, 4096, 8192][q], 4096 if Cfg.phone else 8192), q == 0)
 	RenderingServer.directional_soft_shadow_filter_set_quality([1, 2, 3, 4][q])
 	Pace.apply()
 
@@ -75,7 +80,7 @@ func _load(txt: String) -> Control:
 	return c
 
 
-func _start(s: int, with_hud: bool) -> void:
+func _start(o: Dictionary, with_hud: bool) -> void:
 	busy = true
 	var c := _load(Loc.t("loading"))
 	await get_tree().process_frame
@@ -85,12 +90,12 @@ func _start(s: int, with_hud: bool) -> void:
 		await get_tree().process_frame
 	game = Game.new()
 	add_child(game)
-	game.setup(s, level, Cfg.v.quality, with_hud, pair())
-	game.finished.connect(func(to_menu):
-		if to_menu:
-			_back_battle()
-		else:
-			_start(s, true))
+	var opt := {"map": o.map, "mission": o.mission}
+	if o.side >= 0:
+		opt.rules = Profile.rules(o.side, o.armies, o.level, o.mission)
+		opt.camo = Profile.item(Profile.v.camo)
+	game.setup(o.side, o.level, Cfg.v.quality, with_hud, o.armies, opt)
+	game.finished.connect(_over)
 	for i in 3:
 		await get_tree().process_frame
 	var tw := c.create_tween()
@@ -99,15 +104,27 @@ func _start(s: int, with_hud: bool) -> void:
 	busy = false
 
 
-## The two armies in the order of their bases: the USSR always starts in the west, Germany in the east.
-func pair() -> Array:
-	var p := [army, foe]
-	p.sort_custom(func(a, z): return ORDER.find(a) < ORDER.find(z))
-	return p
+func _over(what: String) -> void:
+	if busy:
+		return
+	if what == "again":
+		_start(last, true)
+	elif what == "next":
+		_start(_next(), true)
+	else:
+		_back_battle("home" if what == "menu" else what)
 
 
-func _back_battle() -> void:
-	await _start(-1, false)
+## The mission after the one that was won.
+func _next() -> Dictionary:
+	var i := mini(Profile.missions.find(last.mission) + 1, Profile.missions.size() - 1)
+	var m: Dictionary = Profile.missions[i]
+	last = {"side": int(m.side), "armies": m.armies, "level": int(m.level), "map": m.map, "mission": m}
+	return last
+
+
+func _back_battle(page := "home") -> void:
+	await _start({"side": -1, "armies": ["ussr", "germany"], "level": 1, "map": "map_04", "mission": {}}, false)
 	game.rig.jump(Vector2(6, 2), 30, PI * .72)
 	game.rig.orbit = true
 	# the menu opens in the middle of a fight
@@ -117,124 +134,30 @@ func _back_battle() -> void:
 		game.b.step()
 	Sfx.queue.clear()          # sounds of the skipped seconds
 	Sfx.mood(true)
-	_menu()
+	_menu(page)
 
 
-func _menu() -> void:
+func _menu(page := "home") -> void:
 	if menu:
 		menu.queue_free()
-	menu = Control.new()
-	menu.theme = Look.theme()
-	menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	menu = MenuUi.new()
+	menu.page = page
+	menu.play.connect(_go)
+	menu.settings_changed.connect(func():
+		_quality()
+		if game:
+			game.view.land.grade(Cfg.v.grade))
 	layer.add_child(menu)
-	var sh := TextureRect.new()
-	var g := Gradient.new()
-	g.colors = PackedColorArray([Color(.02, .02, .015, .93), Color(.02, .02, .015, .70), Color(.02, .02, .015, 0)])
-	g.offsets = PackedFloat32Array([0, .30, .62])
-	var gt := GradientTexture2D.new()
-	gt.gradient = g
-	sh.texture = gt
-	sh.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	sh.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	sh.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	menu.add_child(sh)
-	_page_main()
 
 
-func _page() -> VBoxContainer:
-	var old := menu.get_node_or_null("page")
-	if old:
-		old.free()
-	var m := MarginContainer.new()
-	m.name = "page"
-	m.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
-	m.add_theme_constant_override("margin_left", 84)
-	menu.add_child(m)
-	var v := VBoxContainer.new()
-	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_theme_constant_override("separation", 12)
-	v.custom_minimum_size.x = 440
-	m.add_child(v)
-	return v
-
-
-func _gap(v: Container, h: float) -> void:
-	var c := Control.new()
-	c.custom_minimum_size.y = h
-	v.add_child(c)
-
-
-func _page_main() -> void:
-	var v := _page()
-	var t := Look.label(Loc.t("title"), 92, Look.PAPER, Look.head())
-	v.add_child(t)
-	v.add_child(Look.label(Loc.t("subtitle"), 28, Look.AMBER))
-	_gap(v, 22)
-	v.add_child(Look.label(Loc.t("side"), 20, Look.DIM))
-	var names := [Loc.t("ussr"), Loc.t("usa"), Loc.t("germany")]
-	v.add_child(SettingsUi.choice(names, ORDER.find(army), func(i): _army(ORDER[i], foe), 25))
-	v.add_child(Look.label(Loc.t("foe"), 20, Look.DIM))
-	v.add_child(SettingsUi.choice(names, ORDER.find(foe), func(i): _army(army, ORDER[i]), 21))
-	v.add_child(Look.label(Loc.t("level"), 20, Look.DIM))
-	v.add_child(SettingsUi.choice([Loc.t("l0"), Loc.t("l1"), Loc.t("l2")], level, func(i): level = i; Cfg.put("level", i), 21))
-	_gap(v, 6)
-	var p := Look.button(Loc.t("play"), func(): _go(pair().find(army)), 34)
-	p.add_theme_stylebox_override("normal", Look.box(Color(.62, .37, .08, .97), Look.AMBER, 1, 12))
-	p.add_theme_stylebox_override("hover", Look.box(Color(.76, .46, .10, 1), Look.AMBER, 1, 12))
-	p.add_theme_font_override("font", Look.head())
-	v.add_child(p)
-	v.add_child(Look.button(Loc.t("watch"), func(): _go(-1), 22))
-	v.add_child(Look.button(Loc.t("gallery"), func(): get_tree().change_scene_to_file("res://scenes/tools/gallery.tscn"), 22))
-	v.add_child(Look.button(Loc.t("settings"), _page_settings, 22))
-	if not Cfg.phone:
-		v.add_child(Look.button(Loc.t("quit"), func(): get_tree().quit(), 22))
-
-
-func _army(a: String, f: String) -> void:
-	if a == f:                     # the two cannot be the same: swap them
-		if a == army:
-			a = foe
-		else:
-			f = army
-	army = a
-	foe = f
-	Cfg.put("army", a)
-	Cfg.put("foe", f)
-	_page_main.call_deferred()
-
-
-func _go(s: int) -> void:
+func _go(o: Dictionary) -> void:
 	if busy:
 		return
 	menu.queue_free()
 	menu = null
 	Sfx.mood(false)
-	_start(s, true)
-
-
-func _page_settings() -> void:
-	var v := _page()
-	v.add_child(Look.label(Loc.t("settings"), 58, Look.PAPER, Look.head()))
-	_gap(v, 8)
-	v.add_child(Look.label(Loc.t("language"), 20, Look.DIM))
-	v.add_child(SettingsUi.choice(["Русский", "English"], 0 if Loc.ru else 1, func(i):
-		Loc.ru = i == 0
-		Cfg.put("lang", "ru" if i == 0 else "en")
-		_page_settings.call_deferred()))
-	v.add_child(Look.label(Loc.t("quality"), 20, Look.DIM))
-	v.add_child(SettingsUi.choice([Loc.t("q0"), Loc.t("q1"), Loc.t("q2"), Loc.t("q3")], Cfg.v.quality, func(i): Cfg.put("quality", i); _quality(), 20))
-	SettingsUi.fps(v)
-	if not Cfg.phone:
-		var e := CheckButton.new()
-		e.text = Loc.t("edge")
-		e.focus_mode = Control.FOCUS_NONE
-		e.button_pressed = Cfg.v.edge
-		e.toggled.connect(func(x): Cfg.put("edge", x))
-		v.add_child(e)
-	_gap(v, 4)
-	SettingsUi.sliders(v)
-	_gap(v, 8)
-	v.add_child(Look.button(Loc.t("back"), _page_main, 24))
+	last = o
+	_start(o, true)
 
 
 # ---------------------------------------------------------------- automatic pictures
@@ -242,7 +165,7 @@ func _page_settings() -> void:
 func _auto(a: Dictionary) -> void:
 	var q := int(a.get("q", "2"))
 	Cfg.v.quality = q
-	Cfg.phone = q == 0
+	Cfg.phone = q == 0 or a.has("phone")
 	if Cfg.phone:
 		get_tree().root.content_scale_factor = 1.22
 	_quality()
@@ -253,7 +176,22 @@ func _auto(a: Dictionary) -> void:
 	var s := int(a.get("play", "-1"))
 	game = Game.new()
 	add_child(game)
-	game.setup(s, 1, q, a.get("ui", "1") == "1", Array(a.get("armies", "ussr,germany").split(",")))
+	var opt := {"map": a.get("map", "map_04")}
+	var arm := Array(a.get("armies", "ussr,germany").split(","))
+	Cfg.v.grade = a.get("grade", "none")
+	if a.has("general") or a.has("mission") or a.has("camo"):
+		Profile.boot("user://shot.cfg")
+		Profile.v = Profile.fresh()
+		Profile.v.camo = a.get("camo", "")
+		if a.has("general"):
+			Profile.v.general[arm[maxi(s, 0)]] = a.general
+		if a.has("mission"):
+			opt.mission = Profile.missions[int(a.mission) - 1]
+			opt.map = opt.mission.map
+			arm = opt.mission.armies
+		opt.camo = Profile.item(Profile.v.camo)
+		opt.rules = Profile.rules(s, arm, 1, opt.get("mission", {}), false)
+	game.setup(s, 1, q, a.get("ui", "1") == "1", arm, opt)
 	if a.has("seed"):
 		game.b.rng.seed = int(a.seed)
 	if s >= 0:
@@ -287,6 +225,12 @@ func _auto(a: Dictionary) -> void:
 			game.view.frame(Battle.STEP * 5, 1)
 	if game.hud and game.hud.hint:
 		game.hud.hint.hide()
+	if a.has("skill"):                     # skill=x,z  the general's order just before the picture
+		game.b.sides[maxi(s, 0)].skill_cd = 0
+		game.b.order_skill(maxi(s, 0), Vector2(float(a.skill.split(",")[0]), float(a.skill.split(",")[1])))
+	if a.has("screen"):
+		game.b.sides[maxi(s, 0)].res.y = 99
+		game.b.order_screen(maxi(s, 0), Vector2(float(a.screen.split(",")[0]), float(a.screen.split(",")[1])))
 	# cam = x,z,distance,yaw or unit,distance,yaw; several views split by ";" -> shot_0.png, shot_1.png
 	var cams: PackedStringArray = a.get("cam", "0,0,45,90").split(";")
 	game.running = false
@@ -317,6 +261,9 @@ func _auto(a: Dictionary) -> void:
 			game.hud.show_tab(a.tab if a.tab != "1" else "build")
 		if game.hud:
 			game.hud.refresh()
+		if a.has("win"):
+			game.b._win(maxi(s, 0), "tickets")
+			await get_tree().create_timer(4.0).timeout
 		await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		var f: String = a.shot.replace(".png", "_%d.png" % i)

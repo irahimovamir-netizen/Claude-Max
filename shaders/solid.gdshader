@@ -16,8 +16,15 @@ uniform float grow = 1.0;           // building progress 0..1
 uniform float top = 4.0;            // building height
 uniform float dust : hint_range(0, 1) = 0.35;
 uniform vec3 dust_col : source_color = vec3(.42, .36, .29);
+// camouflage bought by the player: two colours over the factory paint
+uniform float camo : hint_range(0, 1) = 0.0;
+uniform vec3 camo_a = vec3(.1, .14, .06);
+uniform vec3 camo_b = vec3(.16, .11, .06);
+uniform float camo_scale = 1.4;
+uniform int camo_kind = 0;          // 0 spots, 1 stripes, 2 angular, 3 worn whitewash
 varying vec3 lp;
 varying vec3 wn;
+varying vec3 ln;
 
 void fr(float s, out vec2 c, out vec2 t) {
 	float f = fract(s) * 64.0;
@@ -26,6 +33,27 @@ void fr(float s, out vec2 c, out vec2 t) {
 	vec2 a = path[(i + 63) % 64], b = path[i], d = path[(i + 1) % 64], e = path[(i + 2) % 64];
 	c = mix(b, d, k);
 	t = normalize(mix(d - a, e - b, k));
+}
+
+vec3 paint(vec3 a, vec3 n) {
+	// the pattern is laid from the three sides, so it does not stretch on steep armour
+	vec3 w = pow(abs(n), vec3(4.0));
+	w /= w.x + w.y + w.z;
+	vec3 p = lp / camo_scale;
+	if (camo_kind == 2) {
+		p = floor(p * 3.0 + .35 * floor(p.yzx * 1.7)) / 3.0;
+	} else if (camo_kind == 1) {
+		p = vec3(p.x * .55 + p.y * .8, p.y * .45 - p.x * .2, p.z * 1.5 + p.y * .7 + p.x * .35);
+	}
+	vec4 s = texture(noise, p.zy * .11 + .13) * w.x + texture(noise, p.xz * .11 + .37) * w.y + texture(noise, p.xy * .11 + .71) * w.z;
+	float g = clamp(dot(a, vec3(.4, .4, .2)) * 6.5, .45, 1.5);       // seams, dirt and light edges of the paint stay
+	float e = camo_kind == 2 ? .004 : .018;
+	if (camo_kind == 3) {
+		float worn = smoothstep(.40, .56, s.r + (g - .9) * .22);
+		return mix(a, mix(camo_b, camo_a, s.g) * mix(1.0, g, .35), worn * .92);
+	}
+	vec3 c = mix(a, camo_a * g, smoothstep(.5 - e, .5 + e, s.r));
+	return mix(c, camo_b * g, smoothstep(.54 - e, .54 + e, s.g));
 }
 
 void vertex() {
@@ -50,6 +78,7 @@ void vertex() {
 		TANGENT.zy = m * TANGENT.zy;
 	}
 	lp = VERTEX;
+	ln = NORMAL;
 	wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 
@@ -64,6 +93,10 @@ void fragment() {
 		}
 	}
 	float r = o.g, m = o.b;
+	if (camo > 0.0 && mode == 0) {
+		vec3 q = paint(a, normalize(ln));
+		a = mix(a, q, camo * (1.0 - m * .8));
+	}
 	// dust settles on upward faces and near the ground
 	float up = clamp(wn.y, 0.0, 1.0);
 	float d = dust * (up * .55 + clamp(1.0 - lp.y * .8, 0.0, 1.0) * .5) * smoothstep(.25, .75, nz.g + .15);

@@ -238,6 +238,66 @@ def engine(cyl, rpm, rough, res, whine=0.0, d=6.0, hi=2600, knock=.3):
     return drive(bp(y, 28, 6500), 1.5)
 
 
+# Every tank has its own gun. calibre mm, barrel length in calibres, muzzle speed m/s, powder charge kg,
+# muzzle brake, open fighting compartment, voice (semitones: the hull and mounting it rings through)
+TANKS = {
+    'ussr_tank_01': (45, 46, 760, .36, 0, 0, 2.0), 'ussr_tank_02': (45, 46, 760, .36, 0, 0, 5.0), 'ussr_tank_03': (45, 46, 760, .36, 0, 0, -1.5),
+    'ussr_tank_04': (76, 42, 655, 1.08, 0, 0, 2.5), 'ussr_tank_05': (85, 55, 792, 2.6, 0, 0, 0.5), 'ussr_tank_06': (76, 42, 655, 1.08, 0, 0, -3.5),
+    'ussr_tank_07': (152, 24, 432, 2.3, 0, 0, -5.0), 'ussr_tank_08': (122, 43, 781, 6.8, 1, 0, -1.0), 'ussr_tank_09': (85, 55, 792, 2.6, 0, 0, 4.0), 'ussr_tank_10': (152, 29, 600, 8.0, 1, 0, -3.0),
+    'usa_tank_01': (37, 53, 884, .23, 0, 0, 1.0), 'usa_tank_02': (75, 39, 619, .92, 0, 0, 5.0), 'usa_tank_03': (75, 31, 563, .92, 0, 0, 3.0),
+    'usa_tank_04': (75, 40, 619, .92, 0, 0, 1.5), 'usa_tank_05': (76, 52, 792, 1.64, 1, 0, 1.0), 'usa_tank_06': (75, 40, 619, .92, 0, 0, -4.5),
+    'usa_tank_07': (90, 53, 853, 3.3, 1, 0, 2.5), 'usa_tank_08': (76, 57, 792, 1.64, 0, 1, -1.5), 'usa_tank_09': (76, 52, 792, 1.64, 1, 1, 4.5), 'usa_tank_10': (90, 53, 853, 3.3, 0, 1, 2.0),
+    'ger_tank_01': (20, 55, 780, .04, 0, 0, 0.0), 'ger_tank_02': (37, 48, 741, .20, 0, 0, -3.0), 'ger_tank_03': (50, 60, 835, .88, 0, 0, 2.0),
+    'ger_tank_04': (75, 48, 750, 2.15, 1, 0, 1.5), 'ger_tank_05': (75, 70, 925, 3.7, 1, 0, 3.5), 'ger_tank_06': (88, 56, 773, 2.5, 1, 0, -4.5),
+    'ger_tank_07': (88, 71, 1000, 6.8, 1, 0, -2.5), 'ger_tank_08': (75, 48, 750, 2.15, 1, 0, -2.5), 'ger_tank_09': (88, 71, 1000, 6.8, 1, 0, 1.5), 'ger_tank_10': (75, 48, 750, 2.15, 0, 0, 5.0)}
+
+
+def tank_gun(cal, length, v0, charge, brake, open_, voice, own):
+    """Built up as the report is: the bore pops, the powder gas blows out, the shell cracks, the hull rings, the street answers."""
+    s = SHOTS['a'] + SHOTS['c'] + SHOTS['b']
+    k = 2 ** (voice / 12)
+    size = (charge / 1.08) ** (1 / 3) if charge > .1 else .42       # blast energy: 1.0 is the 76 mm of the T-34
+    sl = lambda x, sp: np.interp(np.arange(0, len(x) - 1, sp), np.arange(len(x)), x)
+    a, b = s[own % len(s)], s[(own * 5 + 3) % len(s)]
+    d = min(3.2, 1.0 + 1.35 * size)
+    head = cut(sl(a, .56 * k / size), .16 * size, .15 * size)
+    body = cut(sl(b, .33 * k / size), .26 * size, .24 * size) * .8
+    snap = sl(a, 1.0 * k)[:int(.10 * SR)] * np.clip((v0 - 380) / 420, .15, 1.4)
+    f = 150 * k / size
+    sub = sweep(d, f, f * .24, .06 * size) * env(d, .002, .20 * size) * (.9 + .3 * min(size, 2))
+    bore = 340 / (4 * cal * length / 1000) * 3                       # a short wide barrel booms, a long one barks
+    pipe = np.sin(2 * np.pi * bore * k * T(d)) * env(d, .002, .05 + cal / 1500) * np.clip(34 / length, .4, 1.4) * .6
+    gas = bp(nz(d), 30, 380 * k) * env(d, .004, .17 * size) * 1.9
+    x = add(head, body, snap, sub, pipe, gas)
+    if brake:                                                        # gas thrown back at the hull: a second, brighter slap
+        x = add(x, late(bp(nz(.35), 700, 5200) * env(.35, .002, .035 + .012 * size) * .9, .011 + .004 * (own % 4)))
+    ring = sum(np.sin(2 * np.pi * h * k * r.uniform(.995, 1.005) * T(.8)) * np.exp(-T(.8) / q) * g for h, q, g in ((210, .11, .30), (347, .08, .2), (611, .05, .12)))
+    x = add(x, late(ring * (.35 if open_ else .8), .004))
+    # the voice of this gun: two throats that a small phone speaker can also play
+    f1 = 430 * k * (76 / cal) ** .45
+    f2 = f1 * (2.2 + .35 * (own % 5))
+    n1 = bp(nz(d), f1 * .8, f1 * 1.25, 3) * env(d, .001, .05 + .05 * size) * 3.0
+    n2 = bp(nz(d), f2 * .85, min(f2 * 1.18, 9000), 3) * env(d, .0008, .022 + .010 * (own % 4)) * (1.4 + .5 * (own % 3))
+    x = add(x, n1, n2)
+    x = verb(drive(x, 2.2), 1.1 + 1.0 * size, .30 + .22 * size, .30 + .06 * size, 2600 if size < 1.2 else 1900)
+    if open_:                                                        # the empty case falls on the floor of an open turret
+        x = add(x, late(imp('impactMetal_medium', own, .9 * k)[:int(.4 * SR)] * .07, .75), late(imp('impactMetal_light', own + 1, 1.1 * k)[:int(.3 * SR)] * .05, 1.0))
+    return x
+
+
+def tank_guns():
+    global r
+    for i, (k, p) in enumerate(TANKS.items()):
+        for v in range(3):
+            r = np.random.RandomState(1000 + i * 10)                 # the same gun each time...
+            x = tank_gun(*p, i)
+            sp = (1, .988, 1.011)[v]                                 # ...only the shots differ a little
+            x = np.interp(np.arange(0, len(x) - 1, sp), np.arange(len(x)), x)
+            x = x[:int(min(3.0, .9 + 1.2 * max(.5, p[3]) ** (1 / 3)) * SR)]
+            save(f'gun_{k}_{v}', x, .95, .25)
+    r = np.random.RandomState(1945)
+
+
 SHOTS = {}
 
 
@@ -245,6 +305,9 @@ def main():
     fetch()
     SHOTS.update(a=split('gunshot-1') + split('gunshot-2'), b=split('gunshot-2'), c=split('gunshot-3'), d=split('gunshot-4'), m=split('turret-1', lo=.25))
     print({k: len(v) for k, v in SHOTS.items()})
+    tank_guns()
+    if ONLY and all(o.startswith('gun_') for o in ONLY):
+        return
     for i in range(5):
         v = r.randint(20)
         save(f'rifle_{i}', gun('a', .84, .75, 120, .06, .16, .16, .40, .5, 1.3, i))
@@ -345,8 +408,8 @@ def main():
         h = np.hanning(len(q)) ** .5
         s = int(k * 9.5 * SR)
         q = (q * h)[:len(x) - s]
-        x[s:s + len(q)] += q * .5
-    for t in r.uniform(0, d - 5, 24):
+        x[s:s + len(q)] += bp(q, 60, 900) * .09       # hardly a breath of wind: the battle must be heard
+    for t in r.uniform(0, d - 5, 13):
         b = bp(big(r.uniform(1.2, 2.2), 3.2, 0), 20, r.uniform(110, 260))
         b *= r.uniform(.2, .8) / np.abs(b).max() * .45
         x[int(t * SR):int(t * SR) + len(b)] += b[:len(x) - int(t * SR)]
@@ -358,7 +421,7 @@ def main():
             s = int((t + k * g[1] * r.uniform(.98, 1.02)) * SR)
             if s + len(one) < len(x):
                 x[s:s + len(one)] += one
-    save('ambience', loop(x, 2), .6, 0, 'ogg')
+    save('ambience', loop(x, 2), .32, 0, 'ogg')
     # interface
     save('ui_click', add(bp(nz(.05), 1500, 6000) * env(.05, .0005, .005), np.sin(2 * np.pi * 900 * T(.05)) * env(.05, .001, .008) * .4), .35)
     save('ui_order', add(bp(nz(.09), 700, 3500) * env(.09, .0005, .012), late(bp(nz(.05), 1500, 5000) * env(.05, .0005, .006), .05)), .35)
