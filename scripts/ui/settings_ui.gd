@@ -20,6 +20,11 @@ static func sliders(v: Container) -> void:
 		g.add_child(s)
 
 
+static func fps(v: Container) -> void:
+	v.add_child(Look.label(Loc.t("fps"), 20, Look.DIM))
+	v.add_child(choice([Loc.t("fps30"), Loc.t("fps60")], 0 if Cfg.v.fps == 30 else 1, func(i): Cfg.put("fps", [30, 60][i]); Pace.apply(), 20))
+
+
 ## Row of buttons with one chosen. cb(index)
 static func choice(names: Array, now: int, cb: Callable, size := 21) -> HBoxContainer:
 	var h := HBoxContainer.new()

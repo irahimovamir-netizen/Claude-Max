@@ -59,27 +59,27 @@ func _draw() -> void:
 	draw_texture_rect_region(back, Rect2(Vector2.ZERO, size), Rect2(r.position - Vector2(m.x0, m.z0), r.size))
 	for p in g.b.points:
 		var c := Color(.9, .87, .77) if p.owner < 0 else Look.side_col(p.owner)
-		draw_circle(_to(p.pos), size.x * .042, Color(c, .30))
-		draw_arc(_to(p.pos), size.x * .042, 0, TAU, 20, c, 1.5, true)
+		draw_circle(_to(p.pos), size.x * .055, Color(c, .30))
+		draw_arc(_to(p.pos), size.x * .055, 0, TAU, 20, c, 1.5, true)
 		var f := Look.head()
-		var w := f.get_string_size(p.id, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
-		draw_string(f, _to(p.pos) + Vector2(-w / 2, 6), p.id, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(1, .98, .9))
+		var w := f.get_string_size(p.id, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+		draw_string(f, _to(p.pos) + Vector2(-w / 2, 5), p.id, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, .98, .9))
 	for u in g.b.units:
 		if not u.alive or not g.view.shown(u):
 			continue
 		var c := Look.GOOD if u.side == g.me else (Look.side_col(u.side) if g.me < 0 else Color(.95, .30, .20))
 		var q := _to(u.pos)
 		if u is Sim.Building:
-			draw_rect(Rect2(q - Vector2(4, 4), Vector2(8, 8)), c if u.ready else Color(c, .5))
+			draw_rect(Rect2(q - Vector2(3, 3), Vector2(6, 6)), c if u.ready else Color(c, .5))
 			if u.bdef.kind == "hq":
-				draw_rect(Rect2(q - Vector2(6, 6), Vector2(12, 12)), c, false, 1.5)
+				draw_rect(Rect2(q - Vector2(4.5, 4.5), Vector2(9, 9)), c, false, 1.5)
 		elif u is Sim.Tank:
-			draw_colored_polygon(PackedVector2Array([q + Battle.fwd(u.yaw) * 7, q + Battle.fwd(u.yaw + 2.4) * 6, q + Battle.fwd(u.yaw - 2.4) * 6]), c)
+			draw_colored_polygon(PackedVector2Array([q + Battle.fwd(u.yaw) * 5.5, q + Battle.fwd(u.yaw + 2.4) * 4.5, q + Battle.fwd(u.yaw - 2.4) * 4.5]), c)
 		else:
-			draw_circle(q, 3.2, Color(0, 0, 0, .6))
-			draw_circle(q, 2.5, c)
+			draw_circle(q, 2.7, Color(0, 0, 0, .6))
+			draw_circle(q, 2.0, c)
 		if g.sel.has(u):
-			draw_arc(q, 7, 0, TAU, 14, Color(1, 1, .9), 1.2, true)
+			draw_arc(q, 5.5, 0, TAU, 14, Color(1, 1, .9), 1.2, true)
 	# what the camera looks at
 	var pts := PackedVector2Array()
 	var vs := g.get_viewport().get_visible_rect().size as Vector2

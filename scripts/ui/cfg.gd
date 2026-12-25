@@ -3,7 +3,7 @@ extends RefCounted
 ## Player settings, saved in user://settings.cfg
 
 const PATH := "user://settings.cfg"
-static var v := {"lang": "", "quality": -1, "battle": .9, "voices": .9, "music": .5, "ambience": .7, "army": "ussr", "foe": "germany", "level": 1, "edge": true}
+static var v := {"lang": "", "quality": -1, "fps": 60, "battle": .9, "voices": .9, "music": .5, "ambience": .7, "army": "ussr", "foe": "germany", "level": 1, "edge": true}
 static var phone := OS.has_feature("mobile")
 static var _loaded := false
 

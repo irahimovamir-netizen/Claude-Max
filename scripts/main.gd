@@ -45,6 +45,7 @@ func _ready() -> void:
 	if a.has("shot"):
 		_auto(a)
 		return
+	add_child(Pace.new())
 	_back_battle()
 
 
@@ -52,12 +53,13 @@ func _quality() -> void:
 	var q: int = Cfg.v.quality
 	var vp := get_viewport()
 	vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_4X][q]
-	vp.scaling_3d_scale = [.78, 1.0, 1.0, 1.0][q]
+	Pace.base = [.78, 1.0, 1.0, 1.0][q]
+	vp.scaling_3d_scale = Pace.base
 	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 	vp.mesh_lod_threshold = [3.5, 2.0, 1.0, .7][q]
 	RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 4096, 8192][q], q == 0)
 	RenderingServer.directional_soft_shadow_filter_set_quality([1, 2, 3, 4][q])
-	Engine.max_fps = 60 if Cfg.phone else 0
+	Pace.apply()
 
 
 func _load(txt: String) -> Control:
@@ -221,6 +223,7 @@ func _page_settings() -> void:
 		_page_settings.call_deferred()))
 	v.add_child(Look.label(Loc.t("quality"), 20, Look.DIM))
 	v.add_child(SettingsUi.choice([Loc.t("q0"), Loc.t("q1"), Loc.t("q2"), Loc.t("q3")], Cfg.v.quality, func(i): Cfg.put("quality", i); _quality(), 20))
+	SettingsUi.fps(v)
 	if not Cfg.phone:
 		var e := CheckButton.new()
 		e.text = Loc.t("edge")
@@ -240,6 +243,8 @@ func _auto(a: Dictionary) -> void:
 	var q := int(a.get("q", "2"))
 	Cfg.v.quality = q
 	Cfg.phone = q == 0
+	if Cfg.phone:
+		get_tree().root.content_scale_factor = 1.22
 	_quality()
 	if a.has("lang"):
 		Loc.ru = a.lang == "ru"

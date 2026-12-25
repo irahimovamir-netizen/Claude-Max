@@ -27,6 +27,7 @@ var hq_l: Label
 var hint: PanelContainer
 var tip: Label
 var _warn_t: Tween
+const MAP := Vector2(168, 144)
 const CARD := Vector2(106, 94)
 const BUILD := ["ammo", "fuel", "barracks", "shop", "hospital", "comms", "bunker", "gun", "aa", "hq"]
 
@@ -41,7 +42,7 @@ func setup(game: Node) -> void:
 	_sel()
 	_right()
 	feed = VBoxContainer.new()
-	feed.position = Vector2(16, 92)
+	feed.position = Vector2(16, MAP.y + 32)
 	feed.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(feed)
 	note = Look.label("", 26, Look.AMBER, Look.bold())
@@ -71,10 +72,12 @@ func _sign(k: String, s := 24.0, col := Look.PAPER) -> Control:
 func _top() -> void:
 	var l := PanelContainer.new()
 	l.add_theme_stylebox_override("panel", Look.box(Look.INK, Look.LINE, 1, 8))
-	l.position = Vector2(12, 12)
+	l.position = Vector2(MAP.x + 30, 12)
 	add_child(l)
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 8)
+	var h := GridContainer.new()             # two by two beside the map
+	h.columns = 4
+	h.add_theme_constant_override("h_separation", 8)
+	h.add_theme_constant_override("v_separation", 6)
 	l.add_child(h)
 	for k in ["men", "ammo", "fuel", "army"]:
 		var s := _sign(k, 26, Look.AMBER if k != "army" else Look.PAPER)
@@ -108,7 +111,7 @@ func _top() -> void:
 		lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		var bar := ProgressBar.new()
 		bar.show_percentage = false
-		bar.custom_minimum_size = Vector2(120, 8)
+		bar.custom_minimum_size = Vector2(120 if get_viewport_rect().size.x > 1500 else 54, 8)   # room for the map on 16:9 phones
 		bar.max_value = 400
 		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		bar.fill_mode = ProgressBar.FILL_END_TO_BEGIN if i == 0 else ProgressBar.FILL_BEGIN_TO_END
@@ -195,12 +198,10 @@ func _sq(to: Node, k: String, tip: String, cb: Callable, s := 54.0, cap := "") -
 func _left() -> void:
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", Look.box(Look.INK, Look.LINE, 1, 5))
-	p.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	p.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	p.position += Vector2(12, -12)
+	p.position = Vector2(12, 12)
 	add_child(p)
 	mini = Minimap.new()
-	mini.custom_minimum_size = Vector2(252, 216)
+	mini.custom_minimum_size = MAP
 	mini.clip_contents = true
 	mini.setup(g)
 	p.add_child(mini)
@@ -211,7 +212,7 @@ func _sel() -> void:
 	sel_panel.add_theme_stylebox_override("panel", Look.box(Look.INK, Look.LINE, 1, 9))
 	sel_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	sel_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	sel_panel.position += Vector2(290, -12)
+	sel_panel.position += Vector2(222, -12)
 	add_child(sel_panel)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 7)
@@ -243,7 +244,7 @@ func _sel() -> void:
 	var gr := VBoxContainer.new()
 	gr.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	gr.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	gr.position += Vector2(12, -252)
+	gr.position += Vector2(12, -12)
 	add_child(gr)
 	if g.me >= 0:
 		var h := HBoxContainer.new()
@@ -510,7 +511,9 @@ func _selection() -> void:
 		_sig = sig
 		for c in cards.get_children():
 			c.free()
-		for u in sel.slice(0, 9):
+		# as many cards as fit between the group buttons and the shop
+		info_s.custom_minimum_size.x = 250 if sel.size() == 1 else 130
+		for u in sel.slice(0, clampi(int((size.x - 862) / 71), 3, 9)):
 			var c := Control.new()
 			c.custom_minimum_size = Vector2(66, 66) if sel.size() > 1 else Vector2(96, 78)
 			var pic := Icons.portrait(u.def.id if u.def else u.bdef.id)

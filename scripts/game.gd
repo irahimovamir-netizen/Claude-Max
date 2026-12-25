@@ -688,6 +688,7 @@ func toggle_pause() -> void:
 	pause = _panel(Loc.t("pause"), Look.PAPER)
 	var v: VBoxContainer = pause.get_meta("v")
 	v.add_child(Look.button(Loc.t("resume"), toggle_pause, 26, 300))
+	SettingsUi.fps(v)
 	SettingsUi.sliders(v)
 	v.add_child(Look.button(Loc.t("restart"), func(): finished.emit(false), 26, 300))
 	v.add_child(Look.button(Loc.t("menu"), func(): finished.emit(true), 26, 300))
