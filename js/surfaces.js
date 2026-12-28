@@ -1,11 +1,7 @@
 // Height fields for every wall and floor. They push the real mesh in and out
 // (displacement), and give the matching normals and darkened crevices.
 (function () {
-  const G = window.G, N = 512;
-  // Noise that repeats cleanly at the tile edge
-  const lat = (() => { const r = G.rng(99), a = new Float32Array(65536); for (let i = 0; i < 65536; i++) a[i] = r(); return a; })();
-  G.vnoise = function (x, y, p) { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), m = (a, b) => lat[(((a % p) + p) % p) * 251 + (((b % p) + p) % p) * 7 + p & 65535]; const a = m(xi, yi), b = m(xi + 1, yi), c = m(xi, yi + 1), d = m(xi + 1, yi + 1); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
-  G.fbm = function (u, v, p, o) { let s = 0, a = 0.5, t = 0; for (let i = 0; i < o; i++) { s += a * G.vnoise(u * p, v * p, p); t += a; a *= 0.5; p *= 2; } return s / t; };
+  const G = window.G, N = 512, lat = G.lattice;
   // Distance to cell borders: cracked char, broken concrete
   const cells = (u, v, p) => { const x = u * p, y = v * p, xi = Math.floor(x), yi = Math.floor(y); let a = 9, b = 9; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const cx = ((xi + i) % p + p) % p, cy = ((yi + j) % p + p) % p, k = (cx * 131 + cy * 17) & 65535, dx = xi + i + lat[k] - x, dy = yi + j + lat[k + 9000] - y, d = Math.sqrt(dx * dx + dy * dy); if (d < a) { b = a; a = d; } else if (d < b) b = d; } return b - a; };
   const g = v => { v = v * 255 | 0; return `rgb(${v},${v},${v})`; };
@@ -25,6 +21,17 @@
     lobby: { wall: [c => { c.fillStyle = g(0.4); c.fillRect(0, 0, N, N); for (let x = 0; x < N; x += 128) { bevel(c, x - 2, 0, 16, 440, 0.4, 0.95, 4); bevel(c, x + 26, 60, 90, 350, 0.4, 0.15, 5); bevel(c, x + 34, 70, 74, 330, 0.15, 0.5, 6); } bevel(c, -20, 436, N + 40, 90, 0.4, 0.85, 6); }, () => 0], floor: [c => { c.fillStyle = g(0.3); c.fillRect(0, 0, N, N); for (let y = 0; y < N; y += 128) for (let x = 0; x < N; x += 128) bevel(c, x + 1, y + 1, 126, 126, 0.45, 0.6, 2); }, () => 0], s: [0.05, 0.006] },
   };
 
+  // How rough each place is: 0 mirror, 1 chalk. h is height, v runs up the wall.
+  const ROUGH = {
+    hotel: { wall: (h, u, v, n) => v < 0.36 ? 0.32 + n * 0.35 : h > 0.62 ? 0.42 : 0.82, floor: () => 1 },
+    office: { wall: (h, u, v, n) => 0.7 + n * 0.25, floor: () => 0.97 },
+    ward: { wall: (h, u, v, n) => v < 0.5 ? (h > 0.45 ? 0.14 + n * 0.3 : 0.9) : 0.62 + n * 0.3, floor: (h, u, v, n) => h > 0.42 ? 0.18 + n * 0.5 : 0.9 },
+    flooded: { wall: (h, u, v, n) => Math.max(0.12, n * 1.5 - 0.35 + v * 0.3), floor: (h, u, v, n) => h < 0.6 ? 0.045 : 0.045 + Math.min(0.6, (h - 0.6) * 5) },
+    burnt: { wall: (h, u, v, n) => 0.45 + n * 0.5, floor: (h, u, v, n) => 0.6 + n * 0.4 },
+    lobby: { wall: () => 0.5, floor: (h, u, v, n) => 0.1 + n * 0.22 },
+  };
+  const stain = new Float32Array(N * N), fineN = new Float32Array(N * N); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { stain[y * N + x] = G.fbm(x / N, y / N, 5, 6); fineN[y * N + x] = G.fbm(x / N, y / N, 90, 2); }
+
   // -> { h: Float32Array, height: canvas, normal: canvas, scale, mean, cavity(ctx) }
   G.surface = function (name, kind) {
     const [draw, fine] = S[name][kind], h = new Float32Array(N * N), src = G.canvas(N, N, c => { draw(c); }).getContext('2d').getImageData(0, 0, N, N).data; let mean = 0;
@@ -33,8 +40,11 @@
     const paint = fn => G.canvas(N, N, c => { const im = c.createImageData(N, N), d = im.data; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = (y * N + x) * 4; fn(d, i, x, y); d[i + 3] = 255; } c.putImageData(im, 0, 0); });
     const height = paint((d, i, x, y) => { d[i] = d[i + 1] = d[i + 2] = (at(x, y) * 2 + at(x + 1, y) + at(x - 1, y) + at(x, y + 1) + at(x, y - 1)) / 6 * 255; });
     const normal = paint((d, i, x, y) => { const nx = (at(x - 1, y) - at(x + 1, y)) * k, ny = (at(x, y + 1) - at(x, y - 1)) * k, l = 1 / Math.sqrt(nx * nx + ny * ny + 1); d[i] = (nx * l * 0.5 + 0.5) * 255; d[i + 1] = (ny * l * 0.5 + 0.5) * 255; d[i + 2] = (l * 0.5 + 0.5) * 255; });
-    const cavity = c => { const im = c.getImageData(0, 0, N, N), d = im.data; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x, a = (at(x - 5, y) + at(x + 5, y) + at(x, y - 5) + at(x, y + 5)) / 4, q = Math.max(0.35, Math.min(1.25, 1 + (h[i] - a) * 1.7)); for (let j = 0; j < 3; j++) d[i * 4 + j] *= q; } c.putImageData(im, 0, 0); };
-    return { h, height, normal, scale, mean, cavity };
+    const rf = ROUGH[name][kind], rough = paint((d, i, x, y) => { const p = y * N + x, v = rf(h[p], x / N, 1 - y / N, Math.max(0, Math.min(1, (stain[p] - 0.3) * 2.2))) * 255; d[i] = d[i + 2] = 0; d[i + 1] = Math.max(8, Math.min(255, v)); });
+    // Darken crevices, then age the paint: large stains, fine grit, dirt that ran down
+    const dirt = { hotel: 0.55, office: 0.35, ward: 0.7, flooded: 0.95, burnt: 0.6, lobby: 0.12 }[name];
+    const cavity = c => { const M = c.canvas.width, z = M / N, im = c.getImageData(0, 0, M, M), d = im.data; for (let Y = 0; Y < M; Y++) for (let X = 0; X < M; X++) { const x = X / z | 0, y = Y / z | 0, i = y * N + x, a = (at(x - 5, y) + at(x + 5, y) + at(x, y - 5) + at(x, y + 5)) / 4, run = stain[((y >> 3) % N) * N + ((x * 3) % N)]; let q = Math.max(0.35, Math.min(1.25, 1 + (h[i] - a) * 1.7)); q *= 1 - dirt * Math.max(0, stain[i] - 0.42) * 1.9; q *= 1 - dirt * Math.max(0, run - 0.52) * 1.3; q *= 0.88 + fineN[((Y * 3) % N) * N + ((X * 3) % N)] * 0.26; const w = dirt * Math.max(0, stain[((y + 200) % N) * N + ((x + 90) % N)] - 0.5) * 0.9, j = (Y * M + X) * 4; d[j] = d[j] * q * (1 + w * 0.25); d[j + 1] = d[j + 1] * q * (1 - w * 0.25); d[j + 2] = d[j + 2] * q * (1 - w * 0.7); } c.putImageData(im, 0, 0); };
+    return { h, height, normal, rough, scale, mean, cavity };
   };
 
   // A sheet of triangles, finest near the elevator where you can see it

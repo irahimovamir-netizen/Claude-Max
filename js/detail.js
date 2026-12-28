@@ -54,7 +54,7 @@
   };
 
   G.addDetail = function (W, hall, car, L) {
-    const { HALL, HW, HH, DOORS, trim } = L, brass = W.brass, dark = mat('#0e0d0c'), chrome = mat('#a9ada6'), zEnd = -HALL - 0.16;
+    const { HALL, HW, HH, DOORS, trim } = L, brass = W.brass, dark = mat('#0e0d0c'), chrome = G.metal('#b9bdb6'), zEnd = -HALL - 0.16;
     // skirting board and cornice
     const skirt = [[0, 0], [0.022, 0], [0.022, 0.095], [0.017, 0.108], [0.017, 0.118], [0.008, 0.135], [0, 0.138]], crown = [[0, 0], [0, -0.13], [0.012, -0.13], [0.018, -0.105], [0.04, -0.085], [0.05, -0.05], [0.085, -0.03], [0.095, -0.012], [0.11, -0.01], [0.11, 0]];
     W.crowns = []; for (const s of [-1, 1]) { hall.add(moulding(skirt, HALL, trim, s, s * HW, 0, zEnd)); const c = moulding(crown, HALL, W.crownM, s, s * HW, HH, zEnd); hall.add(c); W.crowns.push(c); }

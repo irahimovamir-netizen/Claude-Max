@@ -52,7 +52,7 @@
   // Rigs for creatures that are not built from the person rig.
   function rig(focus) { const f = { root: new THREE.Group(), j: {} }; f.body = grp(f.root); f.focus = focus || f.body; f.shadow = G.blobShadow(0.55); f.root.add(f.shadow); return f; }
   function creatureArm(m, a, b, r, handO) { const s = new THREE.Group(); s.add(cyl(r, r * 0.8, a, m, 0, -a / 2, 0, 8), ball(r * 1.15, m)); const e = grp(s, 0, -a, 0); e.add(ball(r * 0.95, m), cyl(r * 0.8, r * 0.5, b, m, 0, -b / 2, 0, 8)); const h = grp(e, 0, -b, 0); h.add(G.hand(m, handO)); s.elbow = e; s.hand = h; return s; }
-  const skin = (c, v, s) => new THREE.MeshLambertMaterial({ map: G.tex(G.paintSkin(c, v, s)) });
+  const skin = (c, v, s) => G.skinMat({ map: G.tex(G.paintSkin(c, v, s)) });
 
   // --- 20 monsters ------------------------------------------------------------
   // role: disguised | open (walks the hall) | chase (hunts a resident) | ambush (the hall looks empty)
@@ -93,7 +93,7 @@
       } },
     { id: 'glutton', name: 'The Glutton', role: 'open', tell: 'The mouth is in the stomach.', note: 'The last tenant of 44 is still talking in there.', portrait: { y: 1.25, d: 2.5 },
       make() {
-        const tx = G.paintSkin('#b58a78', '#7a3440', 9), tm = new THREE.MeshLambertMaterial({ map: G.tex(tx) });
+        const tx = G.paintSkin('#b58a78', '#7a3440', 9), tm = G.skinMat({ map: G.tex(tx) });
         const f = G.person({ seed: 9, dims: { w: 1.55, belly: 0.95, leg: 0.72, torso: 0.68, limb: 1.7, neck: 0.0, head: 0.84 }, torsoMat: tm, skinTex: tx, barefoot: 1, face: { skin: '#b58a78', eyeW: 24, eyeH: 9, eyeGap: 48, veins: '#7a3440', blush: '#7a2a22', socket: '#3a1512', lips: '#5c1f1c', seed: 9 }, hair: { style: 'balding', color: '#2a1b14' }, top: { style: 'plain', color: '#b58a78' }, legs: { type: 'pants', color: '#3c3a30' }, hand: { finger: 0.07 } });
         const m = G.maw(0.3, 0.2, { teeth: 24, len: 0.12, tongue: 1 }); m.position.set(0, 0.22, 0.4); m.rotation.x = -0.05; f.j.spine.add(m);
         f.tick = (t, dt, st) => { f.spec.gait = { stride: 0.34 }; G.walk(f, st); f.j.hips.rotation.z = sin(st.phase) * 0.13; m.open(0.42 + Math.abs(sin(t * 2.6)) * 0.58); f.j.shL.rotation.z = 0.55; f.j.shR.rotation.z = -0.55; f.j.head.rotation.z = jit(t, 0.02); };
@@ -101,7 +101,7 @@
       } },
     { id: 'surgeon', name: 'Doctor Tines', role: 'open', tell: 'Ten fingers. Ten blades.', note: 'No one remembers hiring him.', portrait: { d: 2.0, drop: 0.32 },
       make() {
-        const steel = mat('#c3cccf', { emissive: '#23292b' });
+        const steel = G.metal('#dfe6e8', { roughness: 0.16, emissive: '#23292b' });
         const f = G.person({ seed: 6, dims: { scale: 1.08, w: 0.96, arm: 0.66 }, mask: '#c2ccc2', noNose: 1, face: { skin: '#a89c8c', gaunt: 1, tired: 1, socket: '#1a1211', white: '#d9c9a0', iris: '#0a0808', eyeH: 21, seed: 6 }, hair: { style: 'none' }, hat: 'beanie', hatColor: '#6c8a80', top: { style: 'gown', color: '#86a39a', blood: 1 }, legs: { type: 'gown', color: '#7f9c93', len: 0.62, flare: 0.24 }, gloves: '#7a2b26', hand: { finger: 0.05, spread: 0.2, claw: 0.3, clawMat: steel } });
         const l = mesh(new THREE.CircleGeometry(0.03, 16), new THREE.MeshBasicMaterial({ color: '#f4ffe9' }), 0, 0.1, 0.125); f.j.head.add(l);
         f.tick = (t, dt, st) => { G.walk(f, st); for (const [n, s] of [['L', 1], ['R', -1]]) { f.j['sh' + n].rotation.x = -0.55 + sin(t * 1.3 + s) * 0.12; f.j['sh' + n].rotation.z = s * 0.42; f.j['el' + n].rotation.x = -1.15 + sin(t * 2 + s) * 0.2; f.j['ha' + n].rotation.x = 0.5 + sin(t * 9 + s) * 0.08; if (f.lunge) { f.j['sh' + n].rotation.x = -1.25; f.j['sh' + n].rotation.z = s * 0.25; f.j['el' + n].rotation.x = -1.2; f.j['ha' + n].rotation.x = -0.35 + sin(t * 24 + s) * 0.3; } } f.j.head.rotation.z = sin(t * 1.1) * 0.22; };

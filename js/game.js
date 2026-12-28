@@ -166,6 +166,12 @@
   function mute(m) { A.mute(m); store.set('mute', m); document.querySelectorAll('[data-sound]').forEach(b => { b.setAttribute('aria-pressed', !m); b.querySelector('span').textContent = m ? 'Sound off' : 'Sound on'; }); }
   function calm(c) { W.reduce = c; store.set('calm', c); document.querySelectorAll('[data-calm]').forEach(b => { b.setAttribute('aria-pressed', c); b.querySelector('span').textContent = c ? 'Flashing reduced' : 'Flashing full'; }); }
 
+  const GFX = ['auto', 'high', 'medium', 'low'];
+  function gfx(g) { game.gfx = g; store.set('gfx', g); W.setQuality(g === 'auto' ? store.get('gfx-level', matchMedia('(pointer: coarse)').matches ? 1 : 2) : { high: 2, medium: 1, low: 0 }[g]); document.querySelectorAll('[data-gfx] span').forEach(e => { e.textContent = 'Graphics ' + g; }); }
+  // Auto quality: watch real frame times and step down when they stay long
+  const perf = { sum: 0, n: 0, skip: 30 };
+  function watch(ms) { if (game.gfx !== 'auto' || document.hidden) return; if (perf.skip > 0) { perf.skip--; return; } if (ms > 250) return; perf.sum += ms; if (++perf.n < 50) return; const avg = perf.sum / perf.n; perf.sum = perf.n = 0; if (avg > 30 && W.level > 0) { W.setQuality(W.level - 1); store.set('gfx-level', W.level); perf.skip = 30; } }
+
   // --- Every frame ------------------------------------------------------------
   const cam = { mx: 0, my: 0 };
   function update(dt) {
@@ -215,6 +221,7 @@
     let back = 'title'; on('how', () => { back = 'title'; overlay('rules'); }); on('files-btn', () => { back = 'title'; overlay('files'); files(); }); on('r-files', () => { back = 'result'; overlay('files'); files(); }); on('p-how', () => { back = 'pause'; overlay('rules'); });
     ['rules-back', 'files-back'].forEach(i => on(i, () => { fillJob++; if (back === 'result') { showBack(); } else overlay(back); })); function showBack() { overlay('result'); grid($('r-grid'), G.HUMANS, 'h', x => ride.saved.includes(x.id) ? (!ride.killer ? ['Saved', 'saved'] : ['Lost aboard', 'lost']) : ride.left.includes(x.id) ? ['Left behind', 'left'] : ['Never reached', 'none']); }
     on('tab-h', () => { tab = 'h'; files(); }); on('tab-m', () => { tab = 'm'; files(); }); on('reveal', () => { all = !all; files(); });
+    gfx(store.get('gfx', 'auto')); document.querySelectorAll('[data-gfx]').forEach(b => b.addEventListener('click', () => gfx(GFX[(GFX.indexOf(game.gfx) + 1) % 4])));
     document.querySelectorAll('[data-sound]').forEach(b => b.addEventListener('click', () => { A.start(); mute(!A.muted); })); document.querySelectorAll('[data-calm]').forEach(b => b.addEventListener('click', () => calm(!W.reduce)));
     on('skip', () => { ride.out = ride.saved.length; ride.white = 1; });
     on('copy', () => { const n = ride.saved.length, x = ride.killer ? `Doors Closing: ${ride.killer.name} got in on floor ${ride.floor}. ${n} of ${TOTAL} were aboard.` : `Doors Closing: I brought ${n} of ${TOTAL} people down from floor 50.`; const ok = () => { $('copy').textContent = 'Copied'; setTimeout(() => $('copy').textContent = 'Copy result', 1600); }, no = () => { $('r-best').textContent = x; }; try { navigator.clipboard.writeText(x).then(ok, no); } catch (e) { no(); } });
@@ -228,7 +235,7 @@
     document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
     $('boot').remove(); title();
     (function warm() { setTimeout(() => { if (state === 'title' ? W.warm() : true) warm(); }, 120); })();
-    let last = performance.now(); (function frame(n) { requestAnimationFrame(frame); if (game.manual) return; const dt = Math.min(0.05, Math.max(0, (n - last) / 1000) || 0); last = n; const covered = !$('files').hidden || !$('result').hidden; if (covered) return; update(dt); W.render(t); })(last);
+    let last = performance.now(); (function frame(n) { requestAnimationFrame(frame); if (game.manual) return; const dt = Math.min(0.05, Math.max(0, (n - last) / 1000) || 0); watch(n - last); last = n; const covered = !$('files').hidden || !$('result').hidden; if (covered) return; update(dt); W.render(t); })(last);
     if (document.fonts && document.fonts.ready) document.fonts.load('700 54px "Barlow Condensed"').then(() => { const f = ride ? ride.floor : TOP; W.setFloor(-1); W.setFloor(f, false); }).catch(() => {});
   }
   boot();

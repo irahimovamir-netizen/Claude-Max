@@ -3,7 +3,7 @@
 (function () {
   const G = window.G, PI = Math.PI;
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
-  const mat = (color, o) => new THREE.MeshLambertMaterial(Object.assign({ color }, o));
+  const mat = G.mat;
   const mesh = (g, m, x, y, z) => { const a = new THREE.Mesh(g, m); a.position.set(x || 0, y || 0, z || 0); return a; };
   const grp = (p, x, y, z) => { const g = new THREE.Group(); g.position.set(x || 0, y || 0, z || 0); if (p) p.add(g); return g; };
   const add = (p, ...c) => { c.forEach(x => p.add(x)); return c[0]; };
@@ -11,7 +11,7 @@
   const cyl = (a, b, h, m, x, y, z, n) => mesh(new THREE.CylinderGeometry(a, b, h, n || 12), m, x, y, z);
   const ball = (r, m, x, y, z, sx, sy, sz) => { const a = mesh(new THREE.SphereGeometry(r, 14, 10), m, x, y, z); a.scale.set(sx || 1, sy || 1, sz || 1); return a; };
   const cone = (r, h, m, x, y, z, n) => mesh(new THREE.ConeGeometry(r, h, n || 8), m, x, y, z);
-  Object.assign(G, { mat, mesh, grp, add, box, cyl, ball, cone });
+  Object.assign(G, { mesh, grp, add, box, cyl, ball, cone });
 
   function limb(len, r1, r2, m, m2) { // hangs down from its joint
     const g = new THREE.Group(); g.userData.rigid = 1;
@@ -62,7 +62,7 @@
 
   function hair(head, h, seed) {
     if (!h || h.style === 'none') return;
-    const m = mat(h.color), S = h.style, r = G.rng(seed || 3);
+    const m = mat(h.color, { roughness: 0.48 }), S = h.style, r = G.rng(seed || 3);
     const cap = (k, th, tilt, y) => { const c = mesh(new THREE.SphereGeometry(0.12 * k, 22, 12, 0, PI * 2, 0, th), m, 0, y || 0.008, -0.008); c.scale.set(0.87, 1.12, 1); c.rotation.x = tilt; head.add(c); };
     if (S === 'balding') { for (const s of [-1, 1]) head.add(ball(0.045, m, s * 0.085, 0.015, -0.035, 0.5, 1, 1.2)); head.add(ball(0.09, m, 0, 0.0, -0.05, 1, 0.7, 0.75)); return; }
     cap(1.09, PI * 0.5, -0.42, 0.014);
@@ -127,9 +127,9 @@
     const body = grp(f.root); f.body = body; body.scale.setScalar(d.scale);
     const face = Object.assign({ skin: '#c99b7d', age: 0.2 }, s.face);
     if (s.hair && s.hair.style !== 'none' && s.hair.style !== 'balding' && !face.hairline) face.hairline = s.hair.color;
-    const skinTex = s.skinTex ? new THREE.MeshLambertMaterial({ map: G.tex(s.skinTex) }) : mat(face.skin);
+    const skinTex = s.skinTex ? G.skinMat({ map: G.tex(s.skinTex) }) : G.skinMat({ color: face.skin });
     const topC = s.top.color, top = Object.assign({ skin: face.skin }, s.top);
-    const topM = mat(topC), legM = s.legs.bare ? skinTex : mat(s.legs.color), shoeM = mat(s.shoes || '#171310');
+    const topM = G.cloth(topC), legM = s.legs.bare ? skinTex : G.cloth(s.legs.color), shoeM = mat(s.shoes || '#171310', { roughness: 0.38 });
     const sleeveM = top.sleeves === 'none' ? skinTex : topM, foreM = top.sleeves ? skinTex : topM;
 
     j.hips = grp(body, 0, d.leg, 0);
@@ -141,7 +141,7 @@
     const tp = tg.attributes.position; for (let i = 0; i < tp.count; i++) { const y = tp.getY(i), z = tp.getZ(i); if (fem && z > 0) tp.setZ(i, z + Math.exp(-Math.pow((y - 0.31) / 0.07, 2)) * 0.035 * Math.min(1, z / 0.05)); if (s.pregnant && z > 0) tp.setZ(i, z + Math.exp(-Math.pow((y - 0.14) / 0.12, 2)) * 0.16 * Math.min(1, z / 0.07)); }
     tg.computeVertexNormals();
     j.spine = grp(j.hips, 0, 0.04, 0);
-    j.spine.add(mesh(tg, s.torsoMat || new THREE.MeshLambertMaterial({ map: G.tex(G.paintTorso(top)) })));
+    j.spine.add(mesh(tg, s.torsoMat || G.cloth('#ffffff', { map: G.tex(G.paintTorso(top)), normalMap: G.weave(16, 9) })));
     if (['shirt', 'suit', 'guard', 'courier', 'jacket'].includes(top.style)) for (const x of [-1, 1]) { const c = box(0.075, 0.05, 0.008, top.style === 'suit' ? mat('#d8d4c9') : topM, x * 0.038, tl * 0.965, 0.062); c.rotation.set(-0.35, x * 0.55, x * -0.42); j.spine.add(c); }
     if (s.legs.type === 'pants' && !s.torsoMat && !d.belly) { const w = mesh(new THREE.TorusGeometry(0.146 * d.w, 0.013, 8, 32), mat('#1a120c'), 0, 0.03, 0); w.rotation.x = PI / 2; w.scale.set(1.07, 0.7, 1.4); j.hips.add(w, G.bev(0.045, 0.035, 0.01, mat('#a5884a'), 0, 0.03, 0.115)); }
     // head
@@ -149,10 +149,12 @@
     f.neckMesh = cyl(0.05, 0.062, d.neck + 0.08, skinTex, 0, d.neck / 2 - 0.01, -0.005); j.neck.add(f.neckMesh);
     j.head = grp(j.neck, 0, d.neck + 0.115, 0.012); j.head.scale.setScalar(d.head);
     f.face = face; f.faceCanvas = G.canvas(1024, 512, c => G.paintFace(c, face)); f.faceTex = G.tex(f.faceCanvas);
-    f.repaint = m => { G.paintFace(f.faceCanvas.getContext('2d'), face, m); f.faceTex.needsUpdate = true; };
-    f.headMat = new THREE.MeshLambertMaterial({ map: f.faceTex });
+    f.repaint = m => { if (f.wet && m && (m.slip || m.eyes || m.grin)) f.wet.forEach(e => { e.visible = false; }); G.paintFace(f.faceCanvas.getContext('2d'), face, m); f.faceTex.needsUpdate = true; };
+    f.headMat = G.skinMat({ map: f.faceTex, normalMap: G.pores(5, 3), normalScale: new THREE.Vector2(0.45, 0.45) });
     f.headMesh = mesh(headGeo(s.jaw), f.headMat); j.head.add(f.headMesh);
     if (!face.blank && !s.noNose) { const nm = mat(face.clown ? '#a81c1c' : G.shade(face.skin, -0.06)); if (face.clown) j.head.add(ball(0.027, nm, 0, -0.02, 0.128)); else { const n = cone(0.018, 0.055, nm, 0, -0.008, 0.115, 10); n.rotation.x = -0.22; j.head.add(n, ball(0.0155, nm, 0, -0.031, 0.121, 1.15, 0.8, 0.9)); } f.nose = j.head.children.slice(1); }
+    // a wet film over each eye, so it catches the lamps
+    if (!face.blank && !face.noEyes) { const wet = mat('#0b0b0b', { transparent: true, opacity: 0.22, roughness: 0.03, envMapIntensity: 2, depthWrite: false }); f.wet = [-1, 1].filter(x => !(face.bandage && x < 0)).map(x => { const e = ball(0.0125, wet, x * 0.0355, 0.0085, 0.0905, 1.25, 0.62, 1); j.head.add(e); return e; }); }
     if (!s.noEars) for (const x of [-1, 1]) { const e = grp(j.head, x * 0.103, -0.004, -0.012); e.rotation.y = -x * 0.35; e.add(ball(0.024, skinTex, 0, 0, 0, 0.3, 1.2, 0.8), mesh(new THREE.TorusGeometry(0.019, 0.0055, 8, 18), skinTex, x * 0.004, 0.004, 0).rotateY(PI / 2), ball(0.0105, skinTex, x * 0.002, -0.026, 0.004, 0.6, 1, 0.9), ball(0.008, mat(G.shade(face.skin, -0.6)), x * 0.005, 0, 0.005, 0.4, 1.2, 1)); }
     f.hairStart = j.head.children.length; hair(j.head, s.hair, s.seed);
     if (s.hat) HATS[s.hat](j.head, s.hatColor || '#22304a');
@@ -174,7 +176,7 @@
     });
     const L = s.legs;
     if (L.type === 'skirt' || L.type === 'gown') {
-      const len = L.len || (L.type === 'gown' ? d.leg - 0.08 : 0.42), sk = mesh(new THREE.CylinderGeometry(0.15 * W, L.flare || 0.25, len, 24, 3, true), L.tex ? topM : mat(L.color, { side: THREE.DoubleSide }), 0, -len / 2 + 0.03, 0);
+      const len = L.len || (L.type === 'gown' ? d.leg - 0.08 : 0.42), sk = mesh(new THREE.CylinderGeometry(0.15 * W, L.flare || 0.25, len, 24, 3, true), L.tex ? topM : G.cloth(L.color, { normalMap: G.weave(14, 9) }), 0, -len / 2 + 0.03, 0);
       sk.material.side = THREE.DoubleSide; sk.scale.z = 0.86; sk.userData.free = 1; j.hips.add(sk); f.skirt = sk;
     }
     if (s.apron) j.spine.add(mesh(new THREE.CylinderGeometry(0.172, 0.2, 0.75, 16, 1, true, -0.85, 1.7), mat(s.apron, { side: THREE.DoubleSide }), 0, -0.05, 0.015));

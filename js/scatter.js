@@ -1,7 +1,7 @@
 // Thousands of small things on the floor, drawn by the GPU in a few calls.
 (function () {
   const G = window.G, PI = Math.PI, HW = 1.35, HALL = 15.5;
-  const flat = (o) => new THREE.MeshLambertMaterial(Object.assign({ side: THREE.DoubleSide }, o));
+  const flat = (o) => G.mat('#ffffff', Object.assign({ side: THREE.DoubleSide, envMapIntensity: 0.2 }, o));
   const chip = (seed, sy) => { const r = G.rng(seed), g = new THREE.IcosahedronGeometry(1, 0), p = g.attributes.position, m = {}; for (let i = 0; i < p.count; i++) { const k = p.getX(i).toFixed(2) + p.getY(i).toFixed(2) + p.getZ(i).toFixed(2), s = m[k] || (m[k] = 0.55 + r() * 0.7); p.setXYZ(i, p.getX(i) * s, p.getY(i) * s * (sy || 0.5), p.getZ(i) * s); } g.computeVertexNormals(); return g; };
   const sheet = (w, h, curl) => { const g = new THREE.PlaneGeometry(w, h, 3, 3); g.rotateX(-PI / 2); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i) / w, z = p.getZ(i) / h; p.setY(i, curl * (x * x + Math.abs(z) * x * 0.7 + 0.05)); } g.computeVertexNormals(); return g; };
   const tuft = () => { const g = new THREE.ConeGeometry(1, 1, 3, 1, true); g.translate(0, 0.5, 0); return g; };
@@ -33,9 +33,9 @@
   };
 
   G.scatter = function (W, name, surf, floorCanvas) {
-    const g = new THREE.Group(), r = G.rng(name.length * 91 + 7), o = new THREE.Object3D(), col = new THREE.Color(), px = floorCanvas.getContext('2d').getImageData(0, 0, 512, 512).data; let total = 0; g.userData.parts = [];
+    const g = new THREE.Group(), r = G.rng(name.length * 91 + 7), o = new THREE.Object3D(), col = new THREE.Color(), px = G.canvas(512, 512, c => c.drawImage(floorCanvas, 0, 0, 512, 512)).getContext('2d').getImageData(0, 0, 512, 512).data; let total = 0; g.userData.parts = [];
     KINDS[name].forEach(k => {
-      const m = k.ember ? W.emberM : flat(), im = new THREE.InstancedMesh(k.geo(), m, k.n); im.frustumCulled = false;
+      const m = k.ember ? W.emberM : flat(k.lie ? { roughness: 0.25, envMapIntensity: 0.9 } : {}), im = new THREE.InstancedMesh(k.geo(), m, k.n); im.frustumCulled = false;
       for (let i = 0; i < k.n; i++) {
         let x = (r() * 2 - 1) * 1.3, z = Math.pow(r(), k.where === 'near' ? 1.9 : 1.4) * (HALL - 0.4);
         if (k.where === 'edge') x = Math.sign(x) * (1.3 - Math.pow(r(), 2.2) * 1.2); if (k.where === 'wall') x = Math.sign(x) * (1.33 - Math.pow(r(), 4) * 0.3);

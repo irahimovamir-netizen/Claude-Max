@@ -30,14 +30,14 @@
     const hemi = new THREE.HemisphereLight('#8fa0b0', '#1a1410', 0.16); scene.add(hemi);
 
     // Hallway ------------------------------------------------------------------
-    const hall = W.hall = grp(scene), cache = {}; W.brass = mat('#a5884a'); W.crownM = mat('#6a6355');
-    const wallM = new THREE.MeshLambertMaterial(), floorM = new THREE.MeshLambertMaterial(), ceilM = new THREE.MeshLambertMaterial(), doorM = new THREE.MeshLambertMaterial(), trim = mat('#1c1511');
+    const hall = W.hall = grp(scene), cache = {}; W.brass = G.metal('#c29a4c', { roughness: 0.34 }); W.crownM = mat('#6a6355', { roughness: 0.7 }); scene.environment = G.reflections(gl);
+    const wood = G.tex(G.woodCanvas(), 1.1, 0.55), wallM = mat('#fff', { roughness: 1 }), floorM = mat('#fff', { roughness: 1, envMapIntensity: 0.6 }), ceilM = mat('#fff', { roughness: 0.95, normalMap: G.pores(5, 26) }), doorM = mat('#fff', { map: wood, roughness: 0.42, normalMap: G.grain(1.1, 0.55), envMapIntensity: 0.5 }), trim = mat('#33261d', { map: wood, roughness: 0.4, normalMap: G.grain(1.1, 0.55) });
     const plane = (w, h, m, x, y, z, rx, ry) => { const p = mesh(new THREE.PlaneGeometry(w, h, Math.max(1, w | 0), Math.max(1, h | 0)), m, x, y, z); p.rotation.set(rx || 0, ry || 0, 0); hall.add(p); return p; };
     const relief = (geo, m, x, y, rx, ry, rz) => { const p = mesh(geo, m, x, y, -HALL / 2 - 0.16); p.rotation.set(rx, ry, rz); hall.add(p); return p; };
     W.wallL = relief(G.sheet(HALL, HH, 340, 110, false), wallM, -HW, HH / 2, 0, PI / 2, 0); W.wallR = relief(G.sheet(HALL, HH, 340, 110, true), wallM, HW, HH / 2, 0, -PI / 2, 0);
     // the floor sheet runs along the hall too: turn it so its length points away
     W.floor = relief(G.sheet(HALL, HW * 2, 320, 100, false), floorM, 0, 0, -PI / 2, 0, PI / 2); plane(HW * 2, HALL, ceilM, 0, HH, -HALL / 2 - 0.16, PI / 2);
-    plane(HW * 2, HH, new THREE.MeshLambertMaterial({ color: '#4c473c' }), 0, HH / 2, -HALL - 0.1);
+    plane(HW * 2, HH, mat('#4c473c'), 0, HH / 2, -HALL - 0.1);
     // the far door, always there, never opened
     const far = grp(hall, 0, 0, -HALL - 0.04); { const l = G.doorLeaf(doorM, W.brass, trim); l.position.y = 1.02; far.add(l, G.doorCase(trim)); }
     const exit = mesh(new THREE.PlaneGeometry(0.5, 0.17), new THREE.MeshBasicMaterial({ map: G.tex(G.canvas(128, 44, c => { c.fillStyle = '#2a0403'; c.fillRect(0, 0, 128, 44); c.fillStyle = '#ff4a35'; c.font = '700 32px sans-serif'; c.textAlign = 'center'; c.fillText('EXIT', 64, 34); })) }), 0, 2.32, -HALL + 0.02); hall.add(exit);
@@ -66,7 +66,7 @@
     let theme; W.emberM = W.embers = new THREE.MeshBasicMaterial({ color: '#ff5a1c' }); W.density = 1;
     const litter = {};
     const build = name => { const t = THEMES[name];
-      let c = cache[name]; if (!c) { const sw = G.surface(name, 'wall'), sf = G.surface(name, 'floor'); c = cache[name] = { sw, sf, wall: G.canvas(512, 512, (x, w, h) => { t.wall(x, w, h); if (name !== 'lobby') grime(x, w, h, name === 'hotel' || name === 'office' ? 0.7 : 1.4); sw.cavity(x); }), floor: G.canvas(512, 512, (x, w, h) => { t.floor(x, w, h); if (name !== 'lobby') grime(x, w, h, 0.8); sf.cavity(x); }) }; const g = litter[name] = G.scatter(W, name, sf, c.floor); g.visible = false; hall.add(g); } return c; };
+      let c = cache[name]; if (!c) { const sw = G.surface(name, 'wall'), sf = G.surface(name, 'floor'); c = cache[name] = { sw, sf, wall: G.canvas(1024, 1024, (x, w, h) => { x.scale(2, 2); w = h = 512; t.wall(x, w, h); if (name !== 'lobby') grime(x, w, h, name === 'hotel' || name === 'office' ? 0.7 : 1.4); sw.cavity(x); }), floor: G.canvas(1024, 1024, (x, w, h) => { x.scale(2, 2); w = h = 512; t.floor(x, w, h); if (name !== 'lobby') grime(x, w, h, 0.8); sf.cavity(x); }) }; const g = litter[name] = G.scatter(W, name, sf, c.floor); g.visible = false; hall.add(g); } return c; };
     // Prepare the lower floors while the title is up, so no stop has to wait
     W.warm = () => { const n = Object.keys(THEMES).find(k => !cache[k]); if (n) build(n); return !!n; };
     W.setDensity = d => { W.density = d; for (const n in litter) litter[n].userData.parts.forEach(p => { p.count = Math.round(p.userData.full * d); }); };
@@ -74,8 +74,8 @@
       if (theme === name) return; theme = W.theme = name; const t = THEMES[name], c = build(name); W.setDensity(W.density); for (const n in litter) litter[n].visible = n === name;
       [[wallM, c.wall, c.sw, 1], [floorM, c.floor, c.sf, c.sf.mean]].forEach(([m, cnv, sf, top]) => {
         const data = q => { const x = G.tex(q, 6, 1); x.colorSpace = THREE.NoColorSpace; return x; };
-        for (const k of ['map', 'normalMap', 'displacementMap']) if (m[k]) m[k].dispose();
-        m.map = G.tex(cnv, 6, 1); m.normalMap = data(sf.normal); m.displacementMap = data(sf.height); m.displacementScale = sf.scale; m.displacementBias = -sf.scale * top; m.needsUpdate = true; });
+        for (const k of ['map', 'normalMap', 'displacementMap', 'roughnessMap']) if (m[k]) m[k].dispose();
+        m.map = G.tex(cnv, 6, 1); m.normalMap = data(sf.normal); m.roughnessMap = data(sf.rough); m.displacementMap = data(sf.height); m.displacementScale = sf.scale; m.displacementBias = -sf.scale * top; m.needsUpdate = true; });
       ceilM.color.set(name === 'lobby' ? '#d9cdb4' : name === 'burnt' ? '#1a1512' : '#4d4a43'); doorM.color.set(t.door);
       pts.forEach(l => l.color.set(t.light)); W.power = t.power; W.lampColor = new THREE.Color(t.light);
       for (const n in dress) dress[n].visible = n === name;
@@ -85,13 +85,13 @@
 
     // Elevator car ------------------------------------------------------------
     const car = W.car = grp(scene);
-    const steel = new THREE.MeshLambertMaterial({ map: G.tex(G.canvas(256, 512, (c, w, h) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#7e827c'); g.addColorStop(0.5, '#666b66'); g.addColorStop(1, '#454944'); c.fillStyle = g; c.fillRect(0, 0, w, h); const r = G.rng(4); for (let i = 0; i < 900; i++) { c.fillStyle = r() > 0.5 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.07)'; c.fillRect(r() * w, 0, 1, h); } for (let i = 0; i < 16; i++) { c.strokeStyle = 'rgba(20,18,16,.5)'; c.lineWidth = 1 + r(); c.beginPath(); let x = r() * w, y = 150 + r() * 300; c.moveTo(x, y); c.lineTo(x + (r() - 0.5) * 60, y + r() * 60); c.stroke(); } G.blob(c, 60, 500, 90, 80, '#4a2a16', 0.7); G.blob(c, 220, 10, 100, 60, '#1a1714', 0.6); })) });
-    const panelM = new THREE.MeshLambertMaterial({ map: G.tex(G.canvas(256, 256, (c, w, h) => { c.fillStyle = '#4a3324'; c.fillRect(0, 0, w, h); const r = G.rng(6); for (let i = 0; i < 160; i++) { c.fillStyle = r() > 0.5 ? 'rgba(20,10,4,.25)' : 'rgba(140,95,60,.14)'; c.fillRect(0, r() * h, w, 1 + r() * 4); } grime(c, w, h, 0.4); })) });
+    const steel = G.mat('#ffffff', { metalness: 0.6, roughness: 0.42, normalMap: G.brushed(1, 1), envMapIntensity: 0.8, map: G.tex(G.canvas(256, 512, (c, w, h) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#7e827c'); g.addColorStop(0.5, '#666b66'); g.addColorStop(1, '#454944'); c.fillStyle = g; c.fillRect(0, 0, w, h); const r = G.rng(4); for (let i = 0; i < 900; i++) { c.fillStyle = r() > 0.5 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.07)'; c.fillRect(r() * w, 0, 1, h); } for (let i = 0; i < 16; i++) { c.strokeStyle = 'rgba(20,18,16,.5)'; c.lineWidth = 1 + r(); c.beginPath(); let x = r() * w, y = 150 + r() * 300; c.moveTo(x, y); c.lineTo(x + (r() - 0.5) * 60, y + r() * 60); c.stroke(); } G.blob(c, 60, 500, 90, 80, '#4a2a16', 0.7); G.blob(c, 220, 10, 100, 60, '#1a1714', 0.6); })) });
+    const panelM = mat('#4a2c19', { map: wood, roughness: 0.55, normalMap: G.grain(1, 1), normalScale: new THREE.Vector2(0.35, 0.35), envMapIntensity: 0.35 });
     const side = (x, ry) => { for (let i = 0; i < 3; i++) { const p = box(0.84, 1.36, 0.03, panelM, x, 1.62, 0.46 + i * 0.88); p.rotation.y = ry; car.add(p); const q = box(0.84, 0.76, 0.03, steel, x, 0.47, 0.46 + i * 0.88); q.rotation.y = ry; car.add(q); } const r = cyl(0.022, 0.022, 2.5, mat('#a5a9a3'), x * 0.93, 0.95, 1.3); r.rotation.x = PI / 2; car.add(r, box(0.02, 2.5, 2.8, mat('#1b1815'), x * 1.02, 1.25, 1.3)); };
     side(-1.12, PI / 2); side(1.12, PI / 2);
     const front = (w, h, x, y) => car.add(box(w, h, 0.07, steel, x, y, -0.02));
     front(0.42, 2.16, -0.96, 1.08); front(0.42, 2.16, 0.96, 1.08); front(2.34, 0.42, 0, 2.37);
-    car.add(box(2.3, 0.03, 2.8, new THREE.MeshLambertMaterial({ map: G.tex(G.canvas(128, 128, (c, w, h) => { c.fillStyle = '#26221e'; c.fillRect(0, 0, w, h); c.fillStyle = '#342e28'; for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) if ((x + y) % 2) c.fillRect(x * 16, y * 16, 16, 16); grime(c, w, h, 0.5); }), 2, 2) }), 0, -0.014, 1.3));
+    car.add(box(2.3, 0.03, 2.8, mat('#fff', { roughness: 0.5, map: G.tex(G.canvas(128, 128, (c, w, h) => { c.fillStyle = '#26221e'; c.fillRect(0, 0, w, h); c.fillStyle = '#342e28'; for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) if ((x + y) % 2) c.fillRect(x * 16, y * 16, 16, 16); grime(c, w, h, 0.5); }), 2, 2) }), 0, -0.014, 1.3));
     car.add(box(2.3, 0.04, 2.8, mat('#2a2825'), 0, 2.56, 1.3), box(1.56, 0.012, 0.16, mat('#8d918a'), 0, 0.003, -0.09));
     const tube = W.carTube = new THREE.MeshBasicMaterial({ color: '#dfe8cf' }); car.add(box(0.9, 0.02, 0.24, tube, 0, 2.53, 1.05));
     const carLight = W.carLight = new THREE.PointLight('#e2ecc8', 3.2, 6, 1.6); carLight.position.set(0, 2.3, 1.15); scene.add(carLight);
@@ -105,7 +105,7 @@
     W.jolt = 0;
     // floor number above the doors, and the button panel
     const numC = G.canvas(160, 64, () => {}), numT = G.tex(numC); car.add(box(0.56, 0.25, 0.03, mat('#111'), 0, 2.36, 0.025)); car.add(mesh(new THREE.PlaneGeometry(0.5, 0.2), new THREE.MeshBasicMaterial({ map: numT }), 0, 2.36, 0.042));
-    const padC = G.canvas(160, 512, () => {}), padT = G.tex(padC), padM = new THREE.MeshLambertMaterial({ map: padT, emissive: '#fff', emissiveMap: padT, emissiveIntensity: 0.16 }); car.add(box(0.27, 0.86, 0.02, mat('#898d86'), 0.93, 1.3, 0.024)); car.add(mesh(new THREE.PlaneGeometry(0.25, 0.8), padM, 0.93, 1.3, 0.036));
+    const padC = G.canvas(160, 512, () => {}), padT = G.tex(padC), padM = mat('#fff', { roughness: 0.45, map: padT, emissive: '#fff', emissiveMap: padT, emissiveIntensity: 0.16 }); car.add(box(0.27, 0.86, 0.02, mat('#898d86'), 0.93, 1.3, 0.024)); car.add(mesh(new THREE.PlaneGeometry(0.25, 0.8), padM, 0.93, 1.3, 0.036));
     let shown = null;
     W.setFloor = (n, moving, held) => {
       const key = n + '|' + moving + '|' + held; if (key === shown) return; shown = key;
@@ -126,14 +126,14 @@
       [[0, 7.2, 1], [1, 6.4, fv], [2, 3.4, 0.6 + fv * 0.4]].forEach(([i, p, v]) => { pts[i].intensity = pts[i].position.z < W.lightCut ? 0 : p * b * v; });
       if (W.embers) W.embers.color.setRGB(1.4 + Math.sin(t * 3) * 0.5, 0.35, 0.06);
       carLight.intensity = 3.0 * W.carDim * (W.flicker > 0.3 ? 0.55 + fv * 0.45 : 1); tube.color.setRGB(1.3 * W.carDim, 1.4 * W.carDim, 1.1 * W.carDim);
-      spill.intensity = 1.9 * W.doorK * W.carDim * (theme === 'lobby' ? 0 : 1) * (1 - W.black * 0.8) * (W.lightCut > -5 ? 0.12 : 1);
+      spill.intensity = 3.6 * W.doorK * W.carDim * (theme === 'lobby' ? 0 : 1) * (1 - W.black * 0.8) * (W.lightCut > -5 ? 0.12 : 1);
       hemi.intensity = theme === 'lobby' ? 1.1 : 0.2 * (0.4 + 0.6 * b) * (W.lightCut > -3 ? 0.4 : 1);
       W.sideDoors.forEach(d => { d.open += (d.target - d.open) * Math.min(1, dt * 4); d.piv.rotation.y = d.open * 1.75; });
       W.jolt *= Math.exp(-dt * 14); W.setDoors(W.doorK);
     };
 
     // The picture: drawn small, then scaled up with grain and dither ----------
-    const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.NearestFilter });
+    const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
     const post = new THREE.ShaderMaterial({
       depthTest: false, depthWrite: false,
       uniforms: { tex: { value: rt.texture }, res: { value: new THREE.Vector2() }, t: { value: 0 }, red: { value: 0 }, fade: { value: 0 }, white: { value: 0 }, grain: { value: 1 }, warp: { value: 0 } },
@@ -141,18 +141,21 @@
       fragmentShader: `varying vec2 u;uniform sampler2D tex;uniform vec2 res;uniform float t,red,fade,white,grain,warp;
         float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
         float b4(vec2 p){vec2 q=mod(floor(p),4.);float a=mod(q.x,2.),b=mod(q.y,2.),c=floor(q.x/2.),d=floor(q.y/2.);return (4.*mod(a+b*2.-a*b*4.+4.,4.)+mod(c+d*2.-c*d*4.+4.,4.))/16.;}
-        void main(){vec2 p=u;p.x+=warp*.02*sin(p.y*38.+t*40.);vec2 d=(p-.5);float r=dot(d,d);float ca=.0012+r*.004+warp*.012;
+        void main(){vec2 p=u;p.x+=warp*.02*sin(p.y*38.+t*40.);vec2 d=(p-.5);float r=dot(d,d);float ca=.0004+r*.0032+warp*.012;
         vec3 c=vec3(texture2D(tex,p+d*ca).r,texture2D(tex,p).g,texture2D(tex,p-d*ca).b);
         vec3 bl=vec3(0.);for(int i=0;i<8;i++){float a=float(i)*.785;bl+=max(texture2D(tex,p+vec2(cos(a),sin(a))*vec2(res.y/res.x,1.)*.018).rgb-.75,0.);}c+=bl*.07;
         c*=1.25;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);c=pow(clamp(c,0.,1.),vec3(1./2.2));
         float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,.86);c=mix(c,vec3(l*1.5,l*.12,l*.08),red);
-        c*=1.-smoothstep(.12,.62,r)*.85;c+=(h(u*res+fract(t)*91.)-.5)*.075*grain;
-        c=floor(c*30.+b4(u*res))/30.;c=mix(c,vec3(0.),fade);c=mix(c,vec3(1.,.97,.9),white);gl_FragColor=vec4(c,1.);}` });
+        c*=1.-smoothstep(.12,.62,r)*.85;c+=(h(u*res+fract(t)*91.)-.5)*.05*grain;
+        c=floor(c*90.+b4(u*res))/90.;c=mix(c,vec3(0.),fade);c=mix(c,vec3(1.,.97,.9),white);gl_FragColor=vec4(c,1.);}` });
     const qs = new THREE.Scene(), qc = new THREE.Camera(), qm = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post); qm.frustumCulled = false; qs.add(qm);
     W.post = post.uniforms;
+    // Picture quality. Auto starts high and steps down if frames come slowly.
+    const LEVELS = [{ size: 640, density: 0.25 }, { size: 960, density: 0.6 }, { size: 1440, density: 1 }]; W.level = 2; W.Q = LEVELS[2];
+    W.setQuality = n => { W.level = n; W.Q = LEVELS[n]; W.setDensity(W.Q.density); W.resize(); };
     W.look = { yaw: 0, pitch: 0, x: 0, y: 1.58, z: 1.86, shake: 0, roll: 0 };
     W.resize = () => {
-      const w = cv.clientWidth || 640, h = cv.clientHeight || 360, k = Math.min(1, 760 / Math.max(w, h) * (w < h ? 1.25 : 1.1));
+      const w = cv.clientWidth || 640, h = cv.clientHeight || 360, dpr = Math.min(2, window.devicePixelRatio || 1), k = Math.min(dpr, W.Q.size / Math.max(w, h));
       const rw = Math.max(2, Math.round(w * k)), rh = Math.max(2, Math.round(h * k)); gl.setSize(rw, rh, false); rt.setSize(rw, rh); W.post.res.value.set(rw, rh);
       cam.aspect = w / h; const need = 2 * Math.atan(Math.tan(0.41) / cam.aspect) * 180 / PI; cam.fov = Math.max(56, Math.min(80, need)); cam.updateProjectionMatrix();
     };
