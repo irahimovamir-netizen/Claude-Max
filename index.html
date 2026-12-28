@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Doors Closing</title>
+<meta name="claude:search" content="Doors Closing is a first-person 3D horror game in the browser. The player rides an elevator from floor 50 to floor 1, lets residents walk in, and presses one button to close the doors on monsters. Twenty people to rescue, twenty monsters, seven of which disguise themselves as people. Dark, grainy, retro survival horror look with jump scares; an elevator anomaly game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0d0b">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<link href="css/style.css" rel="stylesheet">
+</head>
+<body data-state="boot">
+<canvas id="view" aria-label="View from inside the elevator"></canvas>
+<p id="boot">The elevator is coming.</p>
+
+<div id="hudbar" hidden>
+  <div id="stats">
+    <p id="where"><small>Floor</small><b id="floor">50</b></p>
+    <p id="aboard"><small>Aboard</small><b><span id="count">0</span><i>/20</i></b></p>
+  </div>
+  <div id="tools">
+    <button type="button" class="tool" data-sound aria-pressed="true"><span>Sound on</span></button>
+    <button type="button" class="tool" id="pausebtn">Pause</button>
+  </div>
+  <p id="hint" role="status"></p>
+  <p id="sub" aria-live="polite"></p>
+  <button type="button" id="skip" class="btn" hidden>Skip</button>
+  <button type="button" id="close" disabled aria-keyshortcuts="Space">
+    <svg viewBox="0 0 60 36" aria-hidden="true"><path d="M2 4 22 18 2 32ZM58 4 38 18 58 32Z"/><path d="M28 2h4v32h-4z"/></svg>
+    <span>Close</span>
+  </button>
+</div>
+
+<section id="title" class="overlay" hidden>
+  <div class="sheet">
+    <h1>Doors Closing</h1>
+    <p class="lead">Fifty floors down. Twenty people are waiting for the elevator, and they are not the only ones.</p>
+    <div class="row">
+      <button type="button" id="start" class="btn main">Start the ride</button>
+      <button type="button" id="how" class="btn">How to play</button>
+      <button type="button" id="files-btn" class="btn">Case files</button>
+    </div>
+    <div class="row small">
+      <button type="button" class="btn flat" data-sound aria-pressed="true"><span>Sound on</span></button>
+      <button type="button" class="btn flat" data-calm aria-pressed="false"><span>Flashing full</span></button>
+      <p id="t-best"></p>
+    </div>
+    <p class="warn">Jump scares, loud sounds and flickering light. Best with headphones.</p>
+  </div>
+</section>
+
+<section id="rules" class="overlay solid" hidden>
+  <div class="page narrow">
+    <h2>How to play</h2>
+    <ul class="how">
+      <li><b>The doors open by themselves.</b> They stay open until you press Close.</li>
+      <li><b>Let people walk in.</b> Wait for the Aboard number to go up, then close.</li>
+      <li><b>Never let a monster in.</b> One is enough to end the ride for everybody.</li>
+      <li><b>Watch them all the way.</b> Some only look human until they are close. Some are right behind the person you are saving.</li>
+      <li><b>An empty hallway is not always empty.</b> A late resident may still come out. So may something else.</li>
+      <li><b>You only go down.</b> Anyone you leave stays there.</li>
+    </ul>
+    <dl class="keys">
+      <div><dt>Close the doors</dt><dd>Close button, Space or Enter</dd></div>
+      <div><dt>Pause</dt><dd>Pause button, P or Esc</dd></div>
+      <div><dt>Sound</dt><dd>Sound button or M</dd></div>
+      <div><dt>Ride again</dt><dd>R on the result screen</dd></div>
+    </dl>
+    <button type="button" id="rules-back" class="btn main">Back</button>
+  </div>
+</section>
+
+<section id="pause" class="overlay dim" hidden>
+  <div class="menu">
+    <h2>Between floors</h2>
+    <button type="button" id="resume" class="btn main">Resume</button>
+    <button type="button" id="restart" class="btn">Restart from floor 50</button>
+    <button type="button" id="p-how" class="btn">How to play</button>
+    <button type="button" class="btn" data-sound aria-pressed="true"><span>Sound on</span></button>
+    <button type="button" class="btn" data-calm aria-pressed="false"><span>Flashing full</span></button>
+    <button type="button" id="quit" class="btn">Quit to title</button>
+  </div>
+</section>
+
+<section id="files" class="overlay solid" hidden>
+  <div class="page">
+    <div class="head"><h2>Case files</h2><button type="button" id="files-back" class="btn">Back</button></div>
+    <div class="tabs" role="tablist"><button type="button" role="tab" id="tab-m" aria-selected="true">Monsters</button><button type="button" role="tab" id="tab-h" aria-selected="false">Residents</button></div>
+    <div class="head"><p id="f-note"></p><button type="button" id="reveal" class="btn flat">Show all 20</button></div>
+    <ul id="f-grid" class="grid big"></ul>
+  </div>
+</section>
+
+<section id="result" class="overlay solid" hidden>
+  <div class="page">
+    <div class="top">
+      <div>
+        <h2 id="r-title"></h2><p id="r-text" class="lead"></p>
+        <p class="score"><b id="r-num">0</b><span id="r-label"></span></p>
+        <div class="row"><button type="button" id="again" class="btn main">Ride again</button><button type="button" id="copy" class="btn">Copy result</button><button type="button" id="r-files" class="btn">Case files</button><button type="button" id="home" class="btn">Title screen</button></div>
+        <p id="r-best"></p>
+      </div>
+      <figure id="r-killer" hidden><img id="k-img" alt="" width="176" height="220"><figcaption><b id="k-name"></b><span id="k-tell"></span></figcaption></figure>
+    </div>
+    <ul id="r-grid" class="grid"></ul>
+  </div>
+</section>
+
+<script src="vendor/three.min.js"></script>
+<script src="js/faces.js"></script>
+<script src="js/figures.js"></script>
+<script src="js/roster.js"></script>
+<script src="js/world.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
