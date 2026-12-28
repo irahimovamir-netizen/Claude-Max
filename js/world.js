@@ -33,8 +33,10 @@
     const hall = W.hall = grp(scene), cache = {}; W.brass = mat('#a5884a'); W.crownM = mat('#6a6355');
     const wallM = new THREE.MeshLambertMaterial(), floorM = new THREE.MeshLambertMaterial(), ceilM = new THREE.MeshLambertMaterial(), doorM = new THREE.MeshLambertMaterial(), trim = mat('#1c1511');
     const plane = (w, h, m, x, y, z, rx, ry) => { const p = mesh(new THREE.PlaneGeometry(w, h, Math.max(1, w | 0), Math.max(1, h | 0)), m, x, y, z); p.rotation.set(rx || 0, ry || 0, 0); hall.add(p); return p; };
-    plane(HALL, HH, wallM, -HW, HH / 2, -HALL / 2 - 0.16, 0, PI / 2); plane(HALL, HH, wallM, HW, HH / 2, -HALL / 2 - 0.16, 0, -PI / 2);
-    plane(HW * 2, HALL, floorM, 0, 0, -HALL / 2 - 0.16, -PI / 2); plane(HW * 2, HALL, ceilM, 0, HH, -HALL / 2 - 0.16, PI / 2);
+    const relief = (geo, m, x, y, rx, ry, rz) => { const p = mesh(geo, m, x, y, -HALL / 2 - 0.16); p.rotation.set(rx, ry, rz); hall.add(p); return p; };
+    W.wallL = relief(G.sheet(HALL, HH, 340, 110, false), wallM, -HW, HH / 2, 0, PI / 2, 0); W.wallR = relief(G.sheet(HALL, HH, 340, 110, true), wallM, HW, HH / 2, 0, -PI / 2, 0);
+    // the floor sheet runs along the hall too: turn it so its length points away
+    W.floor = relief(G.sheet(HALL, HW * 2, 320, 100, false), floorM, 0, 0, -PI / 2, 0, PI / 2); plane(HW * 2, HALL, ceilM, 0, HH, -HALL / 2 - 0.16, PI / 2);
     plane(HW * 2, HH, new THREE.MeshLambertMaterial({ color: '#4c473c' }), 0, HH / 2, -HALL - 0.1);
     // the far door, always there, never opened
     const far = grp(hall, 0, 0, -HALL - 0.04); { const l = G.doorLeaf(doorM, W.brass, trim); l.position.y = 1.02; far.add(l, G.doorCase(trim)); }
@@ -64,8 +66,11 @@
     let theme;
     W.setTheme = name => {
       if (theme === name) return; theme = W.theme = name; const t = THEMES[name];
-      const c = cache[name] = cache[name] || { wall: G.canvas(512, 512, (x, w, h) => { t.wall(x, w, h); if (name !== 'lobby') grime(x, w, h, name === 'hotel' || name === 'office' ? 0.7 : 1.4); }), floor: G.canvas(512, 512, (x, w, h) => { t.floor(x, w, h); if (name !== 'lobby') grime(x, w, h, 0.8); }) };
-      [[wallM, c.wall, 6, 1], [floorM, c.floor, 1, 6]].forEach(([m, cnv, a, b]) => { if (m.map) m.map.dispose(); m.map = G.tex(cnv, a, b); m.needsUpdate = true; });
+      let c = cache[name]; if (!c) { const sw = G.surface(name, 'wall'), sf = G.surface(name, 'floor'); c = cache[name] = { sw, sf, wall: G.canvas(512, 512, (x, w, h) => { t.wall(x, w, h); if (name !== 'lobby') grime(x, w, h, name === 'hotel' || name === 'office' ? 0.7 : 1.4); sw.cavity(x); }), floor: G.canvas(512, 512, (x, w, h) => { t.floor(x, w, h); if (name !== 'lobby') grime(x, w, h, 0.8); sf.cavity(x); }) }; }
+      [[wallM, c.wall, c.sw, 1], [floorM, c.floor, c.sf, c.sf.mean]].forEach(([m, cnv, sf, top]) => {
+        const data = q => { const x = G.tex(q, 6, 1); x.colorSpace = THREE.NoColorSpace; return x; };
+        for (const k of ['map', 'normalMap', 'displacementMap']) if (m[k]) m[k].dispose();
+        m.map = G.tex(cnv, 6, 1); m.normalMap = data(sf.normal); m.displacementMap = data(sf.height); m.displacementScale = sf.scale; m.displacementBias = -sf.scale * top; m.needsUpdate = true; });
       ceilM.color.set(name === 'lobby' ? '#d9cdb4' : name === 'burnt' ? '#1a1512' : '#4d4a43'); doorM.color.set(t.door);
       pts.forEach(l => l.color.set(t.light)); W.power = t.power; W.lampColor = new THREE.Color(t.light);
       for (const n in dress) dress[n].visible = n === name;

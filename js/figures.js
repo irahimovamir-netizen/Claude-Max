@@ -222,7 +222,7 @@
   let shadowTex;
   G.blobShadow = function (r) {
     if (!shadowTex) shadowTex = new THREE.CanvasTexture(G.canvas(64, 64, c => { const g = c.createRadialGradient(32, 32, 2, 32, 32, 31); g.addColorStop(0, 'rgba(0,0,0,.85)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); }));
-    const m = mesh(new THREE.PlaneGeometry(r * 2, r * 2), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false }), 0, 0.012, 0);
+    const m = mesh(new THREE.PlaneGeometry(r * 2, r * 2), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false }), 0, 0.022, 0);
     m.rotation.x = -PI / 2; m.renderOrder = 1; return m;
   };
 
