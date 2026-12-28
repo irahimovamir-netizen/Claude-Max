@@ -36,7 +36,7 @@
     const fig = kind === 'human' ? G.makeHuman(spec) : G.makeMonster(spec, o.base);
     const a = Object.assign({ kind, spec, fig, x: 0, z: -12, wait: 0, speed: 2, amp: 1, phase: Math.random() * 6, reveal: 0, hop: 0, st: {}, done: false, gone: false, side: Math.random() < 0.5 ? -1 : 1 }, o);
     if (a.door != null) { const d = W.sideDoors[a.door]; a.z = d.z; a.hx = a.x; a.x = d.s * 1.75; a.fromDoor = d; a.turn = -d.s * PI / 2; }
-    fig.root.visible = a.wait <= 0; fig.root.position.set(a.x, 0, a.z); W.scene.add(fig.root); actors.push(a); tick(a, 0.001); return a;
+    G.castShadows(fig); fig.root.visible = a.wait <= 0; fig.root.position.set(a.x, 0, a.z); W.scene.add(fig.root); actors.push(a); tick(a, 0.001); return a;
   }
   function clearActors() { actors.forEach(a => G.disposeFigure(a.fig)); actors = []; }
   function tick(a, dt) {

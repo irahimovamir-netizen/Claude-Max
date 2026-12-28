@@ -221,6 +221,8 @@
     if (f.upright) f.upright.rotation.x = 1.5;
   };
 
+  G.castShadows = f => { f.root.traverse(o => { if (o.isMesh && o !== f.shadow && !o.material.transparent && o.material.colorWrite) { o.castShadow = o.receiveShadow = true; } }); if (f.shadow) { f.shadow.castShadow = false; f.shadow.material.opacity = G.shadowK || 1; } };
+
   let shadowTex;
   G.blobShadow = function (r) {
     if (!shadowTex) shadowTex = new THREE.CanvasTexture(G.canvas(64, 64, c => { const g = c.createRadialGradient(32, 32, 2, 32, 32, 31); g.addColorStop(0, 'rgba(0,0,0,.85)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); }));
