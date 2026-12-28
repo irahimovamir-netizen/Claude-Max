@@ -19,30 +19,6 @@
     return g;
   }
 
-  function headGeo(k) {
-    const g = new THREE.SphereGeometry(0.12, 30, 24), p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) {
-      let x = p.getX(i) / 0.12, y = p.getY(i) / 0.12, z = p.getZ(i) / 0.12;
-      if (y < 0) { const t = Math.pow(-y, 1.5); x *= 1 - 0.3 * t * (k || 1); z = z * (1 - 0.1 * t) + 0.09 * t; }
-      if (z > 0.2) { const e = Math.exp(-Math.pow((y - 0.1) / 0.14, 2)) * Math.exp(-Math.pow((Math.abs(x) - 0.42) / 0.17, 2)); z -= e * 0.07; z += Math.exp(-Math.pow((y + 0.62) / 0.16, 2)) * Math.exp(-(x * x) / 0.08) * 0.05; }
-      p.setXYZ(i, x * 0.12 * 0.83, y * 0.12 * 1.14, z * 0.12 * 0.96);
-    }
-    g.computeVertexNormals(); return g;
-  }
-
-  function hand(m, o) {
-    o = o || {}; const g = new THREE.Group(), L = o.finger || 0.055, n = o.fingers || 4;
-    g.add(ball(0.042, m, 0, -0.035, 0, 0.62, 1.15, 0.95));
-    for (let i = 0; i < n; i++) { // three joints to a finger
-      const k = (i - (n - 1) / 2), f = grp(g, 0, -0.072, k * 0.021); f.rotation.x = k * -(o.spread || 0.06); f.rotation.z = (o.curl || 0) + 0.04;
-      const a = L * 0.45, b = L * 0.32, c = L * 0.27; f.add(ball(0.0108, m), cyl(0.0098, 0.0085, a, m, 0, -a / 2, 0, 8), ball(0.0092, m, 0, -a, 0)); const f2 = grp(f, 0, -a, 0); f2.rotation.x = -0.16; f2.rotation.z = 0.1; f2.add(cyl(0.0085, 0.0075, b, m, 0, -b / 2, 0, 8), ball(0.008, m, 0, -b, 0)); const f3 = grp(f2, 0, -b, 0); f3.rotation.x = -0.12; f3.add(cyl(0.0074, 0.006, c, m, 0, -c / 2, 0, 8), ball(0.0061, m, 0, -c, 0));
-      if (o.claw) { const w = cone(0.0085, o.claw, o.clawMat || m, 0, -c - o.claw / 2, 0, 8); w.rotation.x = PI; f3.add(w); } else f3.add(ball(0.0052, G.nail || (G.nail = mat('#c9a596')), 0.0035, -c * 0.8, 0, 0.5, 1.2, 0.9));
-    }
-    const th = cyl(0.011, 0.008, 0.05, m, 0, -0.045, 0.045, 6); th.rotation.x = -0.7; g.add(th);
-    return G.bake(g);
-  }
-  G.hand = hand;
-
   // One mesh of many tapered strands. pts: [x,y,z,len,tiltX,tiltZ]
   function strands(pts, m, r) {
     const pos = [], idx = [], nor = [];
@@ -60,24 +36,6 @@
   }
   G.strands = strands;
 
-  function hair(head, h, seed) {
-    if (!h || h.style === 'none') return;
-    const m = mat(h.color, { roughness: 0.48 }), S = h.style, r = G.rng(seed || 3);
-    const cap = (k, th, tilt, y) => { const c = mesh(new THREE.SphereGeometry(0.12 * k, 22, 12, 0, PI * 2, 0, th), m, 0, y || 0.008, -0.008); c.scale.set(0.87, 1.12, 1); c.rotation.x = tilt; head.add(c); };
-    if (S === 'balding') { for (const s of [-1, 1]) head.add(ball(0.045, m, s * 0.085, 0.015, -0.035, 0.5, 1, 1.2)); head.add(ball(0.09, m, 0, 0.0, -0.05, 1, 0.7, 0.75)); return; }
-    cap(1.09, PI * 0.5, -0.42, 0.014);
-    if (S === 'short') cap(1.12, PI * 0.36, -0.12, 0.012);
-    if (S === 'curly') for (let i = 0; i < 46; i++) { const a = r() * PI * 2, e = r() * 1.25, x = Math.cos(a) * Math.sin(e), z = Math.sin(a) * Math.sin(e); if (z > 0.55 && e > 0.8) continue; head.add(ball(0.028 + r() * 0.014, m, x * 0.115, 0.03 + Math.cos(e) * 0.115, z * 0.115 - 0.02)); }
-    if (S === 'bun') { head.add(ball(0.052, m, 0, 0.125, -0.075)); cap(1.12, PI * 0.38, -0.3, 0.01); }
-    if (S === 'pony') { const t = strands(Array.from({ length: 18 }, () => [(r() - 0.5) * 0.05, 0.075, -0.125 - r() * 0.03, 0.26, -0.2, (r() - 0.5) * 0.2]), m, 0.014); head.add(t); }
-    if (S === 'long' || S === 'bob') {
-      const L = S === 'bob' ? 0.22 : 0.38, p = [];
-      for (let i = 0; i < 64; i++) { const a = 0.95 + (i / 63) * (PI * 2 - 1.9), x = Math.sin(a) * 0.105, z = Math.cos(a) * 0.112; p.push([x * 0.72, 0.095, z * 0.72 - 0.018, L * (0.85 + r() * 0.25), 0, 0, 0.42]); }
-      head.add(strands(p, m, 0.014));
-    }
-  }
-  G.hair = hair;
-
   const HATS = {
     nurse(h) { const m = mat('#e9e6dc'); h.add(box(0.15, 0.06, 0.05, m, 0, 0.142, 0.045), box(0.035, 0.012, 0.004, mat('#a32020'), 0, 0.146, 0.072), box(0.012, 0.035, 0.004, mat('#a32020'), 0, 0.146, 0.072)); },
     chef(h) { const m = mat('#e8e4d8'); h.add(cyl(0.108, 0.104, 0.09, m, 0, 0.13, -0.01, 18)); for (let i = 0; i < 7; i++) h.add(ball(0.06, m, Math.cos(i * 0.9) * 0.065, 0.2, Math.sin(i * 0.9) * 0.065 - 0.01)); },
@@ -85,7 +43,7 @@
     guard(h, c) { HATS.cap(h, c); h.add(cyl(0.135, 0.105, 0.035, mat(c), 0, 0.152, -0.008, 18), ball(0.018, mat('#c8a546'), 0, 0.118, 0.1, 1, 1.2, 0.4)); },
     hard(h, c) { const m = mat(c); const d = mesh(new THREE.SphereGeometry(0.13, 20, 10, 0, PI * 2, 0, PI / 2), m, 0, 0.065, -0.005); h.add(d, cyl(0.15, 0.152, 0.012, m, 0, 0.066, 0.012, 22), box(0.03, 0.02, 0.22, m, 0, 0.19, -0.005)); },
     fire(h) { const m = mat('#7f1d17'); h.add(mesh(new THREE.SphereGeometry(0.132, 20, 10, 0, PI * 2, 0, PI / 2), m, 0, 0.062, -0.005), cyl(0.155, 0.17, 0.014, m, 0, 0.062, -0.03, 22), box(0.02, 0.05, 0.2, m, 0, 0.185, -0.01), box(0.07, 0.07, 0.012, mat('#c8a546'), 0, 0.12, 0.122)); },
-    scarf(h, c) { const m = mat(c); const d = mesh(new THREE.SphereGeometry(0.135, 20, 14, 0, PI * 2, 0, PI * 0.62), m, 0, 0.006, -0.016); d.rotation.x = -0.62; d.scale.set(0.92, 1.08, 1); h.add(d, ball(0.03, m, 0, -0.142, 0.075, 1.3, 1, 0.8)); },
+    scarf(h, c) { const m = mat(c); const d = mesh(new THREE.SphereGeometry(0.135, 20, 14, 0, PI * 2, 0, PI * 0.62), m, 0, 0.006, -0.016); d.rotation.x = -0.62; d.scale.set(0.74, 0.96, 0.98); h.add(d, ball(0.022, m, 0, -0.128, 0.078, 1.3, 1, 0.8)); },
     beanie(h, c) { const m = mat(c); h.add(mesh(new THREE.SphereGeometry(0.133, 20, 10, 0, PI * 2, 0, PI * 0.48), m, 0, 0.03, -0.01), cyl(0.125, 0.122, 0.035, mat(G.shade(c, 0.15)), 0, 0.052, -0.008, 20)); },
     party(h) { const c = cone(0.06, 0.17, mat('#d6b23c'), 0, 0.2, 0, 16); c.rotation.z = -0.15; h.add(c, ball(0.02, mat('#b32a2a'), 0.013, 0.29, 0)); },
     towel(h, c) { const m = mat(c); h.add(ball(0.13, m, 0, 0.09, -0.02, 1, 0.72, 1), ball(0.075, m, 0.02, 0.17, 0.02, 1, 0.8, 1)); },
@@ -122,7 +80,7 @@
 
   // --- The person builder -------------------------------------------------------
   G.person = function (s) {
-    const d = Object.assign({ leg: 0.88, torso: 0.5, neck: 0.03, arm: 0.54, w: 1, belly: 0, head: 1.14, limb: 1, scale: 1 }, s.dims);
+    const d = Object.assign({ leg: 0.88, torso: 0.5, neck: 0.03, arm: 0.54, w: 1, belly: 0, head: G.HEAD, limb: 1, scale: 1 }, s.dims);
     const f = { spec: s, root: new THREE.Group(), j: {}, hold: {}, mutate: {}, extra: [] }, j = f.j;
     const body = grp(f.root); f.body = body; body.scale.setScalar(d.scale);
     const face = Object.assign({ skin: '#c99b7d', age: 0.2 }, s.face);
@@ -147,18 +105,20 @@
     // head
     j.neck = grp(j.spine, 0, tl * 0.985, 0);
     f.neckMesh = cyl(0.05, 0.062, d.neck + 0.08, skinTex, 0, d.neck / 2 - 0.01, -0.005); j.neck.add(f.neckMesh);
-    j.head = grp(j.neck, 0, d.neck + 0.115, 0.012); j.head.scale.setScalar(d.head);
-    f.face = face; f.faceCanvas = G.canvas(1024, 512, c => G.paintFace(c, face)); f.faceTex = G.tex(f.faceCanvas);
-    f.repaint = m => { if (f.wet && m && (m.slip || m.eyes || m.grin)) f.wet.forEach(e => { e.visible = false; }); G.paintFace(f.faceCanvas.getContext('2d'), face, m); f.faceTex.needsUpdate = true; };
-    f.headMat = G.skinMat({ map: f.faceTex, normalMap: G.pores(5, 3), normalScale: new THREE.Vector2(0.45, 0.45) });
-    f.headMesh = mesh(headGeo(s.jaw), f.headMat); j.head.add(f.headMesh);
-    if (!face.blank && !s.noNose) { const nm = mat(face.clown ? '#a81c1c' : G.shade(face.skin, -0.06)); if (face.clown) j.head.add(ball(0.027, nm, 0, -0.02, 0.128)); else { const n = cone(0.018, 0.055, nm, 0, -0.008, 0.115, 10); n.rotation.x = -0.22; j.head.add(n, ball(0.0155, nm, 0, -0.031, 0.121, 1.15, 0.8, 0.9)); } f.nose = j.head.children.slice(1); }
-    // a wet film over each eye, so it catches the lamps
-    if (!face.blank && !face.noEyes) { const wet = mat('#0b0b0b', { transparent: true, opacity: 0.22, roughness: 0.03, envMapIntensity: 2, depthWrite: false }); f.wet = [-1, 1].filter(x => !(face.bandage && x < 0)).map(x => { const e = ball(0.0125, wet, x * 0.0355, 0.0085, 0.0905, 1.25, 0.62, 1); j.head.add(e); return e; }); }
-    if (!s.noEars) for (const x of [-1, 1]) { const e = grp(j.head, x * 0.103, -0.004, -0.012); e.rotation.y = -x * 0.35; e.add(ball(0.024, skinTex, 0, 0, 0, 0.3, 1.2, 0.8), mesh(new THREE.TorusGeometry(0.019, 0.0055, 8, 18), skinTex, x * 0.004, 0.004, 0).rotateY(PI / 2), ball(0.0105, skinTex, x * 0.002, -0.026, 0.004, 0.6, 1, 0.9), ball(0.008, mat(G.shade(face.skin, -0.6)), x * 0.005, 0, 0.005, 0.4, 1.2, 1)); }
-    f.hairStart = j.head.children.length; hair(j.head, s.hair, s.seed);
-    if (s.hat) HATS[s.hat](j.head, s.hatColor || '#22304a');
-    if (s.glasses) { const m = mat('#17130f'); for (const x of [-1, 1]) j.head.add(mesh(new THREE.TorusGeometry(0.025, 0.0035, 6, 18), m, x * 0.037, 0.012, 0.114), mesh(new THREE.CircleGeometry(0.024, 14), new THREE.MeshBasicMaterial({ color: '#cfe0dd', transparent: true, opacity: 0.16, depthWrite: false }), x * 0.037, 0.012, 0.115)); j.head.add(box(0.02, 0.004, 0.004, m, 0, 0.014, 0.116)); }
+    f.headY = d.neck + 0.1 * Math.min(1, 0.4 + d.head * 0.6); j.head = grp(j.neck, 0, f.headY, 0.012); j.head.scale.setScalar(d.head);
+    f.face = face; if (s.hair && !/none|balding/.test(s.hair.style)) face.hairline = G.shade(s.hair.color, -0.25); f.faceCanvas = G.canvas(2048, 1024, c => G.paintFace(c, face)); f.faceTex = G.tex(f.faceCanvas); f.faceTex.anisotropy = 8;
+    const maps = G.faceMaps(face.photo ? -1 : face.age || 0), hs = { face, jaw: s.jaw, female: s.female, small: s.small && s.dims && s.dims.scale < 0.8, noNose: s.noNose, hair: s.hair };
+    f.headMat = G.skinMat({ map: f.faceTex, normalMap: maps.n, roughnessMap: maps.r, roughness: 1, normalScale: new THREE.Vector2(0.8, 0.8) }, { tile: 15, aspect: 0.56, pore: 0.3, bump: face.photo ? 0.75 : 0.25 }); if (face.photo && !G.PHOTO[face.photo].im) G.whenPhotos(() => f.repaint(f.lastMask));
+    const hg = G.headGeometry(hs); f.headMesh = mesh(hg, f.headMat); j.head.add(f.headMesh);
+    // eyes, brows, lashes: rebuilt whenever the face itself changes shape
+    const features = S => { (f.parts || []).forEach(p => { if (p.parent) p.parent.remove(p); if (!p.geometry.userData.shared) p.geometry.dispose(); p.material.dispose(); }); f.eyes = G.makeEyes(S, face); const h = G.faceHair(S, hs); f.brows = h.brows; f.lashes = h.lashes; f.lashY = 0.008; f.parts = f.eyes.flatMap(e => [e.ball, e.film]).concat(Object.values(h)); f.parts.forEach(p => { p.castShadow = false; p.receiveShadow = true; p.layers.mask = f.headMesh.layers.mask; j.head.add(p); }); };
+    features(hg.userData.S); f.nose = [];
+    f.repaint = m => { m = m || {}; f.lastMask = m; G.paintFace(f.faceCanvas.getContext('2d'), face, m); f.faceTex.needsUpdate = true; if (!f.headMesh.parent) return; const key = JSON.stringify([m.slip || 0, face.eyeH, face.eyeW, face.pupil, face.iris, face.worry]); if (key === f.shape) return; const old = f.headMesh.geometry, first = f.shape == null && !m.slip; f.shape = key; if (first && !m.grin) return; const g = G.headGeometry(hs, m.slip || 0.0001); f.headMesh.geometry = g; f.headMesh.updateMorphTargets(); if (!old.userData.shared) old.dispose(); features(g.userData.S); };
+    if (face.clown) { const n = ball(0.0225, mat('#a81c1c', { roughness: 0.3 }), 0, -0.036, 0.128); j.head.add(n); f.nose.push(n); }
+    if (!s.noEars) for (const x of [-1, 1]) { const e = mesh(G.ear(x > 0 ? 'L' : 'R'), G.skinMat({ color: face.skin, vertexColors: true }, { sss: 1.6, tile: 4 }), x * 0.079, -0.007, -0.006); e.rotation.set(-0.12, -x * 0.32, -x * 0.08); e.scale.setScalar(0.96); j.head.add(e); }
+    G.hair(j.head, s.hair, s.seed, s.hat && s.hat !== 'veil' && s.hat !== 'nurse' && s.hat !== 'party');
+    const bareHead = j.head.children.length; if (s.hat) HATS[s.hat](j.head, s.hatColor || '#22304a');
+    if (s.glasses) { const m = mat('#17130f', { roughness: 0.3 }), z0 = 0.004; for (const x of [-1, 1]) j.head.add(mesh(new THREE.TorusGeometry(0.0235, 0.0014, 8, 32), m, x * 0.0335, 0.004, 0.118), mesh(new THREE.CircleGeometry(0.023, 24), new THREE.MeshBasicMaterial({ color: '#cfe0dd', transparent: true, opacity: 0.045, depthWrite: false }), x * 0.0335, 0.004, 0.118)); j.head.add(box(0.021, 0.0025, 0.0025, m, 0, 0.007, 0.119)); for (const x of [-1, 1]) { const t = box(0.0022, 0.003, 0.125, m, x * 0.0705, 0.008, 0.055); t.rotation.y = x * 0.2; j.head.add(t); } }
     if (s.beard) { const b = strands(Array.from({ length: 44 }, (_, i) => { const a = (i / 43 - 0.5) * 2.7; return [Math.sin(a) * 0.082, -0.052 - Math.cos(a) * 0.012, Math.cos(a) * 0.1 + 0.004, s.beardLen || 0.09, -0.05, -Math.sin(a) * 0.25]; }), mat(s.beard), 0.013); j.head.add(b); }
     if (s.mask) { const m = mat(s.mask); const k = mesh(new THREE.SphereGeometry(0.118, 18, 10, 0.25, PI - 0.5, PI * 0.5, PI * 0.3), m, 0, -0.004, 0.006); k.scale.set(0.9, 1.12, 1.05); j.head.add(k); }
     // arms and legs
@@ -167,7 +127,7 @@
     [['L', 1], ['R', -1]].forEach(([n, x]) => {
       const sh = j['sh' + n] = grp(j.spine, x * (0.163 * W - fem * 0.016), tl * 0.85, 0); sh.add(limb(al, 0.05 * q, 0.041 * q, sleeveM, foreM)); sh.rotation.z = x * 0.12;
       const el = j['el' + n] = grp(sh, 0, -al, 0); el.add(limb(al * 0.92, 0.041 * q, 0.028 * q, foreM, skinTex));
-      const ha = j['ha' + n] = grp(el, 0, -al * 0.92, 0); ha.add(hand(s.gloves ? mat(s.gloves) : skinTex, s.hand));
+      const ha = j['ha' + n] = grp(el, 0, -al * 0.92, 0); ha.userData.m = s.gloves ? G.cloth(s.gloves, { roughness: 0.7 }) : skinTex;
       const th = j['th' + n] = grp(j.hips, x * 0.082 * W, -0.02, 0); th.add(limb(ll, 0.077 * q, 0.055 * q, legM));
       const kn = j['kn' + n] = grp(th, 0, -ll, 0); kn.add(limb(ll, 0.054 * q, 0.037 * q, legM));
       const ft = grp(kn, 0, -ll, 0); if (s.barefoot) { ft.add(ball(0.045, skinTex, 0, -0.022, 0.045, 0.8, 0.62, 1.8)); for (let i = 0; i < 5; i++) ft.add(ball(0.0125 - i * 0.0012, skinTex, x * (-0.024 + i * 0.0125), -0.036, 0.128 - i * i * 0.0022, 1, 0.8, 1.4)); }
@@ -181,9 +141,12 @@
     }
     if (s.apron) j.spine.add(mesh(new THREE.CylinderGeometry(0.172, 0.2, 0.75, 16, 1, true, -0.85, 1.7), mat(s.apron, { side: THREE.DoubleSide }), 0, -0.05, 0.015));
     (s.props || []).forEach(p => Array.isArray(p) ? PROPS[p[0]](f, p[1]) : PROPS[p](f));
+    j.head.children.slice(bareHead).forEach(c => { if (s.hat !== 'scarf') { c.position.multiplyScalar(0.92); c.position.y -= 0.004; c.scale.multiplyScalar(0.92); } });
+    // hands last: they close around whatever was put in them
+    for (const n of ['L', 'R']) { const h = j['ha' + n], held = h.children.length > 0 && !s.gloves, o = Object.assign({ pose: held ? 'grip' : f.hold[n] ? 'hold' : 'rest' }, s.hand); h.add(G.hand(h.userData.m, o, n)); }
     f.focus = j.head;
     f.shadow = G.blobShadow(0.42 * d.w); f.root.add(f.shadow);
-    f.tick = (t, dt, st) => G.walk(f, st);
+    f.tick = (t, dt, st) => { G.walk(f, st); G.live(f, st); };
     for (const n of ['L', 'R']) { G.bake(j['ft' + n]); weld(j['sh' + n]); weld(j['el' + n]); weld(j['th' + n]); weld(j['kn' + n]); }
     weld(j.hips); weld(j.spine);
     return f;
@@ -276,7 +239,7 @@
   };
 
   G.disposeFigure = function (f) {
-    f.root.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { const m = o.material; if (m.map && m.map !== shadowTex) m.map.dispose(); m.dispose(); } });
+    f.root.traverse(o => { if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose(); if (o.material) { const m = o.material; if (m.map && m.map !== shadowTex && !m.map.shared) m.map.dispose(); m.dispose(); } });
     if (f.root.parent) f.root.parent.remove(f.root);
   };
   G.V = V;

@@ -181,7 +181,7 @@
 
     // Portraits for the case files and the passenger list ----------------------
     const ps = new THREE.Scene(), pc = new THREE.PerspectiveCamera(30, 0.8, 0.05, 20), PW = 176, PH = 220, prt = new THREE.WebGLRenderTarget(PW, PH, { samples: 4 }), shots = {};
-    ps.background = new THREE.Color('#0d0f0d'); const pk = new THREE.PointLight('#fff0d8', 11, 12, 1.6); pk.position.set(-1.1, 2.3, 1.6); const pr = new THREE.PointLight('#7f9fb0', 6, 9, 1.6); pr.position.set(1.4, 1.7, -0.9); ps.add(pk, pr, new THREE.HemisphereLight('#fff', '#333', 0.32));
+    ps.background = new THREE.Color('#0d0f0d'); ps.environment = scene.environment; const pk = new THREE.PointLight('#fff0d8', 11, 12, 1.6); pk.position.set(-1.1, 2.3, 1.6); const pr = new THREE.PointLight('#7f9fb0', 6, 9, 1.6); pr.position.set(1.4, 1.7, -0.9); ps.add(pk, pr, new THREE.HemisphereLight('#fff', '#333', 0.32));
     W.portrait = (kind, id) => {
       const key = kind + id; if (shots[key]) return shots[key];
       const isM = kind === 'm', d = (isM ? G.MONSTERS : G.HUMANS).find(x => x.id === id);

@@ -96,7 +96,7 @@
     tick(a, dt);
   }
 
-  function board(a) { a.state = 'aboard'; a.done = true; a.turn = null; a.fig.root.rotation.y = 0; ride.saved.push(a.spec.id); A.board(); hud(); bump(); say(a.spec.line, a.spec.name, 3.6); if (ride.saved.length === 1) hint('Someone is aboard. Close the door before anything else gets here.'); }
+  function board(a) { a.state = 'aboard'; a.done = true; a.turn = null; a.fig.root.rotation.y = 0; ride.saved.push(a.spec.id); a.fig.talk = 2.2; A.board(); hud(); bump(); say(a.spec.line, a.spec.name, 3.6); if (ride.saved.length === 1) hint('Someone is aboard. Close the door before anything else gets here.'); }
 
   function caught(a) { ride.killer = a.fig.monster; ride.costume = a.fig.base; met(ride.killer.id); a.state = 'lunge'; a.reveal = 1; ride.lunge = a; tick(a, 0.001); G.feral(a.fig); W.black = 0; ride.black = 0; W.carLight.position.set(0.25, 1.25, 1.75); A.scream(); A.motor(false); say(''); hint(''); set('caught'); actors.forEach(b => { if (b !== a) b.fig.root.visible = false; }); }
 
@@ -235,7 +235,7 @@
     addEventListener('pointermove', e => { cam.mx = e.clientX / innerWidth * 2 - 1; cam.my = e.clientY / innerHeight * 2 - 1; });
     document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
     $('boot').remove(); title();
-    (function warm() { setTimeout(() => { if (state === 'title' ? W.warm() || G.soundWarm() : true) warm(); }, 60); })();
+    (function warm() { setTimeout(() => { if (state === 'title' ? W.warm() || G.warmAnatomy() || G.soundWarm() : true) warm(); }, 60); })();
     let last = performance.now(); (function frame(n) { requestAnimationFrame(frame); if (game.manual) return; const dt = Math.min(0.05, Math.max(0, (n - last) / 1000) || 0); watch(n - last); last = n; const covered = !$('files').hidden || !$('result').hidden; if (covered) return; update(dt); W.render(t); })(last);
     if (document.fonts && document.fonts.ready) document.fonts.load('700 54px "Barlow Condensed"').then(() => { const f = ride ? ride.floor : TOP; W.setFloor(-1); W.setFloor(f, false); }).catch(() => {});
   }
