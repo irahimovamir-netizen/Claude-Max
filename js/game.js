@@ -169,10 +169,10 @@
   function calm(c) { W.reduce = c; store.set('calm', c); document.querySelectorAll('[data-calm]').forEach(b => { b.setAttribute('aria-pressed', c); b.querySelector('span').textContent = c ? 'Flashing reduced' : 'Flashing full'; }); }
 
   const GFX = ['auto', 'low', 'medium', 'high', 'ultra', 'cinematic'];
-  function gfx(g) { game.gfx = g; store.set('gfx', g); W.setQuality(g === 'auto' ? store.get('gfx-level', matchMedia('(pointer: coarse)').matches ? 1 : 2) : G.LEVELS.findIndex(q => q.name === g)); document.querySelectorAll('[data-gfx] span').forEach(e => { e.textContent = 'Graphics ' + g; }); }
+  function gfx(g) { game.gfx = g; W.shrink = 1; store.set('gfx', g); W.setQuality(g === 'auto' ? store.get('gfx-level', matchMedia('(pointer: coarse)').matches ? 1 : 2) : G.LEVELS.findIndex(q => q.name === g)); document.querySelectorAll('[data-gfx] span').forEach(e => { e.textContent = 'Graphics ' + g; }); }
   // Auto quality: watch real frame times and step down when they stay long
   const perf = { sum: 0, n: 0, skip: 30 };
-  function watch(ms) { if (game.gfx !== 'auto' || document.hidden) return; if (perf.skip > 0) { perf.skip--; return; } if (ms > 250) return; perf.sum += ms; if (++perf.n < 50) return; const avg = perf.sum / perf.n; perf.sum = perf.n = 0; if (avg > 30 && W.level > 0) { W.setQuality(W.level - 1); store.set('gfx-level', W.level); perf.skip = 30; } }
+  function watch(ms) { if (game.gfx !== 'auto' || document.hidden) return; if (perf.skip > 0) { perf.skip--; return; } if (ms > 250) return; perf.sum += ms; if (++perf.n < 50) return; const avg = perf.sum / perf.n; perf.sum = perf.n = 0; if (avg > 30 && W.level > 0) { W.setQuality(W.level - 1); store.set('gfx-level', W.level); perf.skip = 30; } else if (avg > 30 && (W.shrink || 1) > 0.6) { W.shrink = (W.shrink || 1) - 0.15; W.resize(); perf.skip = 30; } }
 
   // --- Every frame ------------------------------------------------------------
   const cam = { mx: 0, my: 0 };

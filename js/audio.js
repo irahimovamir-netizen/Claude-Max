@@ -20,6 +20,7 @@
     const soft = ac.createWaveShaper(), sc = new Float32Array(2049); for (let i = 0; i < 2049; i++) { const x = (i / 1024 - 1) * 2, a = Math.abs(x); sc[i] = Math.sign(x) * (a < 0.6 ? a : 0.6 + 0.36 * Math.tanh((a - 0.6) / 0.36)); } soft.curve = sc; const pre = gain(0.5, soft); lim.connect(pre); soft.connect(ac.destination);
     car = gain(1, out); muffle = ac.createBiquadFilter(); muffle.type = 'lowpass'; muffle.frequency.value = 420; muffle.Q.value = 0.3; hall = gain(1, muffle); muffle.connect(out);
     conv = ac.createConvolver(); conv.buffer = echo(theme); wet = gain(ROOM[theme][2], conv); hall.connect(wet); conv.connect(muffle);
+    ac.createPanner().panningModel = 'HRTF'; // the browser loads its head model now, not at the first footstep
     const L = ac.listener; if (L.positionX) { L.positionY.value = 1.58; L.positionZ.value = 1.86; } else L.setPosition(0, 1.58, 1.86);
     const loop = (n, v, to, rate, type, f) => { const s = ac.createBufferSource(), g = gain(v, to); s.buffer = buffer(n, 0); s.loop = true; s.playbackRate.value = rate; let F = null; if (type) { F = ac.createBiquadFilter(); F.type = type; F.frequency.value = f; F.Q.value = 1.2; s.connect(F); F.connect(g); } else s.connect(g); s.start(0, Math.random() * 2); return { g: g.gain, f: F && F.frequency }; };
     loops = { dark: loop('air', 0.09, car, 0.22, 'lowpass', 130), wind: loop('air', 0.05, hall, 1, 'bandpass', 420), whine: loop('air', 0, hall, 1.3, 'bandpass', 900), tube: loop('tube', 0.02, hall, 1), winch: loop('winch', 0, car, 1) }; loops.whine.q = 9;

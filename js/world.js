@@ -83,9 +83,9 @@
     W.setTheme = name => { G.setDirt && G.setDirt(name);
       if (theme === name) return; theme = W.theme = name; const t = THEMES[name], c = build(name); W.setDensity(W.density); for (const n in litter) litter[n].visible = n === name;
       [[wallM, c.wall, c.sw, 1], [floorM, c.floor, c.sf, c.sf.mean]].forEach(([m, cnv, sf, top]) => {
-        const data = q => { const x = G.tex(q, 6, 1); x.colorSpace = THREE.NoColorSpace; return x; };
+        const data = q => { const x = G.tex(q, 6, 1); x.colorSpace = THREE.NoColorSpace; x.anisotropy = 2; return x; };
         for (const k of ['map', 'normalMap', 'displacementMap', 'roughnessMap']) if (m[k]) m[k].dispose();
-        m.map = G.tex(cnv, 6, 1); m.normalMap = data(sf.normal); m.roughnessMap = data(sf.rough); m.displacementMap = data(sf.height); m.displacementScale = sf.scale; m.displacementBias = -sf.scale * top; m.needsUpdate = true; });
+        m.map = G.tex(cnv, 6, 1); m.map.anisotropy = 4; m.normalMap = data(sf.normal); m.roughnessMap = data(sf.rough); m.displacementMap = data(sf.height); m.displacementScale = sf.scale; m.displacementBias = -sf.scale * top; m.needsUpdate = true; });
       layWall(name, 'wall'); layFloor(name, 'floor');
       ceilM.color.set(name === 'lobby' ? '#d9cdb4' : name === 'burnt' ? '#1a1512' : '#4d4a43'); doorM.color.set(t.door);
       pts.concat(spots).forEach(l => l.color.set(t.light)); W.power = t.power; W.lampColor = new THREE.Color(t.light);
@@ -152,11 +152,11 @@
     const lens = W.lens = new G.Lens(W); W.post = lens.post.uniforms;
     // Picture quality. Auto starts high and steps down if frames come slowly.
     W.level = 2; W.Q = G.LEVELS[2];
-    W.setQuality = n => { W.level = n; W.Q = G.LEVELS[n]; G.headDetail = W.Q.head; W.setDensity(W.Q.density); const q = W.Q.shadow;
+    W.setQuality = n => { W.level = n; W.Q = G.LEVELS[n]; G.headDetail = W.Q.head; G.relief = n > 0; wallM.userData.relief(n ? 1 : 0); floorM.userData.relief(n ? 1 : 0); W.setDensity(W.Q.density); const q = W.Q.shadow;
       spots.concat(W.sun.light).forEach((l, i) => { const n = i < 2 ? q : q * 2; if (i < 2) l.castShadow = q > 0; if (n && l.shadow.mapSize.x !== n) { l.shadow.mapSize.set(n, n); if (l.shadow.map) { l.shadow.map.dispose(); l.shadow.map = null; } } if (i === 2 && !q) l.shadow.mapSize.set(512, 512); }); G.shadowK = q ? 0.45 : 1; W.air.quality(W.Q); lens.quality(W.Q); W.resize(); };
     W.look = { yaw: 0, pitch: 0, x: 0, y: 1.58, z: 1.86, shake: 0, roll: 0 };
     W.resize = () => {
-      const w = cv.clientWidth || 640, h = cv.clientHeight || 360, dpr = Math.min(2, window.devicePixelRatio || 1), k = Math.min(dpr, W.Q.size / Math.max(w, h));
+      const w = cv.clientWidth || 640, h = cv.clientHeight || 360, dpr = Math.min(2, window.devicePixelRatio || 1), k = Math.min(dpr, W.Q.size / Math.max(w, h)) * (W.shrink || 1);
       const rw = Math.max(2, Math.round(w * k)), rh = Math.max(2, Math.round(h * k)); gl.setSize(rw, rh, false); lens.resize(rw, rh);
       cam.aspect = w / h; const need = 2 * Math.atan(Math.tan(0.41) / cam.aspect) * 180 / PI; cam.fov = Math.max(56, Math.min(80, need)); cam.updateProjectionMatrix();
     };

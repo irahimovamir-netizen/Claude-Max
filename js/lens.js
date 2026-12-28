@@ -5,7 +5,7 @@
   // One row per quality level, low to cinematic. "size" caps the longer side of the picture.
   G.LEVELS = [
     { name: 'low', size: 640, density: 0.25, shadow: 0, msaa: 0, ao: 0, ssr: 0, taa: 0, dof: 0, glow: 4, smoke: [9, 0, 0.3], motes: 140, head: 0 },
-    { name: 'medium', size: 960, density: 0.6, shadow: 512, msaa: 4, ao: 7, ssr: 0, taa: 0, dof: 0, glow: 5, smoke: [16, 1, 0.4], motes: 280, head: 1 },
+    { name: 'medium', size: 960, density: 0.6, shadow: 512, msaa: 2, ao: 7, ssr: 0, taa: 0, dof: 0, glow: 5, smoke: [16, 1, 0.4], motes: 280, head: 1 },
     { name: 'high', size: 1440, density: 1, shadow: 1024, msaa: 4, ao: 10, ssr: 18, taa: 0, dof: 0, glow: 6, smoke: [28, 1, 0.5], motes: 420, head: 2 },
     { name: 'ultra', size: 1920, density: 1, shadow: 1536, msaa: 4, ao: 14, ssr: 28, taa: 1, dof: 0, glow: 6, smoke: [36, 1, 0.5], motes: 420, head: 2 },
     { name: 'cinematic', size: 2560, density: 1, shadow: 2048, msaa: 4, ao: 18, ssr: 40, taa: 1, dof: 20, glow: 7, smoke: [44, 1, 0.6], motes: 420, head: 2 },
