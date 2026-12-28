@@ -27,7 +27,7 @@
     const at = (f, x, z) => { let i = (x - X0) / CX - 0.5, k = (Z0 - z) / CZ - 0.5; i = i < 0 ? 0 : i > NX - 1.001 ? NX - 1.001 : i; k = k < 0 ? 0 : k > NZ - 1.001 ? NZ - 1.001 : k; const a = i | 0, b = k | 0, s = i - a, t = k - b, o = b * NX + a; return (f[o] * (1 - s) + f[o + 1] * s) * (1 - t) + (f[o + NX] * (1 - s) + f[o + NX + 1] * s) * t; };
     const mean = z => z < 0 ? (cfg.wind + gust) * S.flow : 0; S.flow = 1; // the draught along the hall, towards the lift
     // wind at a place: [across, along]
-    S.at = (x, z) => [at(u, x, z), at(w, x, z) + mean(z)];
+    S.at = (x, z) => [at(u, x, z), at(w, x, z) + mean(z)]; G.windAt = S.at;
     // push the air: a soft ball of radius r moved at (vx, vz), leaving `smoke` behind
     S.push = (x, z, r, vx, vz, amount, smoke) => { const i0 = Math.max(0, ((x - r * 2 - X0) / CX) | 0), i1 = Math.min(NX - 1, ((x + r * 2 - X0) / CX) | 0), k0 = Math.max(0, ((Z0 - z - r * 2) / CZ) | 0), k1 = Math.min(NZ - 1, ((Z0 - z + r * 2) / CZ) | 0); for (let k = k0; k <= k1; k++) for (let i = i0; i <= i1; i++) { const dx = X0 + (i + 0.5) * CX - x, dz = Z0 - (k + 0.5) * CZ - z, g = Math.exp(-(dx * dx + dz * dz) / (r * r)), o = k * NX + i, m = Math.min(1, amount * g); u[o] += (vx - u[o]) * m; w[o] += (vz - w[o]) * m; if (smoke) d[o] = Math.min(5, d[o] + smoke * g); } };
     // a burst: air thrown outwards from a point

@@ -72,7 +72,7 @@
 
   // a grid that is finest at the eyes, nose and mouth
   const axis = (n, len, dens) => { const N = 2048, c = new Float32Array(N + 1); for (let i = 0; i < N; i++) c[i + 1] = c[i] + dens((i + 0.5) / N * len); const out = []; let k = 0; for (let i = 0; i <= n; i++) { const t = c[N] * i / n; while (k < N && c[k + 1] < t) k++; out.push(i === n ? len : (k + (t - c[k]) / (c[k + 1] - c[k] || 1)) / N * len); } return out; };
-  const grids = {}; const grid = q => grids[q] || (grids[q] = (() => { const nu = [84, 128, 184][q], nv = [66, 96, 138][q], b = (x, c, s) => exp(-pow((x - c) / s, 2)); return { nu, nv, U: axis(nu, 1024, u => 0.16 + 1.9 * (b(u, 198, 30) + b(u, 314, 30)) + 1.5 * b(u, 256, 26) + 0.5 * b(u, 256, 90)), V: axis(nv, 512, v => 0.22 + 2.3 * b(v, 246, 17) + 1.1 * b(v, 298, 20) + 2.1 * b(v, 343, 15) + 0.5 * b(v, 290, 90)) }; })());
+  const grids = {}; const grid = q => grids[q] || (grids[q] = (() => { const nu = [76, 116, 160][q], nv = [62, 90, 122][q], b = (x, c, s) => exp(-pow((x - c) / s, 2)); return { nu, nv, U: axis(nu, 1024, u => 0.16 + 1.9 * (b(u, 198, 30) + b(u, 314, 30)) + 1.5 * b(u, 256, 26) + 0.5 * b(u, 256, 90)), V: axis(nv, 512, v => 0.22 + 2.3 * b(v, 246, 17) + 1.1 * b(v, 298, 20) + 2.1 * b(v, 343, 15) + 0.5 * b(v, 290, 90)) }; })());
   function fill(S, q) { const { nu, nv, U, V } = grid(q), p = new Float32Array((nu + 1) * (nv + 1) * 3); let o = 0; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { let X = U[i] - 256; if (X > 512) X -= 1024; const a = S.at(X, V[j] - 246); p[o++] = a[0]; p[o++] = a[1]; p[o++] = a[2]; } return p; }
   function normals(pos, idx, nu, nv) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); const n = g.attributes.normal.array; for (let j = 0; j <= nv; j++) { const a = j * (nu + 1) * 3, b = a + nu * 3; for (let c = 0; c < 3; c++) n[a + c] = n[b + c] = (n[a + c] + n[b + c]) / 2; } return n; }
   const MORPHS = ['blink', 'open', 'smile', 'fear'];
@@ -83,6 +83,10 @@
       if (!slip && !o.face.blank) { g.morphTargetsRelative = true; const mp = [], mn = []; for (const m of MORPHS) { const p = fill(sculptor(o, { [m]: 1 }), q), n = normals(p.slice(), ix, nu, nv).slice(); for (let i = 0; i < p.length; i++) { p[i] -= pos[i]; n[i] -= nor[i]; } mp.push(new THREE.BufferAttribute(p, 3)); mn.push(new THREE.BufferAttribute(n, 3)); } g.morphAttributes.position = mp; g.morphAttributes.normal = mn; } return g; };
     return slip ? make() : keep(key, make);
   };
+
+  // Cloth pulled over a face: it touches the high points and spans the hollows.
+  G.faceCloth = function (S, wide, top, bottom) { const n = 30, m = 22, P = [], Z = []; for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { const p = S.at((i / n * 2 - 1) * wide, top + (bottom - top) * j / m); P.push([p[0] * 1.05, p[1] - 0.012 * j / m, p[2] + 0.009]); Z.push(p[2] + 0.009); } for (let k = 0; k < 40; k++) for (let j = 1; j < m; j++) for (let i = 1; i < n; i++) { const o = j * (n + 1) + i; for (let c = 0; c < 3; c++) P[o][c] = (P[o - 1][c] + P[o + 1][c] + P[o - n - 1][c] + P[o + n + 1][c]) / 4; P[o][2] = max(P[o][2], Z[o]); }
+    const g = new THREE.BufferGeometry(), ix = [], uv = []; for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { uv.push(i / n, 1 - j / m); P[j * (n + 1) + i][2] += 0.0012 * sin(j * 1.9) * sm(0, 0.3, abs(i / n * 2 - 1)); if (i < n && j < m) { const o = j * (n + 1) + i; ix.push(o, o + n + 1, o + 1, o + 1, o + n + 1, o + n + 2); } } g.setAttribute('position', new THREE.Float32BufferAttribute(P.flat(), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals(); return g; };
 
   // --- Relief and shine of the face, shared by age ------------------------------
   G.faceMaps = age => { const k = age < 0 ? 3 : age > 0.65 ? 2 : age > 0.35 ? 1 : 0; return { n: keep('fn' + k, () => faceNormal(k === 3 ? -1 : k / 2)), r: keep('fr', faceRough) }; };
@@ -112,7 +116,9 @@
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); return new THREE.Mesh(g, mat);
   }
   G.ribbons = ribbons;
-  G.hairMat = c => G.mat(G.shade(c, 0.02), { vertexColors: true, side: THREE.DoubleSide, roughness: 0.58, envMapIntensity: 0.12 });
+  // Loose hair lags behind the head and drifts on the draught of the shaft.
+  const loose = m => { const U = m.userData.sway = { value: V3(0, 0, 0) }; m.onBeforeCompile = s => { s.uniforms.uSway = U; s.vertexShader = s.vertexShader.replace('void main() {', 'uniform vec3 uSway;\nvoid main() {').replace('#include <begin_vertex>', '#include <begin_vertex>\n {float w=smoothstep(-.02,-.36,position.y);transformed+=uSway*w*(.7+.3*sin(position.x*90.+position.z*70.));}'); }; m.customProgramCacheKey = () => 'hair'; return m; };
+  G.hairMat = c => loose(G.mat(G.shade(c, 0.02), { vertexColors: true, side: THREE.DoubleSide, roughness: 0.74, envMapIntensity: 0.08 }));
   // the hairline: how far down the hair grows at each angle (a = 0 front, PI back)
   const hairline = a => mix(0.93, 2.08, sm(0.6, 1.5, abs(a)));
   G.hair = function (head, h, seed, hat) {
@@ -195,5 +201,6 @@
   };
   // The photographs arrive packed in photos.js; anyone built before they are decoded is repainted.
   const waiting = []; G.whenPhotos = f => { if (waiting) waiting.push(f); }; let left = 0; for (const id in G.PHOTO || {}) { left++; const im = new Image(); im.onload = () => { G.PHOTO[id].im = im; if (!--left) waiting.splice(0).forEach(f => f()); }; im.src = G.PHOTO[id].img; }
-  G.warmAnatomy = (() => { let i = 0; return () => { const H = G.HUMANS || []; if (i >= H.length + 2) return false; if (i < H.length) { const h = H[i]; G.faceMaps(h.face.age || 0); const m = G.mat('#fff'); G.hand(m, { pose: 'rest' }, 'L'); G.hand(m, { pose: 'rest' }, 'R'); G.headGeometry(h); } else { const m = G.mat('#fff'); G.hand(m, { pose: 'grip' }, i % 2 ? 'L' : 'R'); } i++; return true; }; })();
+  // Everyone is grown once while the title is up, so nobody costs a hitch at the doors.
+  G.warmAnatomy = (() => { let i = 0; return () => { const H = G.HUMANS, M = G.MONSTERS, n = H.length + M.length; if (i >= n) return false; const f = i < H.length ? G.makeHuman(H[i]) : G.makeMonster(M[i - H.length], G.plainHumans[i % G.plainHumans.length]); G.disposeFigure(f); i++; return true; }; })();
 })();

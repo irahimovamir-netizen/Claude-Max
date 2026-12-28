@@ -128,7 +128,7 @@
     { id: 'marionette', name: 'The Marionette', role: 'open', tell: 'Its feet never touch the floor.', note: 'Whatever holds the strings is on the floor above.', portrait: { d: 1.9, drop: 0.25 },
       make() {
         const wood = '#a8784c', tx = G.paintSkin(wood, null, 14);
-        const f = G.person({ seed: 14, jaw: 0.3, skinTex: tx, face: { skin: wood, eyeW: 58, eyeH: 27, iris: '#111', pupil: 0.95, white: '#ece5d2', brow: '#3a1f10', blush: '#b01f1a', lips: '#8a1512', seed: 14, worry: -0.6 }, hair: { style: 'bob', color: '#5b1d14' }, top: { style: 'clown', color: '#7a2020', dirt: '#1f140c' }, legs: { type: 'pants', color: '#2e2a45' }, dims: { limb: 0.8 } });
+        const f = G.person({ seed: 14, jointed: 1, jaw: 0.3, skinTex: tx, face: { skin: wood, eyeW: 58, eyeH: 27, iris: '#111', pupil: 0.95, white: '#ece5d2', brow: '#3a1f10', blush: '#b01f1a', lips: '#8a1512', seed: 14, worry: -0.6 }, hair: { style: 'bob', color: '#5b1d14' }, top: { style: 'clown', color: '#7a2020', dirt: '#1f140c' }, legs: { type: 'pants', color: '#2e2a45' }, dims: { limb: 0.8 } });
         const jaw = box(0.075, 0.05, 0.04, mat(wood), 0, -0.1, 0.105), gap = box(0.07, 0.05, 0.02, mat('#0a0404'), 0, -0.075, 0.105); f.j.head.add(gap, jaw);
         const sm = new THREE.LineBasicMaterial({ color: '#8b8577', transparent: true, opacity: 0.55 }), lines = ['haL', 'haR', 'head', 'knL', 'knR'].map(n => { const g = new THREE.BufferGeometry().setFromPoints([G.V(0, 0, 0), G.V(0, 3, 0)]); const l = new THREE.Line(g, sm); l.frustumCulled = false; f.root.add(l); return [n, l]; });
         const v = G.V(0, 0, 0);

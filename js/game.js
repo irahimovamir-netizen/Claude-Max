@@ -86,7 +86,7 @@
     if (a.state === 'aboard') { // walk past the player to the back of the car
       a.z += dt * 1.7; a.x += (a.side * 0.78 - a.x) * dt * 3.2; a.phase += dt * 6; a.amp = 1; a.reveal = 0; if (a.z > 2.7) { a.gone = true; G.disposeFigure(a.fig); return; } tick(a, dt); return;
     }
-    a.z += v * dt; a.phase += dt * v * (a.amp > 1.3 ? 2.6 : 3.5) / ((a.spec.dims && a.spec.dims.scale) || 1);
+    a.z += v * dt; a.phase += dt * v * 2 * PI / G.stride(a.spec, a.amp);
     if (a.z > -2.4) a.x += (0 - a.x) * dt * 1.4;
     // Steps sound when a foot lands: both the thigh and the knee say so (see G.walk)
     if (v && !(a.spec.gait && a.spec.gait.wheel) && Math.floor(a.phase / PI - 0.5) !== Math.floor(was / PI - 0.5)) { if (m && (m.id === 'crawler' || m.id === 'centipede')) A.scuttle(a); else if (!m || !['ceiling', 'hair', 'marionette', 'dark'].includes(m.id)) A.step(a, m && (m.id === 'glutton' || m.id === 'long'), 0.75 + Math.min(0.6, v * 0.2), a.spec.barefoot); }
@@ -204,7 +204,7 @@
     }
     else if (state === 'ending') {
       W.doorK = clamp(stT / 1.4, 0, 1); ride.outT -= dt; if (ride.out < ride.saved.length && ride.outT <= 0 && stT > 1.6) { ride.outT = 0.62; const id = ride.saved[ride.out++], s = ride.out % 2 ? 1 : -1; spawn('human', G.HUMANS.find(h => h.id === id), { x: s * 0.72, z: 2.5, speed: 2.3, side: s, turn: PI }); const h = G.HUMANS.find(x => x.id === id); say(h.role, h.name, 1.2); }
-      actors.forEach(a => { if (a.gone) return; a.z -= dt * a.speed; a.x += ((a.z > 0.4 ? a.side * 0.34 : a.side * 0.5) - a.x) * dt * 2.2; a.phase += dt * a.speed * 3.4; tick(a, dt); if (a.z < -8.2) { a.gone = true; G.disposeFigure(a.fig); } });
+      actors.forEach(a => { if (a.gone) return; a.z -= dt * a.speed; a.x += ((a.z > 0.4 ? a.side * 0.34 : a.side * 0.5) - a.x) * dt * 2.2; a.phase += dt * a.speed * 2 * PI / G.stride(a.spec, a.amp); tick(a, dt); if (a.z < -8.2) { a.gone = true; G.disposeFigure(a.fig); } });
       if (ride.out >= ride.saved.length && (!actors.some(a => !a.gone && a.z > -3.5)) && stT > 4) ride.white = 1; if (ride.white) { W.post.white.value = Math.min(1, W.post.white.value + dt * 0.8); if (W.post.white.value >= 1) { $('skip').hidden = true; finish(); W.post.white.value = 0; W.post.fade.value = 0.8; } }
     }
     let d = 0; if (state === 'stop' || state === 'open') actors.forEach(a => { if (a.kind === 'monster' && a.wait <= 0 && !a.done) d = Math.max(d, clamp(1 + a.z / 10, 0, 1) * (a.tell != null && !a.told ? 0.25 : 1)); }); A.heart(d, dt); A.lamp(state === 'stop' || state === 'open' ? W.flicker * 0.6 : 0);

@@ -74,7 +74,7 @@
     // Prepare the lower floors while the title is up, so no stop has to wait
     W.warm = () => { const n = Object.keys(THEMES).find(k => !cache[k]); if (n) build(n); return !!n; };
     W.setDensity = d => { W.density = d; for (const n in litter) litter[n].userData.parts.forEach(p => { p.count = Math.round(p.userData.full * d); }); };
-    W.setTheme = name => {
+    W.setTheme = name => { G.setDirt && G.setDirt(name);
       if (theme === name) return; theme = W.theme = name; const t = THEMES[name], c = build(name); W.setDensity(W.density); for (const n in litter) litter[n].visible = n === name;
       [[wallM, c.wall, c.sw, 1], [floorM, c.floor, c.sf, c.sf.mean]].forEach(([m, cnv, sf, top]) => {
         const data = q => { const x = G.tex(q, 6, 1); x.colorSpace = THREE.NoColorSpace; return x; };
@@ -164,7 +164,7 @@
     W.post = post.uniforms;
     // Picture quality. Auto starts high and steps down if frames come slowly.
     const LEVELS = [{ size: 640, density: 0.25, shadow: 0 }, { size: 960, density: 0.6, shadow: 512 }, { size: 1440, density: 1, shadow: 1024 }]; W.level = 2; W.Q = LEVELS[2];
-    W.setQuality = n => { W.level = n; W.Q = LEVELS[n]; W.setDensity(W.Q.density); const q = W.Q.shadow;
+    W.setQuality = n => { W.level = n; G.headDetail = Math.min(2, n); W.Q = LEVELS[n]; W.setDensity(W.Q.density); const q = W.Q.shadow;
       spots.concat(W.sun.light).forEach((l, i) => { const n = i < 2 ? q : q * 2; if (i < 2) l.castShadow = q > 0; if (n && l.shadow.mapSize.x !== n) { l.shadow.mapSize.set(n, n); if (l.shadow.map) { l.shadow.map.dispose(); l.shadow.map = null; } } if (i === 2 && !q) l.shadow.mapSize.set(512, 512); }); G.shadowK = q ? 0.45 : 1; W.air.quality(n); W.resize(); };
     W.look = { yaw: 0, pitch: 0, x: 0, y: 1.58, z: 1.86, shake: 0, roll: 0 };
     W.resize = () => {

@@ -87,11 +87,12 @@
     if (s.hair && s.hair.style !== 'none' && s.hair.style !== 'balding' && !face.hairline) face.hairline = s.hair.color;
     const skinTex = s.skinTex ? G.skinMat({ map: G.tex(s.skinTex) }) : G.skinMat({ color: face.skin });
     const topC = s.top.color, top = Object.assign({ skin: face.skin }, s.top);
-    const topM = G.cloth(topC), legM = s.legs.bare ? skinTex : G.cloth(s.legs.color), shoeM = mat(s.shoes || '#171310', { roughness: 0.38 });
+    const grown = !s.torsoMat && !s.jointed, kind = G.clothKind(s.top.style); // jointed dolls keep their separate parts
+    const topM = grown ? G.garment(topC, kind) : G.cloth(topC), legM = s.legs.bare ? skinTex : grown ? G.garment(s.legs.color, kind === 'wool' ? 'wool' : 'canvas') : G.cloth(s.legs.color), shoeM = mat(s.shoes || '#171310', { roughness: 0.38 });
     const sleeveM = top.sleeves === 'none' ? skinTex : topM, foreM = top.sleeves ? skinTex : topM;
 
     j.hips = grp(body, 0, d.leg, 0);
-    j.hips.add(ball(0.155, s.legs.type === 'pants' ? legM : topM, 0, 0.0, 0, 1.02 * d.w, 0.72, 0.78 + d.belly * 0.5));
+    if (!grown) j.hips.add(ball(0.155, s.legs.type === 'pants' ? legM : topM, 0, 0.0, 0, 1.02 * d.w, 0.72, 0.78 + d.belly * 0.5));
     // torso
     const fem = s.female ? 1 : 0, W = d.w, tl = d.torso;
     const prof = [[0.001, -0.06], [0.145, -0.05], [0.158 - fem * 0.0, 0.0], [0.142 - fem * 0.018, 0.14], [0.155 - fem * 0.012, 0.27], [0.174 - fem * 0.022, 0.37], [0.176 - fem * 0.022, 0.42], [0.142 - fem * 0.01, 0.466], [0.062, 0.503], [0.001, 0.51]].map(([x, y]) => new THREE.Vector2(x * W * (1 + d.belly * Math.exp(-Math.pow((y - 0.12) / 0.16, 2))), y * tl / 0.5));
@@ -99,9 +100,9 @@
     const tp = tg.attributes.position; for (let i = 0; i < tp.count; i++) { const y = tp.getY(i), z = tp.getZ(i); if (fem && z > 0) tp.setZ(i, z + Math.exp(-Math.pow((y - 0.31) / 0.07, 2)) * 0.035 * Math.min(1, z / 0.05)); if (s.pregnant && z > 0) tp.setZ(i, z + Math.exp(-Math.pow((y - 0.14) / 0.12, 2)) * 0.16 * Math.min(1, z / 0.07)); }
     tg.computeVertexNormals();
     j.spine = grp(j.hips, 0, 0.04, 0);
-    j.spine.add(mesh(tg, s.torsoMat || G.cloth('#ffffff', { map: G.tex(G.paintTorso(top)), normalMap: G.weave(16, 9) })));
+    if (!grown) j.spine.add(mesh(tg, s.torsoMat || G.cloth('#ffffff', { map: G.tex(G.paintTorso(top)), normalMap: G.weave(16, 9) })));
     if (['shirt', 'suit', 'guard', 'courier', 'jacket'].includes(top.style)) for (const x of [-1, 1]) { const c = box(0.075, 0.05, 0.008, top.style === 'suit' ? mat('#d8d4c9') : topM, x * 0.038, tl * 0.965, 0.062); c.rotation.set(-0.35, x * 0.55, x * -0.42); j.spine.add(c); }
-    if (s.legs.type === 'pants' && !s.torsoMat && !d.belly) { const w = mesh(new THREE.TorusGeometry(0.146 * d.w, 0.013, 8, 32), mat('#1a120c'), 0, 0.03, 0); w.rotation.x = PI / 2; w.scale.set(1.07, 0.7, 1.4); j.hips.add(w, G.bev(0.045, 0.035, 0.01, mat('#a5884a'), 0, 0.03, 0.115)); }
+    if (s.legs.type === 'pants' && !grown && !s.torsoMat && !d.belly) { const w = mesh(new THREE.TorusGeometry(0.146 * d.w, 0.013, 8, 32), mat('#1a120c'), 0, 0.03, 0); w.rotation.x = PI / 2; w.scale.set(1.07, 0.7, 1.4); j.hips.add(w, G.bev(0.045, 0.035, 0.01, mat('#a5884a'), 0, 0.03, 0.115)); }
     // head
     j.neck = grp(j.spine, 0, tl * 0.985, 0);
     f.neckMesh = cyl(0.05, 0.062, d.neck + 0.08, skinTex, 0, d.neck / 2 - 0.01, -0.005); j.neck.add(f.neckMesh);
@@ -111,42 +112,43 @@
     f.headMat = G.skinMat({ map: f.faceTex, normalMap: maps.n, roughnessMap: maps.r, roughness: 1, normalScale: new THREE.Vector2(0.8, 0.8) }, { tile: 15, aspect: 0.56, pore: 0.3, bump: face.photo ? 0.75 : 0.25 }); if (face.photo && !G.PHOTO[face.photo].im) G.whenPhotos(() => f.repaint(f.lastMask));
     const hg = G.headGeometry(hs); f.headMesh = mesh(hg, f.headMat); j.head.add(f.headMesh);
     // eyes, brows, lashes: rebuilt whenever the face itself changes shape
-    const features = S => { (f.parts || []).forEach(p => { if (p.parent) p.parent.remove(p); if (!p.geometry.userData.shared) p.geometry.dispose(); p.material.dispose(); }); f.eyes = G.makeEyes(S, face); const h = G.faceHair(S, hs); f.brows = h.brows; f.lashes = h.lashes; f.lashY = 0.008; f.parts = f.eyes.flatMap(e => [e.ball, e.film]).concat(Object.values(h)); f.parts.forEach(p => { p.castShadow = false; p.receiveShadow = true; p.layers.mask = f.headMesh.layers.mask; j.head.add(p); }); };
+    const features = S => { (f.parts || []).forEach(p => { if (p.parent) p.parent.remove(p); if (!p.geometry.userData.shared) p.geometry.dispose(); p.material.dispose(); }); f.eyes = G.makeEyes(S, face); const h = G.faceHair(S, hs); f.brows = h.brows; f.lashes = h.lashes; f.lashY = 0.008; f.parts = f.eyes.flatMap(e => [e.ball, e.film]).concat(Object.values(h)); f.parts.forEach(p => { p.userData.noShadow = 1; p.layers.mask = f.headMesh.layers.mask; j.head.add(p); }); };
     features(hg.userData.S); f.nose = [];
     f.repaint = m => { m = m || {}; f.lastMask = m; G.paintFace(f.faceCanvas.getContext('2d'), face, m); f.faceTex.needsUpdate = true; if (!f.headMesh.parent) return; const key = JSON.stringify([m.slip || 0, face.eyeH, face.eyeW, face.pupil, face.iris, face.worry]); if (key === f.shape) return; const old = f.headMesh.geometry, first = f.shape == null && !m.slip; f.shape = key; if (first && !m.grin) return; const g = G.headGeometry(hs, m.slip || 0.0001); f.headMesh.geometry = g; f.headMesh.updateMorphTargets(); if (!old.userData.shared) old.dispose(); features(g.userData.S); };
     if (face.clown) { const n = ball(0.0225, mat('#a81c1c', { roughness: 0.3 }), 0, -0.036, 0.128); j.head.add(n); f.nose.push(n); }
     if (!s.noEars) for (const x of [-1, 1]) { const e = mesh(G.ear(x > 0 ? 'L' : 'R'), G.skinMat({ color: face.skin, vertexColors: true }, { sss: 1.6, tile: 4 }), x * 0.079, -0.007, -0.006); e.rotation.set(-0.12, -x * 0.32, -x * 0.08); e.scale.setScalar(0.96); j.head.add(e); }
-    G.hair(j.head, s.hair, s.seed, s.hat && s.hat !== 'veil' && s.hat !== 'nurse' && s.hat !== 'party');
+    f.hair = G.hair(j.head, s.hair, s.seed, s.hat && s.hat !== 'veil' && s.hat !== 'nurse' && s.hat !== 'party');
     const bareHead = j.head.children.length; if (s.hat) HATS[s.hat](j.head, s.hatColor || '#22304a');
     if (s.glasses) { const m = mat('#17130f', { roughness: 0.3 }), z0 = 0.004; for (const x of [-1, 1]) j.head.add(mesh(new THREE.TorusGeometry(0.0235, 0.0014, 8, 32), m, x * 0.0335, 0.004, 0.118), mesh(new THREE.CircleGeometry(0.023, 24), new THREE.MeshBasicMaterial({ color: '#cfe0dd', transparent: true, opacity: 0.045, depthWrite: false }), x * 0.0335, 0.004, 0.118)); j.head.add(box(0.021, 0.0025, 0.0025, m, 0, 0.007, 0.119)); for (const x of [-1, 1]) { const t = box(0.0022, 0.003, 0.125, m, x * 0.0705, 0.008, 0.055); t.rotation.y = x * 0.2; j.head.add(t); } }
     if (s.beard) { const b = strands(Array.from({ length: 44 }, (_, i) => { const a = (i / 43 - 0.5) * 2.7; return [Math.sin(a) * 0.082, -0.052 - Math.cos(a) * 0.012, Math.cos(a) * 0.1 + 0.004, s.beardLen || 0.09, -0.05, -Math.sin(a) * 0.25]; }), mat(s.beard), 0.013); j.head.add(b); }
-    if (s.mask) { const m = mat(s.mask); const k = mesh(new THREE.SphereGeometry(0.118, 18, 10, 0.25, PI - 0.5, PI * 0.5, PI * 0.3), m, 0, -0.004, 0.006); k.scale.set(0.9, 1.12, 1.05); j.head.add(k); }
+    if (s.mask) j.head.add(mesh(G.faceCloth(hg.userData.S, 158, 20, 196), G.cloth(s.mask, { side: THREE.DoubleSide, roughness: 0.8 })));
     // arms and legs
     const L0 = s.legs;
     const al = d.arm / 2, ll = (d.leg - 0.07) / 2, q = d.limb;
     [['L', 1], ['R', -1]].forEach(([n, x]) => {
-      const sh = j['sh' + n] = grp(j.spine, x * (0.163 * W - fem * 0.016), tl * 0.85, 0); sh.add(limb(al, 0.05 * q, 0.041 * q, sleeveM, foreM)); sh.rotation.z = x * 0.12;
-      const el = j['el' + n] = grp(sh, 0, -al, 0); el.add(limb(al * 0.92, 0.041 * q, 0.028 * q, foreM, skinTex));
+      const sh = j['sh' + n] = grp(j.spine, x * (0.163 * W - fem * 0.016), tl * 0.85, 0); if (!grown) sh.add(limb(al, 0.05 * q, 0.041 * q, sleeveM, foreM)); sh.rotation.z = x * 0.12;
+      const el = j['el' + n] = grp(sh, 0, -al, 0); if (!grown) el.add(limb(al * 0.92, 0.041 * q, 0.028 * q, foreM, skinTex));
       const ha = j['ha' + n] = grp(el, 0, -al * 0.92, 0); ha.userData.m = s.gloves ? G.cloth(s.gloves, { roughness: 0.7 }) : skinTex;
-      const th = j['th' + n] = grp(j.hips, x * 0.082 * W, -0.02, 0); th.add(limb(ll, 0.077 * q, 0.055 * q, legM));
-      const kn = j['kn' + n] = grp(th, 0, -ll, 0); kn.add(limb(ll, 0.054 * q, 0.037 * q, legM));
+      const th = j['th' + n] = grp(j.hips, x * 0.082 * W, -0.02, 0); if (!grown) th.add(limb(ll, 0.077 * q, 0.055 * q, legM));
+      const kn = j['kn' + n] = grp(th, 0, -ll, 0); if (!grown) kn.add(limb(ll, 0.054 * q, 0.037 * q, legM));
       const ft = grp(kn, 0, -ll, 0); if (s.barefoot) { ft.add(ball(0.045, skinTex, 0, -0.022, 0.045, 0.8, 0.62, 1.8)); for (let i = 0; i < 5; i++) ft.add(ball(0.0125 - i * 0.0012, skinTex, x * (-0.024 + i * 0.0125), -0.036, 0.128 - i * i * 0.0022, 1, 0.8, 1.4)); }
       else { const sole = mat('#0f0d0b'); ft.add(ball(0.05, shoeM, 0, -0.018, 0.05, 0.84, 0.66, 1.88), cyl(0.045, 0.05, 0.05, shoeM, 0, 0.012, 0, 14), box(0.074, 0.014, 0.13, sole, 0, -0.049, 0.07), cyl(0.037, 0.037, 0.014, sole, 0, -0.049, 0.132, 16), box(0.07, 0.026, 0.055, sole, 0, -0.043, -0.012)); for (let i = 0; i < 3; i++) ft.add(box(0.036, 0.004, 0.006, sole, 0, 0.012 - i * 0.009, 0.055 + i * 0.02)); }
-      if (L0.type === 'pants' && !s.legs.bare) kn.add(mesh(new THREE.TorusGeometry(0.04 * q, 0.006, 6, 18), legM, 0, -ll + 0.035, 0).rotateX(PI / 2)); if (!top.sleeves && !s.torsoMat) el.add(mesh(new THREE.TorusGeometry(0.031 * q, 0.0055, 6, 18), topM, 0, -al * 0.86, 0).rotateX(PI / 2)); j['ft' + n] = ft;
+      if (!grown && L0.type === 'pants' && !s.legs.bare) kn.add(mesh(new THREE.TorusGeometry(0.04 * q, 0.006, 6, 18), legM, 0, -ll + 0.035, 0).rotateX(PI / 2)); if (!grown && !top.sleeves && !s.torsoMat) el.add(mesh(new THREE.TorusGeometry(0.031 * q, 0.0055, 6, 18), topM, 0, -al * 0.86, 0).rotateX(PI / 2)); j['ft' + n] = ft;
     });
     const L = s.legs;
     if (L.type === 'skirt' || L.type === 'gown') {
-      const len = L.len || (L.type === 'gown' ? d.leg - 0.08 : 0.42), sk = mesh(new THREE.CylinderGeometry(0.15 * W, L.flare || 0.25, len, 24, 3, true), L.tex ? topM : G.cloth(L.color, { normalMap: G.weave(14, 9) }), 0, -len / 2 + 0.03, 0);
-      sk.material.side = THREE.DoubleSide; sk.scale.z = 0.86; sk.userData.free = 1; j.hips.add(sk); f.skirt = sk;
+      const len = L.len || (L.type === 'gown' ? d.leg - 0.08 : 0.42), sk = mesh(G.skirtGeo(0.158 * W, L.flare || 0.25, len, s.seed), G.garment(L.color, kind, { side: THREE.DoubleSide }), 0, 0.03, 0);
+      sk.userData.free = 1; j.hips.add(sk); f.skirt = sk;
     }
     if (s.apron) j.spine.add(mesh(new THREE.CylinderGeometry(0.172, 0.2, 0.75, 16, 1, true, -0.85, 1.7), mat(s.apron, { side: THREE.DoubleSide }), 0, -0.05, 0.015));
     (s.props || []).forEach(p => Array.isArray(p) ? PROPS[p[0]](f, p[1]) : PROPS[p](f));
-    j.head.children.slice(bareHead).forEach(c => { if (s.hat !== 'scarf') { c.position.multiplyScalar(0.92); c.position.y -= 0.004; c.scale.multiplyScalar(0.92); } });
+    j.head.children.slice(bareHead).forEach(c => { if (!/scarf|beanie/.test(s.hat)) { c.position.multiplyScalar(0.92); c.position.y -= 0.004; c.scale.multiplyScalar(0.92); } });
     // hands last: they close around whatever was put in them
     for (const n of ['L', 'R']) { const h = j['ha' + n], held = h.children.length > 0 && !s.gloves, o = Object.assign({ pose: held ? 'grip' : f.hold[n] ? 'hold' : 'rest' }, s.hand); h.add(G.hand(h.userData.m, o, n)); }
     f.focus = j.head;
-    f.shadow = G.blobShadow(0.42 * d.w); f.root.add(f.shadow);
+    f.legLen = (d.leg - 0.07) / 2; f.shadow = G.blobShadow(0.42 * d.w); f.root.add(f.shadow);
     f.tick = (t, dt, st) => { G.walk(f, st); G.live(f, st); };
+    if (grown) f.clothes = G.dress(f, s, d, { torso: G.garment('#ffffff', kind, { map: G.tex(G.paintTorso(top)) }), sleeve: topM, skin: skinTex, legs: s.legs.type === 'pants' || /suit|priest|wool/.test(s.top.style) ? legM : skinTex });
     for (const n of ['L', 'R']) { G.bake(j['ft' + n]); weld(j['sh' + n]); weld(j['el' + n]); weld(j['th' + n]); weld(j['kn' + n]); }
     weld(j.hips); weld(j.spine);
     return f;
@@ -154,6 +156,14 @@
 
   // --- Animation --------------------------------------------------------------
   // st: {phase, amp (0 idle..1 walk..1.6 run), t, dt, dist (metres from the door), reveal}
+  // Ground covered by one full cycle of steps. The game turns speed into steps with the same number,
+  // so feet do not skate.
+  G.stride = (s, amp) => { const g = s.gait || {}, long = s.legs && s.legs.type === 'gown' && !(s.legs.len < 0.7) ? 0.38 : 0.52; return (amp > 1.3 ? 2.2 : 1.5) * Math.min(g.stride || 0.52, long) / 0.52 * (s.dims && s.dims.scale || 1); };
+  // The skirt is pushed out wherever a thigh, knee or shin would come through it.
+  function drape(f) {
+    const g = f.skirt.geometry, P = g.attributes.position, B = g.userData.rest || (g.userData.rest = P.array.slice()), A = P.array, legs = []; for (const [n, x] of [['L', 1], ['R', -1]]) { const a = -f.j['th' + n].rotation.x, b = a - f.j['kn' + n].rotation.x, l = f.legLen, kz = Math.sin(a) * l, ky = -0.05 - Math.cos(a) * l; legs.push([x * 0.082 * (f.spec.dims && f.spec.dims.w || 1), ky, kz, ky - Math.cos(b) * l, kz + Math.sin(b) * l]); }
+    for (let i = 0; i < A.length; i += 3) { const x = B[i], y = B[i + 1]; let z = B[i + 2]; for (const [lx, ky, kz, ay, az] of legs) { const q = Math.exp(-((x - lx) * (x - lx)) / 0.0085); if (q < 0.05) continue; const c = y > ky ? kz * Math.min(1, Math.max(0, (-0.05 - y) / (-0.05 - ky))) : kz + (az - kz) * Math.min(1, (ky - y) / Math.max(0.05, ky - ay)); if (B[i + 2] >= 0) { const need = c + 0.085; if (need > z) z += (need - z) * q; } else { const need = c - 0.085; if (need < z) z += (need - z) * q; } } A[i + 2] = z; } P.needsUpdate = true;
+  }
   G.walk = function (f, st) {
     const j = f.j, s = f.spec, p = st.phase, A = st.amp, g = s.gait || {}, t = st.t, run = Math.max(0, A - 1);
     const breathe = Math.sin(t * 2.2) * 0.012;
@@ -161,17 +171,22 @@
       for (const n of ['L', 'R']) { j['th' + n].rotation.x = -1.45; j['kn' + n].rotation.x = 1.35; j['sh' + n].rotation.x = -0.15 + Math.sin(p) * 0.5 * A; j['el' + n].rotation.x = -0.9 + Math.sin(p + 1) * 0.35 * A; }
       j.hips.position.y = 0.56; f.wheels.forEach(w => { w.rotation.x += st.dt * st.speed / 0.29; }); j.spine.rotation.x = 0.06 + Math.sin(p) * 0.06 * A; j.head.rotation.x = -0.05; return;
     }
-    const leg = (g.stride || 0.52) * A, stiff = st.stiff || 0;
+    const stiff = st.stiff || 0, full = Math.min(1, A), sc = s.dims && s.dims.scale || 1, D = G.stride(s, A) / sc, stance = 0.6 - 0.2 * run * 2.5 * 0.4, reach = stance * D / 2 * full, L0 = f.legLen, bob = Math.sin(p) * Math.sin(p);
+    // hips ride highest over a straight leg and sink as the feet spread
+    j.hips.position.y = (s.dims && s.dims.leg || 0.88) - 0.012 - (0.012 + 0.036 * bob + run * 0.05) * full + (g.limp ? Math.sin(p) * 0.02 * A : 0);
     for (const [n, o] of [['L', 0], ['R', PI]]) {
-      const q = Math.sin(p + o), limp = g.limp && n === 'L' ? 0.45 : 1;
-      j['th' + n].rotation.x = -q * leg * limp - run * 0.15;
-      j['kn' + n].rotation.x = Math.max(0, Math.cos(p + o) * 0.85) * A * limp + 0.06 + run * 0.35;
-      j['ft' + n].rotation.x = -q * 0.18 * A;
-      const h = f.hold[n], sw = q * 0.5 * A * (1 - stiff);
+      const q = Math.sin(p + o), limp = g.limp && n === 'L' ? 0.6 : 1; let u = (p + o - PI / 2) / (2 * PI); u -= Math.floor(u);
+      // A planted foot stays where it was put down: it moves back exactly as fast as the body moves on.
+      let z, y = 0, pitch; if (u < stance) { const k = u / stance; z = reach * (1 - 2 * k); const heel = Math.max(0, k - 0.62) / 0.38; pitch = -0.32 * Math.max(0, 1 - k * 7) + 0.75 * heel * heel; y = 0.1 * heel * heel; z += 0.035 * heel * heel; } else { const k = (u - stance) / (1 - stance), e = k * k * (3 - 2 * k); z = -reach + 0.035 + (2 * reach - 0.035) * e; y = 0.1 * (1 - k) * (1 - k) + (0.09 + run * 0.22) * Math.sin(k * PI) * limp; pitch = 0.75 * (1 - e) - 0.32 * e; }
+      z *= limp; y *= full; pitch *= full; const hy = j.hips.position.y - 0.02 - 0.075 - y, len = Math.min(L0 * 2 * 0.998, Math.hypot(z, hy)), bend = 2 * Math.acos(Math.min(1, len / (2 * L0)));
+      j['th' + n].rotation.x = -Math.atan2(z, hy) - bend / 2; j['kn' + n].rotation.x = bend; j['ft' + n].rotation.x = pitch - j['th' + n].rotation.x - bend;
+      const h = f.hold[n], sw = Math.sin(p + o - 0.25) * 0.46 * Math.min(1.25, A) * (1 - stiff);
       j['sh' + n].rotation.x = h ? h[0] + sw * 0.08 : sw + (g.arms || 0);
-      j['el' + n].rotation.x = h ? h[1] : -0.18 * (1 - stiff) - run * 1.5 - Math.max(0, -q) * 0.3 * A * (1 - stiff);
+      j['el' + n].rotation.x = h ? h[1] : -0.2 * (1 - stiff) - run * 1.5 - Math.max(0, -q) * 0.35 * Math.min(1.25, A) * (1 - stiff);
+      if (!h) j['ha' + n].rotation.x = sw * 0.35;
     }
-    j.hips.position.y = (s.dims && s.dims.leg || 0.88) - Math.abs(Math.sin(p)) * -0.022 * A - 0.018 * A + (g.limp ? Math.sin(p) * 0.025 * A : 0);
+    // weight rolls from foot to foot
+    j.hips.position.x = Math.sin(p) * 0.018 * full + (1 - full) * Math.sin(t * 0.55) * 0.012; j.hips.rotation.y = Math.sin(p) * -0.1 * full * (1 - stiff * 0.7);
     j.hips.rotation.z = Math.sin(p) * 0.035 * A + (g.limp ? Math.sin(p) * 0.05 : 0);
     j.spine.rotation.x = (g.stoop || 0) + run * 0.32 + breathe;
     j.spine.rotation.y = Math.sin(p) * 0.09 * A * (1 - stiff);
@@ -179,12 +194,15 @@
     j.head.rotation.y = g.look ? Math.sin(t * 1.7) * g.look : 0;
     j.head.rotation.z = Math.sin(p * 0.5) * 0.02 + (g.tilt || 0);
     if (g.shiver) { j.spine.rotation.z = Math.sin(t * 38) * 0.008; j.head.rotation.z += Math.sin(t * 43) * 0.012; }
-    if (f.skirt) { f.skirt.rotation.x = Math.sin(p * 2) * 0.03 * A - 0.03; f.skirt.scale.x = 1 + Math.abs(Math.sin(p)) * 0.05 * A; }
+    // cloth and hair arrive a moment after the body does
+    const S = f.spring || (f.spring = { a: 0, va: 0, b: 0, vb: 0, x: 0, z: 0, vx: 0, vz: 0, p: new THREE.Vector3(), v: new THREE.Vector3(), n: new THREE.Vector3(), first: 1 }), h = Math.min(0.04, st.dt || 0);
+    if (h > 0) { if (f.skirt) { const push = Math.sin(p * 2) * 0.05 * A - 0.06 * full * (st.speed || 1) * 0.5; S.va += ((push - S.a) * 90 - S.va * 7) * h; S.a += S.va * h; S.vb += ((-j.hips.rotation.z * 1.6 - S.b) * 70 - S.vb * 5) * h; S.b += S.vb * h; f.skirt.rotation.x = S.a; f.skirt.rotation.z = S.b; drape(f); }
+      if (f.hair) { j.head.getWorldPosition(S.n); if (S.first || S.n.distanceTo(S.p) > 0.6) { S.p.copy(S.n); S.v.set(0, 0, 0); S.first = 0; } const vx = (S.n.x - S.p.x) / h, vz = (S.n.z - S.p.z) / h, ax = vx - S.v.x, az = vz - S.v.z, w = G.windAt ? G.windAt(S.n.x, S.n.z) : 0; S.v.set(vx, 0, vz); S.p.copy(S.n); S.vx += (-S.x * 60 - S.vx * 5) * h - ax * 0.05; S.vz += ((w && w[1] || 0) * 1.6 - S.z * 60 - S.vz * 5) * h - az * 0.05; S.x = Math.max(-0.05, Math.min(0.05, S.x + S.vx * h)); S.z = Math.max(-0.06, Math.min(0.06, S.z + S.vz * h)); const u = f.hair.material.userData.sway; if (u) u.value.set(S.x, 0, S.z - vz * 0.012); } }
     if (f.balloon) { f.balloon.rotation.x = 1.9; f.balloon.rotation.z = Math.sin(t * 1.3) * 0.1; }
     if (f.upright) f.upright.rotation.x = 1.5;
   };
 
-  G.castShadows = f => { f.root.traverse(o => { if (o.isMesh && o !== f.shadow && !o.material.transparent && o.material.colorWrite) { o.castShadow = o.receiveShadow = true; } }); if (f.shadow) { f.shadow.castShadow = false; f.shadow.material.opacity = G.shadowK || 1; } };
+  G.castShadows = f => { f.root.traverse(o => { if (o.isMesh && o !== f.shadow && !o.userData.noShadow && (o.material.length || !o.material.transparent && o.material.colorWrite)) { o.castShadow = o.receiveShadow = true; } }); if (f.shadow) { f.shadow.castShadow = false; f.shadow.material.opacity = G.shadowK || 1; } };
 
   let shadowTex;
   G.blobShadow = function (r) {
@@ -239,7 +257,7 @@
   };
 
   G.disposeFigure = function (f) {
-    f.root.traverse(o => { if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose(); if (o.material) { const m = o.material; if (m.map && m.map !== shadowTex && !m.map.shared) m.map.dispose(); m.dispose(); } });
+    f.root.traverse(o => { if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose(); if (o.skeleton) o.skeleton.dispose(); if (o.material) for (const m of [].concat(o.material)) { if (m.map && m.map !== shadowTex && !m.map.shared) m.map.dispose(); m.dispose(); } });
     if (f.root.parent) f.root.parent.remove(f.root);
   };
   G.V = V;
