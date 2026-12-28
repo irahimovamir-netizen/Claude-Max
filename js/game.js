@@ -167,8 +167,8 @@
   function mute(m) { A.mute(m); store.set('mute', m); document.querySelectorAll('[data-sound]').forEach(b => { b.setAttribute('aria-pressed', !m); b.querySelector('span').textContent = m ? 'Sound off' : 'Sound on'; }); }
   function calm(c) { W.reduce = c; store.set('calm', c); document.querySelectorAll('[data-calm]').forEach(b => { b.setAttribute('aria-pressed', c); b.querySelector('span').textContent = c ? 'Flashing reduced' : 'Flashing full'; }); }
 
-  const GFX = ['auto', 'high', 'medium', 'low'];
-  function gfx(g) { game.gfx = g; store.set('gfx', g); W.setQuality(g === 'auto' ? store.get('gfx-level', matchMedia('(pointer: coarse)').matches ? 1 : 2) : { high: 2, medium: 1, low: 0 }[g]); document.querySelectorAll('[data-gfx] span').forEach(e => { e.textContent = 'Graphics ' + g; }); }
+  const GFX = ['auto', 'low', 'medium', 'high', 'ultra', 'cinematic'];
+  function gfx(g) { game.gfx = g; store.set('gfx', g); W.setQuality(g === 'auto' ? store.get('gfx-level', matchMedia('(pointer: coarse)').matches ? 1 : 2) : G.LEVELS.findIndex(q => q.name === g)); document.querySelectorAll('[data-gfx] span').forEach(e => { e.textContent = 'Graphics ' + g; }); }
   // Auto quality: watch real frame times and step down when they stay long
   const perf = { sum: 0, n: 0, skip: 30 };
   function watch(ms) { if (game.gfx !== 'auto' || document.hidden) return; if (perf.skip > 0) { perf.skip--; return; } if (ms > 250) return; perf.sum += ms; if (++perf.n < 50) return; const avg = perf.sum / perf.n; perf.sum = perf.n = 0; if (avg > 30 && W.level > 0) { W.setQuality(W.level - 1); store.set('gfx-level', W.level); perf.skip = 30; } }
@@ -208,7 +208,7 @@
       if (ride.out >= ride.saved.length && (!actors.some(a => !a.gone && a.z > -3.5)) && stT > 4) ride.white = 1; if (ride.white) { W.post.white.value = Math.min(1, W.post.white.value + dt * 0.8); if (W.post.white.value >= 1) { $('skip').hidden = true; finish(); W.post.white.value = 0; W.post.fade.value = 0.8; } }
     }
     let d = 0; if (state === 'stop' || state === 'open') actors.forEach(a => { if (a.kind === 'monster' && a.wait <= 0 && !a.done) d = Math.max(d, clamp(1 + a.z / 10, 0, 1) * (a.tell != null && !a.told ? 0.25 : 1)); }); A.heart(d, dt); A.lamp(state === 'stop' || state === 'open' ? W.flicker * 0.6 : 0);
-    A.room(W.theme); A.tick(dt, { door: W.doorK, wind: W.air.level, live: state === 'stop' || state === 'open' || state === 'closing' || state === 'descend', actors: state === 'stop' ? actors : null }); W.air.step(dt, t, actors); W.updateLights(t, dt);
+    A.room(W.theme); A.tick(dt, { door: W.doorK, wind: W.air.level, live: state === 'stop' || state === 'open' || state === 'closing' || state === 'descend', actors: state === 'stop' ? actors : null }); W.air.step(dt, t, actors); W.focus = actors.reduce((m, q) => q.gone || !q.fig.root.visible ? m : Math.min(m, Math.max(0.5, 1.7 - q.z)), state === 'stop' ? 7 : 3); W.updateLights(t, dt);
   }
   game.update = update; game.start = start; game.close = close; game.title = title; game.render = () => W.render(t); game.spawn = spawn; game.clear = clearActors; game.setState = set;
 
@@ -222,7 +222,7 @@
     let back = 'title'; on('how', () => { back = 'title'; overlay('rules'); }); on('files-btn', () => { back = 'title'; overlay('files'); files(); }); on('r-files', () => { back = 'result'; overlay('files'); files(); }); on('p-how', () => { back = 'pause'; overlay('rules'); });
     ['rules-back', 'files-back'].forEach(i => on(i, () => { fillJob++; if (back === 'result') { showBack(); } else overlay(back); })); function showBack() { overlay('result'); grid($('r-grid'), G.HUMANS, 'h', x => ride.saved.includes(x.id) ? (!ride.killer ? ['Saved', 'saved'] : ['Lost aboard', 'lost']) : ride.left.includes(x.id) ? ['Left behind', 'left'] : ['Never reached', 'none']); }
     on('tab-h', () => { tab = 'h'; files(); }); on('tab-m', () => { tab = 'm'; files(); }); on('reveal', () => { all = !all; files(); });
-    gfx(store.get('gfx', 'auto')); document.querySelectorAll('[data-gfx]').forEach(b => b.addEventListener('click', () => gfx(GFX[(GFX.indexOf(game.gfx) + 1) % 4])));
+    gfx(store.get('gfx', 'auto')); document.querySelectorAll('[data-gfx]').forEach(b => b.addEventListener('click', () => gfx(GFX[(GFX.indexOf(game.gfx) + 1) % GFX.length])));
     document.querySelectorAll('[data-sound]').forEach(b => b.addEventListener('click', () => { A.start(); mute(!A.muted); })); document.querySelectorAll('[data-calm]').forEach(b => b.addEventListener('click', () => calm(!W.reduce)));
     on('skip', () => { ride.out = ride.saved.length; ride.white = 1; });
     on('copy', () => { const n = ride.saved.length, x = ride.killer ? `Doors Closing: ${ride.killer.name} got in on floor ${ride.floor}. ${n} of ${TOTAL} were aboard.` : `Doors Closing: I brought ${n} of ${TOTAL} people down from floor 50.`; const ok = () => { $('copy').textContent = 'Copied'; setTimeout(() => $('copy').textContent = 'Copy result', 1600); }, no = () => { $('r-best').textContent = x; }; try { navigator.clipboard.writeText(x).then(ok, no); } catch (e) { no(); } });

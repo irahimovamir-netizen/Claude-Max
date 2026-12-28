@@ -32,6 +32,9 @@
     // Hallway ------------------------------------------------------------------
     const hall = W.hall = grp(scene), cache = {}; W.brass = G.metal('#c29a4c', { roughness: 0.34 }); W.crownM = mat('#6a6355', { roughness: 0.7 }); scene.environment = G.reflections(gl);
     const wood = G.tex(G.woodCanvas(), 1.1, 0.55), wallM = mat('#fff', { roughness: 1 }), floorM = mat('#fff', { roughness: 1, envMapIntensity: 0.6 }), ceilM = mat('#fff', { roughness: 0.95, normalMap: G.pores(5, 26) }), doorM = mat('#fff', { map: wood, roughness: 0.42, normalMap: G.grain(1.1, 0.55), envMapIntensity: 0.5 }), trim = mat('#33261d', { map: wood, roughness: 0.4, normalMap: G.grain(1.1, 0.55) });
+    const layWall = G.masonry(wallM, HALL, HH, 6), layFloor = G.masonry(floorM, HALL, HW * 2, 6, true);
+    // real walnut for every door, frame and panel, as soon as its photograph has loaded
+    G.whenStone(() => { const w = G.stoneTex.walnut; if (!w || !w.im) return; const c = wood.image.getContext('2d'); c.drawImage(w.im, 0, 0, 512, 512); c.globalCompositeOperation = 'color'; c.fillStyle = '#808080'; c.fillRect(0, 0, 512, 512); c.globalCompositeOperation = 'lighter'; c.fillStyle = '#302c26'; c.fillRect(0, 0, 512, 512); c.globalCompositeOperation = 'source-over'; wood.needsUpdate = true; });
     const plane = (w, h, m, x, y, z, rx, ry) => { const p = mesh(new THREE.PlaneGeometry(w, h, Math.max(1, w | 0), Math.max(1, h | 0)), m, x, y, z); p.rotation.set(rx || 0, ry || 0, 0); hall.add(p); return p; };
     const relief = (geo, m, x, y, rx, ry, rz) => { const p = mesh(geo, m, x, y, -HALL / 2 - 0.16); p.rotation.set(rx, ry, rz); hall.add(p); return p; };
     W.wallL = relief(G.sheet(HALL, HH, 340, 110, false), wallM, -HW, HH / 2, 0, PI / 2, 0); W.wallR = relief(G.sheet(HALL, HH, 340, 110, true), wallM, HW, HH / 2, 0, -PI / 2, 0);
@@ -51,7 +54,9 @@
       W.sideDoors.push({ z, s, piv, open: 0, target: 0 });
     }));
     // fixtures
-    W.lamps = [-1.7, -5.1, -8.6, -12.2].map(z => { const m = new THREE.MeshBasicMaterial({ color: '#fff' }); const body = G.lampBody(z, HH, m); hall.add(body); return { z, m, body, on: 1 }; });
+    // the glass itself is far brighter than the light it leaves on the walls: that is what glows
+    const hot = (m, k) => { m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `outgoingLight*=${k.toFixed(1)};\n#include <opaque_fragment>`); }; m.customProgramCacheKey = () => 'hot' + k; return m; };
+    W.lamps = [-1.7, -5.1, -8.6, -12.2].map(z => { const m = hot(new THREE.MeshBasicMaterial({ color: '#fff' }), 3.6); const body = G.lampBody(z, HH, m); hall.add(body); return { z, m, body, on: 1 }; });
     const pts = [-1.7, -5.6, -11.2].map(z => { const l = new THREE.PointLight('#fff', 7, 11, 1.7); l.position.set(0, HH - 0.28, z); scene.add(l); return l; });
     // Two of the lamps throw real shadows. The second leans towards the lift,
     // so whatever walks beneath it sends its shadow ahead of it.
@@ -80,6 +85,7 @@
         const data = q => { const x = G.tex(q, 6, 1); x.colorSpace = THREE.NoColorSpace; return x; };
         for (const k of ['map', 'normalMap', 'displacementMap', 'roughnessMap']) if (m[k]) m[k].dispose();
         m.map = G.tex(cnv, 6, 1); m.normalMap = data(sf.normal); m.roughnessMap = data(sf.rough); m.displacementMap = data(sf.height); m.displacementScale = sf.scale; m.displacementBias = -sf.scale * top; m.needsUpdate = true; });
+      layWall(name, 'wall'); layFloor(name, 'floor');
       ceilM.color.set(name === 'lobby' ? '#d9cdb4' : name === 'burnt' ? '#1a1512' : '#4d4a43'); doorM.color.set(t.door);
       pts.concat(spots).forEach(l => l.color.set(t.light)); W.power = t.power; W.lampColor = new THREE.Color(t.light);
       for (const n in dress) dress[n].visible = n === name;
@@ -97,10 +103,10 @@
     front(0.42, 2.16, -0.96, 1.08); front(0.42, 2.16, 0.96, 1.08); front(2.34, 0.42, 0, 2.37);
     car.add(box(2.3, 0.03, 2.8, mat('#fff', { roughness: 0.5, map: G.tex(G.canvas(128, 128, (c, w, h) => { c.fillStyle = '#26221e'; c.fillRect(0, 0, w, h); c.fillStyle = '#342e28'; for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) if ((x + y) % 2) c.fillRect(x * 16, y * 16, 16, 16); grime(c, w, h, 0.5); }), 2, 2) }), 0, -0.014, 1.3));
     car.add(box(2.3, 0.04, 2.8, mat('#2a2825'), 0, 2.56, 1.3), box(1.56, 0.012, 0.16, mat('#8d918a'), 0, 0.003, -0.09));
-    const tube = W.carTube = new THREE.MeshBasicMaterial({ color: '#dfe8cf' }); car.add(box(0.9, 0.02, 0.24, tube, 0, 2.53, 1.05));
+    const tube = W.carTube = hot(new THREE.MeshBasicMaterial({ color: '#dfe8cf' }), 2.5); car.add(box(0.9, 0.02, 0.24, tube, 0, 2.53, 1.05));
     const carLight = W.carLight = new THREE.PointLight('#e2ecc8', 3.2, 6, 1.6); carLight.position.set(0, 2.3, 1.15); scene.add(carLight);
     // spill from the car onto whoever is standing at the threshold
-    const spill = new THREE.SpotLight('#f3ecd2', 0, 7, 0.42, 1, 1.3); spill.position.set(0, 1.35, 0.3); spill.target.position.set(0, 1.72, -4); scene.add(spill, spill.target);
+    const spill = new THREE.SpotLight('#f3ecd2', 0, 7, 0.62, 1, 1.3); spill.position.set(0, 1.5, 0.3); spill.target.position.set(0, 1.35, -4); scene.add(spill, spill.target);
     // sliding doors
     const shell = car.children.slice(); const fixed = grp(car); shell.forEach(o => fixed.add(o)); G.bake(fixed);
     const dl = grp(car, -0.38, 0, -0.1), dr = grp(car, 0.38, 0, -0.1);
@@ -127,56 +133,35 @@
       ft -= dt; if (ft < 0) { const k = W.reduce ? W.flicker * 0.2 : W.flicker; fv = Math.random() < 0.18 + k * 0.5 ? 1 - Math.random() * (0.25 + k * 0.7) : 1; ft = 0.04 + Math.random() * (k > 0.4 ? 0.1 : 0.4); }
       const b = (1 - W.black) * W.power;
       W.lamps.forEach((l, i) => { const dead = l.z < W.lightCut; const v = dead ? 0.02 : b * (i === 1 ? fv : i === 3 ? 0.35 + fv * 0.2 : 0.9); l.m.color.copy(W.lampColor).multiplyScalar(v * 1.6 + 0.01); });
-      const sh = spots[0].castShadow, fill = sh ? 0.16 : 1;
+      const sh = spots[0].castShadow, fill = sh ? 0.16 : 0.7;
       [[0, 7.2 * fill, 1], [1, 6.4 * (sh ? 0.28 : 1), fv], [2, 3.4, 0.6 + fv * 0.4]].forEach(([i, p, v]) => { pts[i].intensity = pts[i].position.z < W.lightCut ? 0 : p * b * v; });
       // hanging lamps swing in the draught, and every shadow swings with them
       const loose = theme === 'burnt' ? 1 : theme === 'flooded' ? 0.6 : theme === 'ward' ? 0.25 : 0; const air = W.air.at(0, -5.1), hd = Math.min(dt, 0.05); swV += (-swing * 7.5 - swV * 0.25 + (air[0] * 2.4 + Math.sin(t * 1.1) * air[1] * 0.9) * loose) * hd; swing = Math.max(-0.4, Math.min(0.4, swing + swV * hd)); if (!loose) swing = swV = 0; W.swing = swing; W.lamps[1].body.rotation.z = swing; W.lamps[1].body.rotation.x = Math.cos(t * 1.2) * 0.07 * loose;
       spots[1].position.x = -Math.sin(W.swing) * 0.3; spots[1].target.position.x = Math.sin(W.swing) * 4.5; spots.forEach((l, i) => { l.intensity = !sh || l.position.z < W.lightCut ? 0 : [5, 21][i] * b * (i ? fv : 1); l.shadow.autoUpdate = l.intensity > 0; });
       if (W.embers) W.embers.color.setRGB(1.4 + Math.sin(t * 3) * 0.5, 0.35, 0.06);
       carLight.intensity = 3.0 * W.carDim * (W.flicker > 0.3 ? 0.55 + fv * 0.45 : 1); tube.color.setRGB(1.3 * W.carDim, 1.4 * W.carDim, 1.1 * W.carDim);
-      spill.intensity = 8 * W.doorK * W.carDim * (theme === 'lobby' ? 0 : 1) * (1 - W.black * 0.8) * (W.lightCut > -5 ? 0.12 : 1);
+      spill.intensity = 8 * W.doorK * W.carDim * (theme === 'lobby' ? 0.55 : 1) * (1 - W.black * 0.8) * (W.lightCut > -5 ? 0.12 : 1);
       hemi.color.set(theme === 'lobby' || W.sun.k > 0 ? '#ffc890' : '#8fa0b0'); hemi.intensity = theme === 'lobby' ? 0.5 : 0.1 * W.sun.k + 0.2 * (0.4 + 0.6 * b) * (W.lightCut > -3 ? 0.4 : 1);
       W.sideDoors.forEach(d => { d.open += (d.target - d.open) * Math.min(1, dt * 4); d.piv.rotation.y = d.open * 1.75; });
       W.jolt *= Math.exp(-dt * 14); W.setDoors(W.doorK);
     };
 
-    // The picture: drawn small, then scaled up with grain and dither ----------
-    const half = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }, rt = new THREE.WebGLRenderTarget(4, 4, { ...half, samples: 4 }), smokeRT = new THREE.WebGLRenderTarget(4, 4, { ...half, depthBuffer: false }), rt2 = new THREE.WebGLRenderTarget(4, 4, { ...half, depthBuffer: false }); rt.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType);
-    // lay the smoke over the scene; it is drawn smaller, so keep it from leaking across edges
-    const mix = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { tex: { value: rt.texture }, smoke: { value: smokeRT.texture }, depth: { value: rt.depthTexture }, px: { value: new THREE.Vector2() } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
-      fragmentShader: `varying vec2 u;uniform sampler2D tex,smoke,depth;uniform vec2 px;float D(vec2 p){float z=texture2D(depth,p).x;return .05*40./(40.-z*39.95);}
-        void main(){float d=D(u),W=0.;vec4 s=vec4(0.);for(int i=0;i<9;i++){vec2 o=vec2(float(i%3)-1.,float(i/3)-1.),p=u+o*px;float w=exp(-dot(o,o)*.45)/(.02+abs(D(p)-d)/d);s+=texture2D(smoke,p)*w;W+=w;}s/=W;gl_FragColor=vec4(texture2D(tex,u).rgb*s.a+s.rgb,1.);}` });
-    const post = new THREE.ShaderMaterial({
-      depthTest: false, depthWrite: false,
-      uniforms: { tex: { value: rt2.texture }, res: { value: new THREE.Vector2() }, t: { value: 0 }, red: { value: 0 }, fade: { value: 0 }, white: { value: 0 }, grain: { value: 1 }, warp: { value: 0 } },
-      vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
-      fragmentShader: `varying vec2 u;uniform sampler2D tex;uniform vec2 res;uniform float t,red,fade,white,grain,warp;
-        float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
-        float b4(vec2 p){vec2 q=mod(floor(p),4.);float a=mod(q.x,2.),b=mod(q.y,2.),c=floor(q.x/2.),d=floor(q.y/2.);return (4.*mod(a+b*2.-a*b*4.+4.,4.)+mod(c+d*2.-c*d*4.+4.,4.))/16.;}
-        void main(){vec2 p=u;p.x+=warp*.02*sin(p.y*38.+t*40.);vec2 d=(p-.5);float r=dot(d,d);float ca=.0004+r*.0032+warp*.012;
-        vec3 c=vec3(texture2D(tex,p+d*ca).r,texture2D(tex,p).g,texture2D(tex,p-d*ca).b);
-        vec3 bl=vec3(0.);for(int i=0;i<8;i++){float a=float(i)*.785;bl+=max(texture2D(tex,p+vec2(cos(a),sin(a))*vec2(res.y/res.x,1.)*.018).rgb-.75,0.);}c+=bl*.07;
-        c*=1.25;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);c=pow(clamp(c,0.,1.),vec3(1./2.2));
-        float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,.86);c=mix(c,vec3(l*1.5,l*.12,l*.08),red);
-        c*=1.-smoothstep(.12,.62,r)*.85;c+=(h(u*res+fract(t)*91.)-.5)*.05*grain;
-        c=floor(c*90.+b4(u*res))/90.;c=mix(c,vec3(0.),fade);c=mix(c,vec3(1.,.97,.9),white);gl_FragColor=vec4(c,1.);}` });
-    const qs = new THREE.Scene(), qc = new THREE.Camera(), qm = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post); qm.frustumCulled = false; qs.add(qm);
-    W.post = post.uniforms;
+    // The picture: see lens.js for everything that happens after the scene is drawn
+    const lens = W.lens = new G.Lens(W); W.post = lens.post.uniforms;
     // Picture quality. Auto starts high and steps down if frames come slowly.
-    const LEVELS = [{ size: 640, density: 0.25, shadow: 0 }, { size: 960, density: 0.6, shadow: 512 }, { size: 1440, density: 1, shadow: 1024 }]; W.level = 2; W.Q = LEVELS[2];
-    W.setQuality = n => { W.level = n; G.headDetail = Math.min(2, n); W.Q = LEVELS[n]; W.setDensity(W.Q.density); const q = W.Q.shadow;
-      spots.concat(W.sun.light).forEach((l, i) => { const n = i < 2 ? q : q * 2; if (i < 2) l.castShadow = q > 0; if (n && l.shadow.mapSize.x !== n) { l.shadow.mapSize.set(n, n); if (l.shadow.map) { l.shadow.map.dispose(); l.shadow.map = null; } } if (i === 2 && !q) l.shadow.mapSize.set(512, 512); }); G.shadowK = q ? 0.45 : 1; W.air.quality(n); W.resize(); };
+    W.level = 2; W.Q = G.LEVELS[2];
+    W.setQuality = n => { W.level = n; W.Q = G.LEVELS[n]; G.headDetail = W.Q.head; W.setDensity(W.Q.density); const q = W.Q.shadow;
+      spots.concat(W.sun.light).forEach((l, i) => { const n = i < 2 ? q : q * 2; if (i < 2) l.castShadow = q > 0; if (n && l.shadow.mapSize.x !== n) { l.shadow.mapSize.set(n, n); if (l.shadow.map) { l.shadow.map.dispose(); l.shadow.map = null; } } if (i === 2 && !q) l.shadow.mapSize.set(512, 512); }); G.shadowK = q ? 0.45 : 1; W.air.quality(W.Q); lens.quality(W.Q); W.resize(); };
     W.look = { yaw: 0, pitch: 0, x: 0, y: 1.58, z: 1.86, shake: 0, roll: 0 };
     W.resize = () => {
       const w = cv.clientWidth || 640, h = cv.clientHeight || 360, dpr = Math.min(2, window.devicePixelRatio || 1), k = Math.min(dpr, W.Q.size / Math.max(w, h));
-      const rw = Math.max(2, Math.round(w * k)), rh = Math.max(2, Math.round(h * k)); gl.setSize(rw, rh, false); rt.setSize(rw, rh); rt2.setSize(rw, rh); const sw = Math.max(2, Math.round(rw * W.air.scale)), sh = Math.max(2, Math.round(rh * W.air.scale)); smokeRT.setSize(sw, sh); mix.uniforms.px.value.set(1 / sw, 1 / sh); W.post.res.value.set(rw, rh);
+      const rw = Math.max(2, Math.round(w * k)), rh = Math.max(2, Math.round(h * k)); gl.setSize(rw, rh, false); lens.resize(rw, rh);
       cam.aspect = w / h; const need = 2 * Math.atan(Math.tan(0.41) / cam.aspect) * 180 / PI; cam.fov = Math.max(56, Math.min(80, need)); cam.updateProjectionMatrix();
     };
     W.render = t => {
       const L = W.look, s = W.reduce ? L.shake * 0.25 : L.shake;
       cam.position.set(L.x + Math.sin(t * 61) * s * 0.03, L.y + Math.sin(t * 53 + 1) * s * 0.03, L.z); cam.rotation.set(L.pitch + Math.sin(t * 47) * s * 0.02, L.yaw + Math.sin(t * 43) * s * 0.02, L.roll + Math.sin(t * 39) * s * 0.02, 'YXZ');
-      W.post.t.value = t % 100; gl.setRenderTarget(rt); gl.render(scene, cam); W.air.prepare(cam, rt.depthTexture);
-      const pass = (m, to) => { qm.material = m; gl.setRenderTarget(to); gl.render(qs, qc); }; pass(W.air.mat, smokeRT); pass(mix, rt2); pass(post, null);
+      cam.updateMatrixWorld(); lens.render(t);
     };
 
     // Portraits for the case files and the passenger list ----------------------

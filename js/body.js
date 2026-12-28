@@ -71,7 +71,7 @@
     const par = f.body.parent, inv = new THREE.Matrix4(); f.root.updateMatrixWorld(true); const bones = [j.hips, j.spine, j.shL, j.elL, j.shR, j.elR, j.thL, j.knL, j.thR, j.knR], base = new THREE.Matrix4().copy(j.hips.matrixWorld), sk = new THREE.Skeleton(bones, bones.map(b => new THREE.Matrix4().copy(b.matrixWorld).invert().multiply(base)));
     const wear = (g, m) => { const x = new THREE.SkinnedMesh(g, m); x.userData.free = 1; x.frustumCulled = false; j.hips.add(x); x.bind(sk, inv.identity()); x.bindMode = 'attached'; out.push(x); return x; };
     wear(topGeo(M, sl === 'none' ? 0 : sl === 'short' ? M.al * 0.62 : M.al * 1.9, LONG[st] || (s.legs.type === 'pants' ? -0.035 : -0.04), puff, st === 'suit' ? 0.6 : 0), [M4.torso, M4.sleeve]);
-    if (sl) wear(armGeo(M, sl === 'none' ? 0.0 : M.al * 0.45), M4.skin); wear(legGeo(M, len, s.legs.type === 'pants' ? 0.007 : 0, s.legs.type !== 'pants' || s.legs.bare), M4.legs);
+    if (sl) wear(armGeo(M, sl === 'none' ? 0.0 : M.al * 0.45), M4.skin); if (!(s.legs.type === 'gown' && (s.legs.len || 1) > 0.72)) /* a floor-length gown hides them */ wear(legGeo(M, len, s.legs.type === 'pants' ? 0.007 : 0, s.legs.type !== 'pants' || s.legs.bare), M4.legs);
     keep.forEach(([o, q, p, c]) => { o.quaternion.copy(q); o.position.copy(p); o.scale.copy(c); }); void par; return out;
   };
   G.clothKind = st => KIND[st] || 'cotton';

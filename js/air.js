@@ -119,7 +119,6 @@
       V.spotMap.value = s.shadow.map && s.intensity ? s.shadow.map.texture : white; V.spotM.value.copy(s.shadow.matrix);
       W.lamps.forEach((q, i) => { V.lampZ.value[i] = q.z; V.lampC.value[i].set(q.m.color.r, q.m.color.g, q.m.color.b).multiplyScalar(0.36); }); V.car.value = 0.5 * W.carDim * W.doorK * (W.theme === 'lobby' ? 0 : 1); const c = W.lampColor, a = 0.05 * (1 - W.black) * W.power + 0.012; V.amb.value.set(c.r * a, c.g * a, c.b * a);
     };
-    S.quality = n => { const st = [9, 16, 28][n]; if (mat.defines.STEPS !== st) { mat.defines.STEPS = st; if (n) mat.defines.FINE = 1; else delete mat.defines.FINE; mat.needsUpdate = true; } S.scale = [0.3, 0.4, 0.5][n]; mg.setDrawRange(0, [140, 280, M][n]); };
-    S.quality(2);
+    S.quality = q => { const [st, fine] = q.smoke; if (mat.defines.STEPS !== st) { mat.defines.STEPS = st; if (fine) mat.defines.FINE = 1; else delete mat.defines.FINE; mat.needsUpdate = true; } mg.setDrawRange(0, q.motes); };
   };
 })();
