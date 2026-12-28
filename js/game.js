@@ -70,15 +70,15 @@
     if (a.gone) return;
     if (a.wait > 0) { a.wait -= dt; if (a.wait > 0) return; a.fig.root.visible = true; if (a.blinkIn) { blackout(0.16); a.hopT = 0.8; } }
     if (a.fromDoor) { // step out of a side door, then turn down the hall
-      a.fromDoor.target = 1; if (!a.creaked) { a.creaked = 1; A.knock(); }
+      a.fromDoor.target = 1; if (!a.creaked) { a.creaked = 1; A.creak(a); }
       if (a.fromDoor.open < 0.5) return; const tx = a.fromDoor.s * 0.55; a.x += (tx > a.x ? 1 : -1) * dt * a.speed * 0.75; if ((a.x - tx) * a.fromDoor.s <= 0) { a.fromDoor = null; }
       a.phase += dt * a.speed * 3; tick(a, dt); return;
     }
     if (a.hx != null) { a.x += (a.hx - a.x) * Math.min(1, dt * 1.6); a.turn *= Math.exp(-dt * 5); }
-    const m = a.kind === 'monster' && a.fig.monster, open = W.doorK, wasP = Math.floor(a.phase / PI);
+    const m = a.kind === 'monster' && a.fig.monster, open = W.doorK, was = a.phase;
     let v = a.speed;
-    if (a.tell != null && a.z > a.tell) { if (!a.told) { a.told = 1; A.crack(); met(m.id); } a.reveal = Math.min(1, a.reveal + dt / 0.75); v *= 1 + a.reveal * 0.22; a.amp = 1 + a.reveal * 0.2; }
-    if (m && !a.tell) { if (!a.heard && a.z > -9.5) { a.heard = 1; met(m.id); if (m.id !== 'ceiling') A.growl(); else A.whisper(); } }
+    if (a.tell != null && a.z > a.tell) { if (!a.told) { a.told = 1; A.crack(a); met(m.id); } a.reveal = Math.min(1, a.reveal + dt / 0.75); v *= 1 + a.reveal * 0.22; a.amp = 1 + a.reveal * 0.2; }
+    if (m && !a.tell) { if (!a.heard && a.z > -9.5) { a.heard = 1; met(m.id); if (m.id !== 'ceiling') A.growl(a); else A.whisper(a); } }
     if (m && m.blink) { // moves only in the dark
       v = 0; a.hopT -= dt; if (a.hopT <= 0) { a.hopT = lerp(0.98, 0.72, ride.stop.p); blackout(0.13); a.jump = 0.06; }
       if (a.jump != null) { a.jump -= dt; if (a.jump <= 0) { a.jump = null; a.z += a.speed * 0.92; a.x = (Math.random() - 0.5) * 0.5 * clamp(-a.z / 6, 0, 1); a.fig.pose(); } }
@@ -88,7 +88,8 @@
     }
     a.z += v * dt; a.phase += dt * v * (a.amp > 1.3 ? 2.6 : 3.5) / ((a.spec.dims && a.spec.dims.scale) || 1);
     if (a.z > -2.4) a.x += (0 - a.x) * dt * 1.4;
-    if (v && Math.floor(a.phase / PI) !== wasP && !(a.spec.gait && a.spec.gait.wheel)) { if (m && (m.id === 'crawler' || m.id === 'centipede')) A.scuttle(-a.z); else if (!m || (m.id !== 'ceiling' && m.id !== 'hair' && m.id !== 'marionette' && m.id !== 'dark')) A.step(-a.z, m && (m.id === 'glutton' || m.id === 'long')); }
+    // Steps sound when a foot lands: both the thigh and the knee say so (see G.walk)
+    if (v && !(a.spec.gait && a.spec.gait.wheel) && Math.floor(a.phase / PI - 0.5) !== Math.floor(was / PI - 0.5)) { if (m && (m.id === 'crawler' || m.id === 'centipede')) A.scuttle(a); else if (!m || !['ceiling', 'hair', 'marionette', 'dark'].includes(m.id)) A.step(a, m && (m.id === 'glutton' || m.id === 'long'), 0.75 + Math.min(0.6, v * 0.2), a.spec.barefoot); }
     if (a.kind === 'human') { if (a.z >= -0.12) { if (open > 0.36) board(a); else a.z = -0.42; } }
     else if (a.z >= -0.28) { if (open > 0.32 && state !== 'shut') return caught(a); a.z = -0.45; }
     if (m && m.dark) { const cut = a.z + 2.2; W.lamps.forEach(l => { if (l.z < cut && l.z >= W.lightCut) A.cut(); }); W.lightCut = Math.max(W.lightCut, cut); }
@@ -119,7 +120,7 @@
   }
   function shut() {
     let scare = 0; actors.forEach(a => { if (a.done || a.gone) return; a.done = true; const near = a.z > -4.2;
-      if (a.kind === 'human') { ride.left.push(a.spec.id); if (a.wait <= 0) { say('Wait! Wait, please', 'Outside:', 2.4); A.knock(); } } else if (near && a.wait <= 0) scare = Math.max(scare, 1); });
+      if (a.kind === 'human') { ride.left.push(a.spec.id); if (a.wait <= 0) { say('Wait! Wait, please', 'Outside:', 2.4); A.plead(); A.knock(); } } else if (near && a.wait <= 0) scare = Math.max(scare, 1); });
     if (scare) { A.bang(2 + (Math.random() * 2 | 0)); W.jolt = 1; ride.jolts = [0.27, 0.54]; W.look.shake = 1.2; }
     set('shut');
   }
@@ -189,7 +190,7 @@
     if (state === 'open') { W.doorK = clamp(stT / 0.95, 0, 1); actors.forEach(a => moveActor(a, dt)); if (W.doorK >= 1) { set('stop'); $('close').disabled = false; } }
     else if (state === 'stop') {
       for (const a of actors.slice()) { moveActor(a, dt); if (state !== 'stop') return; }
-      const busy = actors.some(a => !a.done); if (!busy) { ride.linger += dt; const max = ride.i === 0 ? 9 : ride.stop.type === 'empty' ? 6.5 : 4.6; if (ride.linger > max * 0.5) W.flicker = 1; if (ride.linger > max && !ride.lurk) { ride.lurk = true; const c = shuffle(G.MONSTERS.filter(m => m.role === 'chase'))[0]; blackout(0.2); A.growl(); spawn('monster', c, { x: 0, z: -14, speed: 3.7, amp: 1.5 }); } }
+      const busy = actors.some(a => !a.done); if (!busy) { ride.linger += dt; const max = ride.i === 0 ? 9 : ride.stop.type === 'empty' ? 6.5 : 4.6; if (ride.linger > max * 0.5) W.flicker = 1; if (ride.linger > max && !ride.lurk) { ride.lurk = true; const c = shuffle(G.MONSTERS.filter(m => m.role === 'chase'))[0]; blackout(0.2); A.growl({ x: 0, z: -9 }); spawn('monster', c, { x: 0, z: -14, speed: 3.7, amp: 1.5 }); } }
       if (ride.i === 0 && !busy && stT > 1) hint('They are aboard. Press CLOSE.');
     }
     else if (state === 'closing') { W.doorK = clamp(1 - stT / 0.6, 0, 1); for (const a of actors.slice()) { moveActor(a, dt); if (state !== 'closing') return; } if (W.doorK <= 0) shut(); }
@@ -207,7 +208,7 @@
       if (ride.out >= ride.saved.length && (!actors.some(a => !a.gone && a.z > -3.5)) && stT > 4) ride.white = 1; if (ride.white) { W.post.white.value = Math.min(1, W.post.white.value + dt * 0.8); if (W.post.white.value >= 1) { $('skip').hidden = true; finish(); W.post.white.value = 0; W.post.fade.value = 0.8; } }
     }
     let d = 0; if (state === 'stop' || state === 'open') actors.forEach(a => { if (a.kind === 'monster' && a.wait <= 0 && !a.done) d = Math.max(d, clamp(1 + a.z / 10, 0, 1) * (a.tell != null && !a.told ? 0.25 : 1)); }); A.heart(d, dt); A.lamp(state === 'stop' || state === 'open' ? W.flicker * 0.6 : 0);
-    W.air.step(dt, t, actors); W.updateLights(t, dt);
+    A.room(W.theme); A.tick(dt, { door: W.doorK, wind: W.air.level, live: state === 'stop' || state === 'open' || state === 'closing' || state === 'descend', actors: state === 'stop' ? actors : null }); W.air.step(dt, t, actors); W.updateLights(t, dt);
   }
   game.update = update; game.start = start; game.close = close; game.title = title; game.render = () => W.render(t); game.spawn = spawn; game.clear = clearActors; game.setState = set;
 
@@ -234,7 +235,7 @@
     addEventListener('pointermove', e => { cam.mx = e.clientX / innerWidth * 2 - 1; cam.my = e.clientY / innerHeight * 2 - 1; });
     document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
     $('boot').remove(); title();
-    (function warm() { setTimeout(() => { if (state === 'title' ? W.warm() : true) warm(); }, 120); })();
+    (function warm() { setTimeout(() => { if (state === 'title' ? W.warm() || G.soundWarm() : true) warm(); }, 60); })();
     let last = performance.now(); (function frame(n) { requestAnimationFrame(frame); if (game.manual) return; const dt = Math.min(0.05, Math.max(0, (n - last) / 1000) || 0); watch(n - last); last = n; const covered = !$('files').hidden || !$('result').hidden; if (covered) return; update(dt); W.render(t); })(last);
     if (document.fonts && document.fonts.ready) document.fonts.load('700 54px "Barlow Condensed"').then(() => { const f = ride ? ride.floor : TOP; W.setFloor(-1); W.setFloor(f, false); }).catch(() => {});
   }

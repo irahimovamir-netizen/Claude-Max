@@ -1,46 +1,81 @@
-// All sound is made here, live. No recordings.
+// The sound stage: places every sound in the hall, gives each floor its own echo,
+// and muffles the hall when the lift doors shut. The sounds themselves are in voices.js.
 (function () {
-  const G = window.G;
-  const A = G.audio = { muted: false, ready: false };
-  let ac, out, noiseBuf, motor, drone, buzz, beatT = 0;
-  A.start = function () {
-    if (ac) { if (ac.state === 'suspended') ac.resume().catch(() => {}); return; }
-    const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
-    try { ac = new C(); } catch (e) { return; }
-    out = ac.createGain(); out.gain.value = A.muted ? 0 : 0.9; const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 7; out.connect(comp); comp.connect(ac.destination);
-    noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    drone = loop([[41, 'sine', 0.3], [43.6, 'sine', 0.24], [61.2, 'triangle', 0.07], [123.9, 'sine', 0.025]], 260, 0.16);
-    motor = loop([[56, 'sawtooth', 0.2], [112.5, 'square', 0.05], [28, 'sine', 0.35]], 190, 0.12); buzz = loop([[120, 'sawtooth', 0.12], [240, 'square', 0.05]], 1600, 0);
-    motor.gain.gain.value = 0; buzz.gain.gain.value = 0.006; A.ready = true;
-  };
-  function loop(oscs, cut, noise) {
-    const g = ac.createGain(), f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cut; f.connect(g); g.connect(out); g.gain.value = 0.5;
-    oscs.forEach(([hz, type, v]) => { const o = ac.createOscillator(), q = ac.createGain(); o.type = type; o.frequency.value = hz; q.gain.value = v; o.connect(q); q.connect(f); o.start(); });
-    if (noise) { const n = ac.createBufferSource(); n.buffer = noiseBuf; n.loop = true; const q = ac.createGain(); q.gain.value = noise; n.connect(q); q.connect(f); n.start(); }
-    return { gain: g, filter: f };
-  }
-  const now = () => ac.currentTime;
-  function tone(hz, hz2, dur, v, type, at, cut) { if (!ac) return; const t = now() + (at || 0), o = ac.createOscillator(), g = ac.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(hz, t); o.frequency.exponentialRampToValueAtTime(Math.max(1, hz2), t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); let n = g; o.connect(g); if (cut) { n = ac.createBiquadFilter(); n.type = 'lowpass'; n.frequency.value = cut; g.connect(n); } n.connect(out); o.start(t); o.stop(t + dur + 0.05); }
-  function noise(type, f1, f2, q, dur, v, at, attack) { if (!ac) return; const t = now() + (at || 0), s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noiseBuf; s.loop = true; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f1, t); f.frequency.exponentialRampToValueAtTime(f2, t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + (attack || 0.006)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(f); f.connect(g); g.connect(out); s.start(t, Math.random()); s.stop(t + dur + 0.05); }
+  const G = window.G, A = G.audio = { muted: false, ready: false, played: {} };
+  let ac, out, car, hall, muffle, wet, conv, loops = {}, beatT = 0, theme = 'hotel', open = 0, next = 6, dripT = 1, stepT = {};
+  // echo per floor: seconds, brightness, how much of it
+  const ROOM = { hotel: [0.8, 2600, 0.22], office: [1.0, 3600, 0.3], ward: [2.3, 6200, 0.5], flooded: [3.4, 4200, 0.62], burnt: [1.4, 1700, 0.34], lobby: [2.8, 7000, 0.45] }, echoes = {};
+  const STEP = { hotel: 'stepcarpet', office: 'stepcarpet', ward: 'steptile', flooded: 'stepwater', burnt: 'steprubble', lobby: 'steptile' }, STEPV = { hotel: 1.5, office: 1.4, ward: 1.3, flooded: 1.5, burnt: 1.5, lobby: 1.1 };
+  const buffers = {}, turn = {};
+  const now = () => ac.currentTime, gain = (v, to) => { const g = ac.createGain(); g.gain.value = v; if (to) g.connect(to); return g; };
+  function buffer(n, i) { const k = n + i; if (!buffers[k]) { const d = G.sound(n, i), b = ac.createBuffer(1, d.length, G.SR); b.copyToChannel(d, 0); buffers[k] = b; } return buffers[k]; }
+  function echo(t) { if (echoes[t]) return echoes[t]; const [len, cut] = ROOM[t], n = len * ac.sampleRate | 0, b = ac.createBuffer(2, n, ac.sampleRate), r = G.rng(t.length * 17); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let y = 0; for (let i = 0; i < n; i++) { const u = i / n, k = 1 - Math.exp(-6.283 * cut * Math.pow(1 - u, 1.6) / ac.sampleRate - 0.004); y += ((r() * 2 - 1) - y) * k; d[i] = y * Math.exp(-u * 6.9) * (i < 260 ? i / 260 : 1); }
+      for (let e = 0; e < 7; e++) { const o = (0.007 + e * 0.0083 + r() * 0.006) * ac.sampleRate | 0; if (o < n) d[o] += (0.75 - e * 0.09) * (r() > 0.5 ? 1 : -1); } } return echoes[t] = b; } // first reflections off the walls
 
-  A.mute = m => { A.muted = m; if (ac) out.gain.setTargetAtTime(m ? 0 : 0.9, now(), 0.02); };
-  A.suspend = s => { if (ac) (s ? ac.suspend() : ac.resume()).catch(() => {}); };
-  A.motor = on => { if (ac) motor.gain.gain.setTargetAtTime(on ? 0.55 : 0, now(), on ? 0.25 : 0.12); };
-  A.dread = k => { if (!ac) return; drone.filter.frequency.setTargetAtTime(200 + k * 900, now(), 0.2); drone.gain.gain.setTargetAtTime(0.45 + k * 0.5, now(), 0.2); };
-  A.lamp = k => { if (ac) buzz.gain.gain.setTargetAtTime(0.004 + k * 0.03, now(), 0.05); };
-  A.ding = () => { tone(987, 985, 1.5, 0.2); tone(1975, 1970, 0.7, 0.05); tone(784, 782, 1.7, 0.16, 'sine', 0.32); };
-  A.doors = open => { noise('bandpass', open ? 240 : 420, open ? 420 : 210, 1.2, open ? 0.95 : 0.6, 0.32, 0, 0.09); tone(open ? 88 : 104, open ? 104 : 70, 0.7, 0.08, 'sawtooth', 0, 300); if (!open) { tone(84, 38, 0.24, 0.8, 'sine', 0.56); noise('lowpass', 900, 120, 1, 0.16, 0.5, 0.56); } };
-  A.click = () => { noise('highpass', 2400, 1800, 1, 0.035, 0.2); tone(520, 260, 0.05, 0.12, 'square'); };
-  A.step = (d, heavy) => { const v = 0.32 / (1 + d * 0.32); noise('lowpass', heavy ? 260 : 620, 90, 1, heavy ? 0.18 : 0.09, v * (heavy ? 1.8 : 1)); if (heavy) tone(62, 34, 0.2, v * 1.4); };
-  A.scuttle = d => { for (let i = 0; i < 3; i++) noise('bandpass', 1500 + Math.random() * 1400, 800, 5, 0.03, 0.5 / (1 + d * 0.3), i * 0.045); };
-  A.crack = () => { for (let i = 0; i < 7; i++) noise('bandpass', 900 + Math.random() * 2200, 500, 7, 0.045, 0.75, i * 0.055 + Math.random() * 0.03); tone(92, 58, 0.7, 0.28, 'sawtooth', 0, 420); noise('bandpass', 380, 1300, 6, 0.8, 0.3, 0.05, 0.35); };
-  A.growl = () => { tone(58, 41, 1.3, 0.34, 'sawtooth', 0, 380); tone(63, 39, 1.3, 0.28, 'sawtooth', 0.03, 300); noise('bandpass', 190, 90, 3, 1.3, 0.5, 0, 0.25); };
-  A.cut = () => { tone(140, 40, 0.35, 0.3, 'square', 0, 700); noise('highpass', 3000, 900, 1, 0.09, 0.22); };
-  A.bang = n => { for (let i = 0; i < (n || 1); i++) { const at = i * 0.27 + Math.random() * 0.05; tone(96, 30, 0.38, 0.9, 'sine', at); noise('lowpass', 1300, 110, 1.5, 0.28, 0.75, at); tone(311, 292, 0.6, 0.06, 'triangle', at); } };
-  A.knock = () => { for (let i = 0; i < 3; i++) { tone(180, 90, 0.12, 0.35, 'sine', i * 0.17); noise('lowpass', 800, 200, 1, 0.08, 0.25, i * 0.17); } };
-  A.board = () => { tone(523, 523, 0.18, 0.09, 'triangle'); tone(784, 784, 0.3, 0.09, 'triangle', 0.09); };
-  A.whisper = () => { for (let i = 0; i < 6; i++) noise('bandpass', 1500 + Math.random() * 2400, 1100 + Math.random() * 1500, 4, 0.16, 0.05, i * 0.13, 0.05); };
-  A.scream = () => { if (!ac) return; [0, 7, 13, 19, 26].forEach((k, i) => { tone(430 * Math.pow(2, k / 12), 1080 * Math.pow(2, k / 13), 1.25, 0.24, 'sawtooth', i * 0.012); }); noise('bandpass', 900, 3400, 0.8, 1.3, 0.95); noise('highpass', 2500, 5000, 0.8, 0.9, 0.4); tone(70, 28, 1.4, 0.95, 'square', 0, 220); };
-  A.dawn = () => { [261.6, 329.6, 392, 523.3, 659.3].forEach((f, i) => { tone(f, f, 5.5, 0.075, 'sine', i * 0.35); tone(f / 2, f / 2, 6, 0.05, 'triangle', i * 0.35); }); };
-  A.heart = (k, dt) => { beatT -= dt; if (k > 0.05 && beatT <= 0) { beatT = 1.05 - k * 0.6; tone(58, 36, 0.16, 0.25 + k * 0.55); tone(52, 34, 0.18, 0.18 + k * 0.4, 'sine', 0.19); } };
+  A.start = function (ctx) {
+    if (ac) { if (ac.state === 'suspended' && ac.resume) ac.resume().catch(() => {}); return; }
+    const C = window.AudioContext || window.webkitAudioContext; if (!ctx && !C) return;
+    try { ac = ctx || new C(); } catch (e) { return; }
+    const lim = ac.createDynamicsCompressor(); lim.threshold.value = -9; lim.ratio.value = 14; lim.attack.value = 0.002; lim.release.value = 0.16; out = gain(A.muted ? 0 : 0.85, lim); // round off whatever still gets past the limiter
+    const soft = ac.createWaveShaper(), sc = new Float32Array(2049); for (let i = 0; i < 2049; i++) { const x = (i / 1024 - 1) * 2, a = Math.abs(x); sc[i] = Math.sign(x) * (a < 0.6 ? a : 0.6 + 0.36 * Math.tanh((a - 0.6) / 0.36)); } soft.curve = sc; const pre = gain(0.5, soft); lim.connect(pre); soft.connect(ac.destination);
+    car = gain(1, out); muffle = ac.createBiquadFilter(); muffle.type = 'lowpass'; muffle.frequency.value = 420; muffle.Q.value = 0.3; hall = gain(1, muffle); muffle.connect(out);
+    conv = ac.createConvolver(); conv.buffer = echo(theme); wet = gain(ROOM[theme][2], conv); hall.connect(wet); conv.connect(muffle);
+    const L = ac.listener; if (L.positionX) { L.positionY.value = 1.58; L.positionZ.value = 1.86; } else L.setPosition(0, 1.58, 1.86);
+    const loop = (n, v, to, rate, type, f) => { const s = ac.createBufferSource(), g = gain(v, to); s.buffer = buffer(n, 0); s.loop = true; s.playbackRate.value = rate; let F = null; if (type) { F = ac.createBiquadFilter(); F.type = type; F.frequency.value = f; F.Q.value = 1.2; s.connect(F); F.connect(g); } else s.connect(g); s.start(0, Math.random() * 2); return { g: g.gain, f: F && F.frequency }; };
+    loops = { dark: loop('air', 0.09, car, 0.22, 'lowpass', 130), wind: loop('air', 0.05, hall, 1, 'bandpass', 420), whine: loop('air', 0, hall, 1.3, 'bandpass', 900), tube: loop('tube', 0.02, hall, 1), winch: loop('winch', 0, car, 1) }; loops.whine.q = 9;
+    drone = [[36.7, 0.09], [38.9, 0.075], [55, 0.04]].map(([f, v]) => { const o = ac.createOscillator(), g = gain(0, car); o.frequency.value = f; o.connect(g); o.start(); return { g: g.gain, v }; }); A.ready = true; A.dread(0.1);
+  };
+  let drone = [];
+
+  // play(name, where, volume, rate, delay). where: null = inside the lift, else {x, y, z} in the hall
+  function play(n, at, v, rate, delay) {
+    if (!ac || (ac.state === 'suspended' && !A.offline)) return; const c = G.soundVariants(n); let i = Math.random() * c | 0; if (c > 1 && i === turn[n]) i = (i + 1) % c; turn[n] = i; A.played[n] = (A.played[n] || 0) + 1;
+    const s = ac.createBufferSource(), g = gain(v); s.buffer = buffer(n, i); s.playbackRate.value = (rate || 1) * (0.96 + Math.random() * 0.08); s.connect(g);
+    if (at) { const p = ac.createPanner(); p.panningModel = 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = 1.7; p.rolloffFactor = 1.05; const y = at.y == null ? 0.1 : at.y; if (p.positionX) { p.positionX.value = at.x || 0; p.positionY.value = y; p.positionZ.value = at.z; } else p.setPosition(at.x || 0, y, at.z);
+      // air and carpet swallow the highs of far-off sounds
+      const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 17000 / (1 + Math.max(0, 1 - at.z) * 0.32); g.connect(f); f.connect(p); p.connect(at.car ? car : hall); s.onended = () => p.disconnect(); }
+    else { g.connect(car); s.onended = () => g.disconnect(); } s.start(now() + (delay || 0)); return s;
+  }
+  A.play = play;
+  const who = (a, y) => a && a.z != null ? { x: a.x || 0, y: y == null ? 1.5 : y, z: a.z } : { x: 0, y: 1.4, z: -(a || 3) };
+
+  A.mute = m => { A.muted = m; if (ac) out.gain.setTargetAtTime(m ? 0 : 0.85, now(), 0.02); };
+  A.suspend = s => { if (ac && ac.suspend) (s ? ac.suspend() : ac.resume()).catch(() => {}); };
+  A.room = t => { if (theme === t) return; theme = t; if (!ac) return; conv.buffer = echo(t); wet.gain.setTargetAtTime(ROOM[t][2], now(), 0.05); };
+  A.motor = on => { if (!ac) return; loops.winch.g.setTargetAtTime(on ? 0.2 : 0, now(), on ? 0.3 : 0.12); if (!on) play('clunk', null, 0.3, 0.8); else if (Math.random() < 0.6) play('groan', { x: 0.4, y: 4, z: 1.2, car: 1 }, 0.4, 0.8 + Math.random() * 0.3, 0.5); };
+  A.dread = k => { if (!ac) return; loops.dark.g.setTargetAtTime(0.07 + k * 0.15, now(), 0.4); loops.dark.f.setTargetAtTime(110 + k * 260, now(), 0.4); drone.forEach(d => d.g.setTargetAtTime(d.v * (0.4 + k), now(), 0.5)); };
+  A.lamp = k => { if (ac) loops.tube.g.setTargetAtTime(0.012 + k * 0.09, now(), 0.05); };
+  A.ding = () => play('bell', null, 0.34);
+  A.doors = o => { play('slide', null, 0.42, o ? 1 : 1.45); play('clunk', null, o ? 0.3 : 0.8, o ? 1.1 : 0.9, o ? 0.86 : 0.55); };
+  A.click = () => play('click', null, 0.4);
+  // a foot has touched the floor: louder for heavier walkers and harder steps
+  A.step = (a, heavy, hard, bare) => { play(STEP[theme], who(a, 0.05), STEPV[theme] * (heavy ? 1.7 : 1) * (hard || 1), heavy ? 0.7 : bare ? 1.12 : 1); if (heavy) play('knock', who(a, 0), 0.25, 0.45); };
+  A.scuttle = a => play('scuttle', who(a, 0.1), 0.75);
+  A.crack = a => { play('crack', who(a, 1.5), 2.4, 0.9); play('growl', who(a, 1.5), 0.55, 1.15, 0.35); };
+  A.growl = a => play('growl', who(a, 1.4), 1.15, 0.85 + Math.random() * 0.25);
+  A.breath = a => play('breath', who(a, 1.5), 0.8, 0.85 + Math.random() * 0.2);
+  A.cut = () => play('fuse', { x: 0, y: 2.4, z: -2 }, 1.8);
+  A.bang = n => { for (let i = 0; i < (n || 1); i++) play('bang', { x: (Math.random() - 0.5) * 0.7, y: 1.2, z: -0.1, car: 1 }, 1.5, 0.92 + Math.random() * 0.14, i * 0.27); play('roar', who({ x: 0, z: -0.8 }), 1.1, 0.9, 0.12); };
+  A.knock = a => play('knock', a ? who(a, 1.3) : { x: 0, y: 1.3, z: -0.15, car: 1 }, 0.8);
+  A.creak = a => play('creak', who(a, 1.2), 0.85);
+  A.plead = () => play('wait', { x: 0, y: 1.5, z: -0.5 }, 0.75);
+  A.board = () => { if (!ac) return; [523, 784].forEach((f, i) => { const o = ac.createOscillator(), g = gain(0, car), t = now() + i * 0.09; o.type = 'triangle'; o.frequency.value = f; o.connect(g); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.055, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0004, t + 0.32); o.start(t); o.stop(t + 0.35); }); };
+  A.say = (a, v, rate) => play('say' + (Math.random() * G.WHISPERS.length | 0), who(a, a && a.y), v || 0.8, rate || 1);
+  A.whisper = a => A.say(a, 1.2);
+  A.scream = () => { play('scream', null, 0.62, 1); play('roar', null, 0.8, 0.8); play('scream', null, 0.4, 0.66, 0.02); play('bang', null, 0.85, 0.55); play('glass', null, 0.2, 0.6, 0.03); };
+  A.smash = (kind, a, v) => play(kind, who(a, a && a.y), v || 1);
+  A.dawn = () => { if (!ac) return; [130.8, 196, 261.6, 329.6, 392, 523.3].forEach((f, i) => [1, 1.004].forEach(d => { const o = ac.createOscillator(), g = gain(0, hall), t = now() + i * 0.4; o.type = i < 2 ? 'triangle' : 'sine'; o.frequency.value = f * d; o.connect(g); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.05, t + 1.4); g.gain.linearRampToValueAtTime(0, t + 7); o.start(t); o.stop(t + 7.1); })); };
+  A.heart = (k, dt) => { beatT -= dt; if (k > 0.05 && beatT <= 0) { beatT = 1.05 - k * 0.6; play('heart', null, 0.35 + k * 0.75, 0.95 + k * 0.15); } };
+
+  // The building between events: wind, drips, things far away
+  A.tick = (dt, s) => {
+    if (!ac) return; const t = now(); if (Math.abs(s.door - open) > 0.01 || s.door === 0 || s.door === 1) { open = s.door; muffle.frequency.setTargetAtTime(s.door > 0 ? 900 + 19000 * s.door * s.door : 420, t, 0.04); }
+    const w = Math.min(1.4, s.wind); loops.wind.g.setTargetAtTime(0.03 + w * 0.42, t, 0.25); loops.wind.f.setTargetAtTime(230 + w * 620, t, 0.3); loops.whine.g.setTargetAtTime(Math.max(0, w - 0.25) * 0.35, t, 0.3); loops.whine.f.setTargetAtTime(560 + w * 720, t, 0.4);
+    if (!s.live) return; const far = () => ({ x: (Math.random() - 0.5) * 2, y: 1.4, z: -11 - Math.random() * 9 });
+    if (theme === 'flooded' && (dripT -= dt) < 0) { dripT = 0.25 + Math.random() * 1.3; play('drip', { x: (Math.random() - 0.5) * 2.4, y: 0.1, z: -0.8 - Math.random() * 9 }, 0.5); }
+    if ((next -= dt) < 0) { next = 5 + Math.random() * 8; const pick = { hotel: ['creak', 'laugh', 'knock', 'wail'], office: ['rustle', 'knock', 'creak', 'sob'], ward: ['sob', 'wail', 'creak', 'gasp', 'laugh'], flooded: ['groan', 'wail', 'knock'], burnt: ['wood', 'groan', 'sob', 'scream'], lobby: ['rustle'] }[theme], n = pick[Math.random() * pick.length | 0]; play(n, far(), n === 'scream' ? 0.5 : 0.95, 0.85 + Math.random() * 0.25); }
+    // the things in the hall can be heard breathing
+    (s.actors || []).forEach(a => { if (a.kind !== 'monster' || a.gone || a.done || a.wait > 0 || (a.tell != null && !a.told)) return; a.huff = (a.huff == null ? 0.4 : a.huff) - dt; if (a.huff < 0) { a.huff = 2.6 + Math.random() * 1.4; A.breath(a); } });
+  };
+  A.reset = () => { ac = null; loops = {}; drone = []; for (const k in buffers) delete buffers[k]; for (const k in echoes) delete echoes[k]; A.played = {}; }; // for the offline test
 })();
