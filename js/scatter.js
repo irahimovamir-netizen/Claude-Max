@@ -35,7 +35,7 @@
   G.scatter = function (W, name, surf, floorCanvas) {
     const g = new THREE.Group(), r = G.rng(name.length * 91 + 7), o = new THREE.Object3D(), col = new THREE.Color(), px = G.canvas(512, 512, c => c.drawImage(floorCanvas, 0, 0, 512, 512)).getContext('2d').getImageData(0, 0, 512, 512).data; let total = 0; g.userData.parts = [];
     KINDS[name].forEach(k => {
-      const m = k.ember ? W.emberM : flat(k.lie ? { roughness: 0.25, envMapIntensity: 0.9 } : {}), im = new THREE.InstancedMesh(k.geo(), m, k.n); im.frustumCulled = false;
+      const m = k.ember ? W.emberM : flat(k.lie ? { roughness: 0.25, envMapIntensity: 0.9 } : {}), im = new THREE.InstancedMesh(k.geo(), m, k.n); im.frustumCulled = false; im.receiveShadow = !k.ember;
       for (let i = 0; i < k.n; i++) {
         let x = (r() * 2 - 1) * 1.3, z = Math.pow(r(), k.where === 'near' ? 1.9 : 1.4) * (HALL - 0.4);
         if (k.where === 'edge') x = Math.sign(x) * (1.3 - Math.pow(r(), 2.2) * 1.2); if (k.where === 'wall') x = Math.sign(x) * (1.33 - Math.pow(r(), 4) * 0.3);

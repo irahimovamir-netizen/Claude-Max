@@ -45,7 +45,7 @@
   }
 
   function setupStop(s) {
-    clearActors(); W.lightCut = -99; W.black = 0; W.sideDoors.forEach(d => d.target = 0); W.setTheme(G.themeFor(s.floor));
+    clearActors(); W.lightCut = -99; W.black = 0; W.sideDoors.forEach(d => d.target = 0); W.setTheme(G.themeFor(s.floor)); W.setSun(s.floor);
     const p = s.p, v = lerp(1.95, 2.55, p), z0 = lerp(-12.4, -11.2, p), H = s.humans, M = s.monsters, rx = () => (Math.random() - 0.5) * 0.5, pick = () => G.plainHumans[Math.random() * G.plainHumans.length | 0];
     const sp = h => v * (h.slow || 1);
     // the shallower side doors would give people away too early, so use the far four
@@ -125,7 +125,7 @@
   }
   function finish() { clearActors(); A.motor(false); showResult(); }
 
-  function endingStart() { W.setTheme('lobby'); W.flicker = 0; W.setFloor(1, false); A.ding(); A.dawn(); A.dread(0); A.doors(true); ride.out = 0; ride.outT = 0.9; clearActors(); hint(''); set('ending'); say(ride.saved.length ? 'Ground floor.' : 'Ground floor. Nobody gets out but you.', '', 4); $('skip').hidden = false; }
+  function endingStart() { W.setTheme('lobby'); W.setSun(1); W.flicker = 0; W.setFloor(1, false); A.ding(); A.dawn(); A.dread(0); A.doors(true); ride.out = 0; ride.outT = 0.9; clearActors(); hint(''); set('ending'); say(ride.saved.length ? 'Ground floor.' : 'Ground floor. Nobody gets out but you.', '', 4); $('skip').hidden = false; }
 
   function result() {
     const n = ride.saved.length;
@@ -159,7 +159,7 @@
   }
   function overlay(id) { document.querySelectorAll('.overlay').forEach(o => { o.hidden = o.id !== id; }); $('hudbar').hidden = !!id && id !== 'pause'; const e = id && $(id); if (e) e.scrollTop = 0; }
 
-  function title() { clearActors(); ride = null; paused = false; set('title'); W.setTheme('hotel'); W.setFloor(TOP, false); W.doorK = 1; W.flicker = 0.75; W.lightCut = -99; W.black = 0; W.carDim = 0.55; W.carLight.position.set(0, 2.3, 1.15); W.look.shake = 0; W.look.roll = 0; for (const k of ['red', 'white', 'warp', 'fade']) W.post[k].value = 0; $('skip').hidden = true; say(''); hint(''); A.motor(false); A.dread(0.25);
+  function title() { clearActors(); ride = null; paused = false; set('title'); W.setTheme('hotel'); W.setSun(50); W.setFloor(TOP, false); W.doorK = 1; W.flicker = 0.75; W.lightCut = -99; W.black = 0; W.carDim = 0.55; W.carLight.position.set(0, 2.3, 1.15); W.look.shake = 0; W.look.roll = 0; for (const k of ['red', 'white', 'warp', 'fade']) W.post[k].value = 0; $('skip').hidden = true; say(''); hint(''); A.motor(false); A.dread(0.25);
     $('t-best').textContent = best ? (best.won ? `Best ride: ${best.n} of ${TOTAL} brought down` : `Best ride: reached floor ${best.floor}`) : ''; const m = G.MONSTERS.find(x => x.id === 'long'); spawn('monster', m, { z: -4.4, x: 0.05, amp: 0, speed: 0 }); overlay('title'); }
 
   function pause(p) { if (p && !['descend', 'open', 'stop', 'closing', 'shut'].includes(state)) return; if (p === paused) return; paused = p; A.suspend(p); overlay(p ? 'pause' : null); if (p) $('resume').focus(); }
