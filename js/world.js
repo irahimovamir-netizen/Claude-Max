@@ -153,7 +153,7 @@
     // Picture quality. Auto starts high and steps down if frames come slowly.
     W.level = 2; W.Q = G.LEVELS[2];
     W.setQuality = n => { W.level = n; W.Q = G.LEVELS[n]; G.headDetail = W.Q.head; G.relief = n > 0; wallM.userData.relief(n ? 1 : 0); floorM.userData.relief(n ? 1 : 0); W.setDensity(W.Q.density); const q = W.Q.shadow;
-      spots.concat(W.sun.light).forEach((l, i) => { const n = i < 2 ? q : q * 2; if (i < 2) l.castShadow = q > 0; if (n && l.shadow.mapSize.x !== n) { l.shadow.mapSize.set(n, n); if (l.shadow.map) { l.shadow.map.dispose(); l.shadow.map = null; } } if (i === 2 && !q) l.shadow.mapSize.set(512, 512); }); G.shadowK = q ? 0.45 : 1; W.air.quality(W.Q); lens.quality(W.Q); W.resize(); };
+      spots.concat(W.sun.light).forEach((l, i) => { const n = i < 2 ? q : q * 2 || 512; if (i < 2) l.castShadow = q > 0; if (n && l.shadow.mapSize.x !== n) { l.shadow.mapSize.set(n, n); if (l.shadow.map) { l.shadow.map.dispose(); l.shadow.map = null; } } l.shadow.needsUpdate = true; }); G.shadowK = q ? 0.45 : 1; W.air.quality(W.Q); lens.quality(W.Q); W.resize(); };
     W.look = { yaw: 0, pitch: 0, x: 0, y: 1.58, z: 1.86, shake: 0, roll: 0 };
     W.resize = () => {
       const w = cv.clientWidth || 640, h = cv.clientHeight || 360, dpr = Math.min(2, window.devicePixelRatio || 1), k = Math.min(dpr, W.Q.size / Math.max(w, h)) * (W.shrink || 1);
