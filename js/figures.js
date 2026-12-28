@@ -107,14 +107,21 @@
     j.neck = grp(j.spine, 0, tl * 0.985, 0);
     f.neckMesh = cyl(0.05, 0.062, d.neck + 0.08, skinTex, 0, d.neck / 2 - 0.01, -0.005); j.neck.add(f.neckMesh);
     f.headY = d.neck + 0.1 * Math.min(1, 0.4 + d.head * 0.6); j.head = grp(j.neck, 0, f.headY, 0.012); j.head.scale.setScalar(d.head);
-    f.face = face; if (s.hair && !/none|balding/.test(s.hair.style)) face.hairline = G.shade(s.hair.color, -0.25); f.faceCanvas = G.canvas(2048, 1024, c => G.paintFace(c, face)); f.faceTex = G.tex(f.faceCanvas); f.faceTex.anisotropy = 8;
+    f.face = face; if (s.hair && !/none|balding/.test(s.hair.style)) face.hairline = G.shade(s.hair.color, -0.25); f.faceCanvas = G.canvas(G.faceSize || 2048, (G.faceSize || 2048) / 2, c => G.paintFace(c, face)); f.faceTex = G.tex(f.faceCanvas); f.faceTex.anisotropy = 8;
     const maps = G.faceMaps(face.photo ? -1 : face.age || 0), hs = { face, jaw: s.jaw, female: s.female, small: s.small && s.dims && s.dims.scale < 0.8, noNose: s.noNose, hair: s.hair };
-    f.headMat = G.skinMat({ map: f.faceTex, normalMap: maps.n, roughnessMap: maps.r, roughness: 1, normalScale: new THREE.Vector2(0.8, 0.8) }, { tile: 15, aspect: 0.56, pore: 0.3, bump: face.photo ? 0.75 : 0.25 }); if (face.photo && !G.PHOTO[face.photo].im) G.whenPhotos(() => f.repaint(f.lastMask));
+    f.headMat = G.skinMat({ map: f.faceTex, normalMap: maps.n, roughnessMap: maps.r, roughness: 1, normalScale: new THREE.Vector2(0.8, 0.8) }, { tile: 15, aspect: 0.56, pore: 0.3, bump: face.photo ? 0.75 : 0.25 }); if (face.photo && !G.PHOTO[face.photo].im) G.whenPhotos(() => { f.looks = {}; f.repaint(f.lastMask); });
     const hg = G.headGeometry(hs); f.headMesh = mesh(hg, f.headMat); j.head.add(f.headMesh);
     // eyes, brows, lashes: rebuilt whenever the face itself changes shape
     const features = S => { (f.parts || []).forEach(p => { if (p.parent) p.parent.remove(p); if (!p.geometry.userData.shared) p.geometry.dispose(); p.material.dispose(); }); f.eyes = G.makeEyes(S, face); const h = G.faceHair(S, hs); f.brows = h.brows; f.lashes = h.lashes; f.lashY = 0.008; f.parts = f.eyes.flatMap(e => [e.ball, e.film]).concat(Object.values(h)); f.parts.forEach(p => { p.userData.noShadow = 1; p.layers.mask = f.headMesh.layers.mask; j.head.add(p); }); };
     features(hg.userData.S); f.nose = [];
-    f.repaint = m => { m = m || {}; f.lastMask = m; G.paintFace(f.faceCanvas.getContext('2d'), face, m); f.faceTex.needsUpdate = true; if (!f.headMesh.parent) return; const key = JSON.stringify([m.slip || 0, face.eyeH, face.eyeW, face.pupil, face.iris, face.worry]); if (key === f.shape) return; const old = f.headMesh.geometry, first = f.shape == null && !m.slip; f.shape = key; if (first && !m.grin) return; const g = G.headGeometry(hs, m.slip || 0.0001); f.headMesh.geometry = g; f.headMesh.updateMorphTargets(); if (!old.userData.shared) old.dispose(); features(g.userData.S); };
+    const shapeKey = m => JSON.stringify([m.slip || 0, face.eyeH, face.eyeW, face.pupil, face.iris, face.worry]); f.shapes = {}; f.shape = null;
+    f.repaint = m => { m = m || {}; f.lastMask = m; wear(m); if (!f.headMesh.parent) return; const key = shapeKey(m); if (key === f.shape) return; const first = f.shape == null && !m.slip; if (first) f.shapes[key0] = keepShape(); f.shape = key; if (first && !m.grin) return;
+      // every shape a face can take is grown once and kept, so a change of face costs nothing later
+      let q = f.shapes[key]; f.parts.forEach(p => { if (p.parent) p.parent.remove(p); }); if (q) { f.headMesh.geometry = q.g; Object.assign(f, q.f); f.parts.forEach(p => { p.layers.mask = f.headMesh.layers.mask; j.head.add(p); }); } else { const g = G.headGeometry(hs, m.slip || 0.0001); f.headMesh.geometry = g; f.parts = null; features(g.userData.S); f.shapes[key] = keepShape(); } f.headMesh.updateMorphTargets(); };
+    // The same for its paint. While f.rehearsing, every new look gets a picture of its own; later they are only swapped.
+    const lookKey = m => { const q = {}; for (const k in m) if (m[k]) q[k] = m[k]; return JSON.stringify([q, face]); }; f.looks = {}; f.looks[lookKey({})] = f.faceTex;
+    const wear = m => { const k = lookKey(m), T = f.looks[k]; if (T) { f.headMat.map = T; return; } if (f.rehearsing) { const x = f.looks[k] = G.tex(G.canvas(f.faceCanvas.width, f.faceCanvas.height, c => G.paintFace(c, face, m))); x.anisotropy = 8; f.headMat.map = x; return; } G.paintFace(f.faceCanvas.getContext('2d'), face, m); f.faceTex.needsUpdate = true; f.headMat.map = f.faceTex; f.looks = {}; };
+    const key0 = shapeKey({}), keepShape = () => ({ g: f.headMesh.geometry, f: { eyes: f.eyes, brows: f.brows, lashes: f.lashes, lashY: f.lashY, parts: f.parts } });
     if (face.clown) { const n = ball(0.0225, mat('#a81c1c', { roughness: 0.3 }), 0, -0.036, 0.128); j.head.add(n); f.nose.push(n); }
     if (!s.noEars) for (const x of [-1, 1]) { const e = mesh(G.ear(x > 0 ? 'L' : 'R'), G.skinMat({ color: face.skin, vertexColors: true }, { sss: 1.6, tile: 4 }), x * 0.079, -0.007, -0.006); e.rotation.set(-0.12, -x * 0.32, -x * 0.08); e.scale.setScalar(0.96); j.head.add(e); }
     f.hair = G.hair(j.head, s.hair, s.seed, s.hat && s.hat !== 'veil' && s.hat !== 'nurse' && s.hat !== 'party');
@@ -257,6 +264,8 @@
   };
 
   G.disposeFigure = function (f) {
+    if (f.pooled) { f.busy = false; if (f.root.parent) f.root.parent.remove(f.root); return; } // back to the waiting room, still made up
+    for (const k in f.looks) f.looks[k].dispose(); for (const k in f.shapes) { const q = f.shapes[k]; if (!q.g.userData.shared) q.g.dispose(); q.f.parts.forEach(p => { if (!p.geometry.userData.shared) p.geometry.dispose(); p.material.dispose(); }); }
     f.root.traverse(o => { if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose(); if (o.skeleton) o.skeleton.dispose(); if (o.material) for (const m of [].concat(o.material)) { if (m.map && m.map !== shadowTex && !m.map.shared) m.map.dispose(); m.dispose(); } });
     if (f.root.parent) f.root.parent.remove(f.root);
   };

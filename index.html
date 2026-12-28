@@ -8,11 +8,20 @@
 <meta name="theme-color" content="#0b0d0b">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<link href="css/fonts.css" rel="stylesheet">
 <link href="css/style.css" rel="stylesheet">
 </head>
 <body data-state="boot">
 <canvas id="view" aria-label="View from inside the elevator"></canvas>
 <p id="boot">The elevator is coming.</p>
+
+<section id="loading" class="overlay solid" hidden>
+  <div class="load">
+    <p>The elevator is coming</p>
+    <b id="l-pct" role="status">0%</b>
+    <div class="track"><i id="l-bar"></i></div>
+  </div>
+</section>
 
 <div id="hudbar" hidden>
   <div id="stats">
@@ -131,6 +140,8 @@
 <script src="js/voices.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/souls.js"></script>
+<script src="js/cards.js"></script>
+<script src="js/ready.js"></script>
 <script src="js/game.js"></script>
 </body>
 </html>

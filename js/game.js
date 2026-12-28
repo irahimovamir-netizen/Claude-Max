@@ -27,13 +27,13 @@
     return stops;
   };
 
-  let W, souls, state = 'boot', prev, t = 0, stT = 0, ride, actors = [], paused = false, sub = 0, seen = new Set(store.get('met', [])), best = store.get('best', null);
+  let W, ready, souls, state = 'boot', prev, t = 0, stT = 0, ride, actors = [], paused = false, sub = 0, seen = new Set(store.get('met', [])), best = store.get('best', null);
   const game = G.game = { get state() { return state; }, get ride() { return ride; }, get actors() { return actors; }, manual: false };
   const set = s => { prev = state; state = s; stT = 0; document.body.dataset.state = s; };
 
   // --- Actors ---------------------------------------------------------------
   function spawn(kind, spec, o) {
-    const fig = kind === 'human' ? G.makeHuman(spec) : G.makeMonster(spec, o.base);
+    const fig = ready.take(kind, spec, o.base);
     const a = Object.assign({ kind, spec, fig, x: 0, z: -12, wait: 0, speed: 2, amp: 1, phase: Math.random() * 6, reveal: 0, hop: 0, st: {}, done: false, gone: false, side: Math.random() < 0.5 ? -1 : 1 }, o);
     if (a.door != null) { const d = W.sideDoors[a.door]; a.z = d.z; a.hx = a.x; a.x = d.s * 1.75; a.fromDoor = d; a.turn = -d.s * PI / 2; }
     G.castShadows(fig); fig.root.visible = a.wait <= 0; fig.root.position.set(a.x, 0, a.z); W.scene.add(fig.root); actors.push(a); tick(a, 0.001); return a;
@@ -77,7 +77,7 @@
     if (a.hx != null) { a.x += (a.hx - a.x) * Math.min(1, dt * 1.6); a.turn *= Math.exp(-dt * 5); }
     const m = a.kind === 'monster' && a.fig.monster, open = W.doorK, was = a.phase;
     let v = a.speed;
-    if (a.tell != null && a.z > a.tell) { if (!a.told) { a.told = 1; A.crack(a); met(m.id); W.wreck.tear(a); } a.reveal = Math.min(1, a.reveal + dt / 0.75); v *= 1 + a.reveal * 0.22; a.amp = 1 + a.reveal * 0.2; }
+    if (a.tell != null && a.z > a.tell) { if (!a.told) { a.told = a.fig.spoilt = 1; A.crack(a); met(m.id); W.wreck.tear(a); } a.reveal = Math.min(1, a.reveal + dt / 0.75); v *= 1 + a.reveal * 0.22; a.amp = 1 + a.reveal * 0.2; }
     if (m && !a.tell) { if (!a.heard && a.z > -9.5) { a.heard = 1; met(m.id); if (m.id !== 'ceiling') A.growl(a); else A.whisper(a); if (!m.dark && Math.random() < 0.4) W.wreck.breakLamp(2); } }
     if (m && m.blink) { // moves only in the dark
       v = 0; a.hopT -= dt; if (a.hopT <= 0) { a.hopT = lerp(0.98, 0.72, ride.stop.p); blackout(0.13); a.jump = 0.06; }
@@ -98,7 +98,7 @@
 
   function board(a) { a.state = 'aboard'; a.done = true; a.turn = null; a.fig.root.rotation.y = 0; ride.saved.push(a.spec.id); a.fig.talk = 2.2; A.board(); hud(); bump(); say(a.spec.line, a.spec.name, 3.6); souls.line(a.spec.line, a.fig); if (ride.saved.length === 1) hint('Someone is aboard. Close the door before anything else gets here.'); }
 
-  function caught(a) { ride.killer = a.fig.monster; ride.costume = a.fig.base; met(ride.killer.id); a.state = 'lunge'; a.reveal = 1; ride.lunge = a; tick(a, 0.001); G.feral(a.fig); W.black = 0; ride.black = 0; W.carLight.position.set(0.25, 1.25, 1.75); A.scream(); W.wreck.spray(0, 1.45, 0.9, 60, 1.6, 0, [0, 0.6, 0.6]); A.motor(false); say(''); hint(''); set('caught'); actors.forEach(b => { if (b !== a) b.fig.root.visible = false; }); }
+  function caught(a) { ride.killer = a.fig.monster; ride.costume = a.fig.base; met(ride.killer.id); a.state = 'lunge'; a.reveal = 1; ride.lunge = a; tick(a, 0.001); a.fig.spoilt = 1; G.feral(a.fig); W.black = 0; ride.black = 0; W.carLight.position.set(0.25, 1.25, 1.75); A.scream(); W.wreck.spray(0, 1.45, 0.9, 60, 1.6, 0, [0, 0.6, 0.6]); A.motor(false); say(''); hint(''); set('caught'); actors.forEach(b => { if (b !== a) b.fig.root.visible = false; }); }
 
   // --- HUD --------------------------------------------------------------------
   function say(line, who, secs) { const e = $('sub'); e.textContent = ''; if (line) { if (who) { const b = document.createElement('b'); b.textContent = who; e.append(b, ' '); } e.append(line); } e.classList.toggle('on', !!line); sub = secs || 3; }
@@ -108,6 +108,7 @@
 
   // --- Flow -------------------------------------------------------------------
   function start() {
+    if (ready.stale()) return load().then(start); ready.freshen(true);
     if (document.activeElement) document.activeElement.blur(); A.start(); clearActors(); W.look.shake = 0; W.look.roll = 0; W.post.red.value = 0; W.post.white.value = 0; W.post.warp.value = 0; W.post.fade.value = 1; W.carLight.position.set(0, 2.3, 1.15); W.carDim = 1; W.flicker = 0; W.lightCut = -99; W.black = 0;
     W.wreck.clean(); ride = { stops: G.planRide(), i: -1, floor: TOP, saved: [], left: [], met: 0, black: 0, killer: null }; W.doorK = 0; W.setFloor(TOP, false); hud(); say(''); overlay(null); hint('Let people walk in. Close the door on everything else.'); descend();
   }
@@ -164,15 +165,34 @@
   function title() { clearActors(); ride = null; paused = false; set('title'); W.setTheme('hotel'); W.wreck.clean(); W.wreck.reset('hotel', 0.5); W.setSun(50); W.setFloor(TOP, false); W.doorK = 1; W.flicker = 0.75; W.lightCut = -99; W.black = 0; W.carDim = 0.55; W.carLight.position.set(0, 2.3, 1.15); W.look.shake = 0; W.look.roll = 0; for (const k of ['red', 'white', 'warp', 'fade']) W.post[k].value = 0; $('skip').hidden = true; say(''); hint(''); A.motor(false); A.dread(0.25);
     $('t-best').textContent = best ? (best.won ? `Best ride: ${best.n} of ${TOTAL} brought down` : `Best ride: reached floor ${best.floor}`) : ''; const m = G.MONSTERS.find(x => x.id === 'long'); spawn('monster', m, { z: -4.4, x: 0.05, amp: 0, speed: 0 }); overlay('title'); }
 
-  function pause(p) { if (p && !['descend', 'open', 'stop', 'closing', 'shut'].includes(state)) return; if (p === paused) return; paused = p; A.suspend(p); overlay(p ? 'pause' : null); if (p) $('resume').focus(); }
+  function pause(p) { if (!p && paused && ready.stale()) return load().then(() => pause(false)); if (p && !['descend', 'open', 'stop', 'closing', 'shut'].includes(state)) return; if (p === paused) return; paused = p; A.suspend(p); overlay(p ? 'pause' : null); if (p) $('resume').focus(); }
   function mute(m) { A.mute(m); store.set('mute', m); document.querySelectorAll('[data-sound]').forEach(b => { b.setAttribute('aria-pressed', !m); b.querySelector('span').textContent = m ? 'Sound off' : 'Sound on'; }); }
   function calm(c) { W.reduce = c; store.set('calm', c); document.querySelectorAll('[data-calm]').forEach(b => { b.setAttribute('aria-pressed', c); b.querySelector('span').textContent = c ? 'Flashing reduced' : 'Flashing full'; }); }
 
+  const TOPLEVEL = matchMedia('(pointer: coarse)').matches ? 1 : 2; // where auto starts: phones and tablets one step lighter
   const GFX = ['auto', 'low', 'medium', 'high', 'ultra', 'cinematic'];
-  function gfx(g) { game.gfx = g; W.shrink = 1; store.set('gfx', g); W.setQuality(g === 'auto' ? store.get('gfx-level', matchMedia('(pointer: coarse)').matches ? 1 : 2) : G.LEVELS.findIndex(q => q.name === g)); document.querySelectorAll('[data-gfx] span').forEach(e => { e.textContent = 'Graphics ' + g; }); }
-  // Auto quality: watch real frame times and step down when they stay long
-  const perf = { sum: 0, n: 0, skip: 30 };
-  function watch(ms) { if (game.gfx !== 'auto' || document.hidden) return; if (perf.skip > 0) { perf.skip--; return; } if (ms > 250) return; perf.sum += ms; if (++perf.n < 50) return; const avg = perf.sum / perf.n; perf.sum = perf.n = 0; if (avg > 30 && W.level > 0) { W.setQuality(W.level - 1); store.set('gfx-level', W.level); perf.skip = 30; } else if (avg > 30 && (W.shrink || 1) > 0.6) { W.shrink = (W.shrink || 1) - 0.15; W.resize(); perf.skip = 30; } }
+  function gfx(g) { game.gfx = g; W.shrink = 1; W.lite = 0; perf.step = 0; store.set('gfx', g); W.setQuality(g === 'auto' ? store.get('gfx-level', TOPLEVEL) : G.LEVELS.findIndex(q => q.name === g)); document.querySelectorAll('[data-gfx] span').forEach(e => { e.textContent = 'Graphics ' + g; }); }
+  // Sixty frames a second. Late frames are counted; when too many come late the picture gives up
+  // a little sharpness, then its costliest effects, and takes them back once there is room again.
+  const STEPS = [[1, 0], [0.88, 0], [0.77, 0], [0.77, 1], [0.66, 1], [0.66, 2], [0.56, 2], [0.48, 2]];
+  const perf = game.perf = { n: 0, sum: 0, late: 0, skip: 90, step: 0, good: 0, wait: 10, from: 0, base: 0, off: 0, fps: 60 };
+  function quality(i) { perf.step = i; [W.shrink, W.lite] = STEPS[i]; W.resize(); perf.skip = 20; perf.good = 0; store.set('gfx-step', i); }
+  function watch(ms) {
+    if (document.hidden || ready.busy) { perf.skip = 60; return; } if (perf.skip > 0) { perf.skip--; return; } if (ms > 180) return; perf.sum += ms; perf.n++; if (ms > 20.5) perf.late++;
+    if (perf.n < 45) return; const avg = perf.sum / perf.n, late = perf.late / perf.n; perf.fps = 1000 / avg; perf.n = perf.sum = perf.late = 0; if (perf.off > 0) { perf.off--; return; }
+    if (late > 0.22) {
+      if (!perf.base) { perf.base = avg; perf.from = perf.step; } else if (perf.step - perf.from >= 3 && avg > perf.base * 0.93) { quality(perf.from); perf.base = 0; perf.off = 80; return; } // the picture is not what is slow: leave it alone
+      if (perf.back) { perf.wait = Math.min(160, perf.wait * 2); perf.back = 0; } if (perf.step < STEPS.length - 1) quality(Math.min(STEPS.length - 1, perf.step + (late > 0.7 && avg > 26 ? 2 : 1)));
+    } else { perf.base = 0; perf.back = 0; if (late < 0.03 && perf.step > 0 && ++perf.good > perf.wait) { quality(perf.step - 1); perf.back = 1; } }
+  }
+  // How long one full frame takes on this machine, in milliseconds
+  function measure() { const gl = W.gl.getContext(), px = new Uint8Array(4), go = n => { for (let i = 0; i < n; i++) W.render(t + i / 60); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }; go(2); let best = 1e9; for (let k = 0; k < 3; k++) { const a = performance.now(); go(2); best = Math.min(best, (performance.now() - a) / 2); if (best > 120) break; } return best; }
+  // The loading screen: everything a ride needs is built, painted and compiled here, so nothing is left to stall it
+  async function load() {
+    const live = ride && !['title', 'result', 'boot'].includes(state), was = paused; paused = true; overlay('loading'); $('hudbar').hidden = true; const bar = $('l-bar'), pct = $('l-pct');
+    await ready.prepare({ live, auto: game.gfx === 'auto' && !live, cap: store.get('gfx-step', 0) ? 0 : TOPLEVEL, measure, step: i => quality(i), show: k => { bar.style.transform = `scaleX(${k})`; pct.textContent = Math.round(k * 100) + '%'; } });
+    if (game.gfx === 'auto') store.set('gfx-level', W.level); paused = was; quality(perf.step); perf.skip = 60;
+  }
 
   // --- Every frame ------------------------------------------------------------
   const cam = { mx: 0, my: 0 };
@@ -184,8 +204,8 @@
     if (state === 'title') { actors.forEach(a => { a.z = -4.4 + Math.sin(t * 0.21) * 0.5; tick(a, dt); }); }
     if (state === 'descend') {
       W.post.fade.value = Math.max(0, W.post.fade.value - dt * 1.2); const k = clamp(stT / ride.dur, 0, 1), f = Math.round(lerp(ride.f0, ride.f1, k)); L.shake = Math.max(L.shake, 0.16 + Math.sin(t * 9) * 0.05); W.carDim = 0.86 + Math.sin(k * (ride.f0 - ride.f1) * PI * 2) * 0.13;
-      if (f !== ride.floor) { ride.floor = f; hud(); } W.setFloor(ride.floor, true);
-      if (!ride.ready && stT > 0.35) { ride.ready = 1; if (ride.stop.type !== 'lobby') setupStop(ride.stop); }
+      if (f !== ride.floor) { ride.floor = f; hud(); } W.setFloor(ride.floor, true); const next = G.themeFor(ride.stop.floor);
+      if (!W.stageTheme(next) && !ride.ready && stT > 0.35) { ride.ready = 1; if (ride.stop.type !== 'lobby') setupStop(ride.stop); }
       if (k >= 1) { ride.ready = 0; W.carDim = 1; if (ride.stop.type === 'lobby') endingStart(); else arrive(); }
     }
     if (state === 'open') { W.doorK = clamp(stT / 0.95, 0, 1); actors.forEach(a => moveActor(a, dt)); if (W.doorK >= 1) { set('stop'); $('close').disabled = false; } }
@@ -211,11 +231,11 @@
     let d = 0; if (state === 'stop' || state === 'open') actors.forEach(a => { if (a.kind === 'monster' && a.wait <= 0 && !a.done) d = Math.max(d, clamp(1 + a.z / 10, 0, 1) * (a.tell != null && !a.told ? 0.25 : 1)); }); A.heart(d, dt); A.lamp(state === 'stop' || state === 'open' ? W.flicker * 0.6 : 0);
     A.room(W.theme); A.tick(dt, { door: W.doorK, wind: W.air.level, live: state === 'stop' || state === 'open' || state === 'closing' || state === 'descend', actors: state === 'stop' ? actors : null }); W.air.step(dt, t, actors); W.focus = actors.reduce((m, q) => q.gone || !q.fig.root.visible ? m : Math.min(m, Math.max(0.5, 1.7 - q.z)), state === 'stop' ? 7 : 3); W.actors = actors; souls.step(dt, { lost: ride ? ride.left.length : 0, open: state === 'stop' }); W.wreck.step2(dt); W.updateLights(t, dt);
   }
-  game.update = update; game.start = start; game.close = close; game.title = title; game.render = () => W.render(t); game.spawn = spawn; game.clear = clearActors; game.setState = set;
+  game.update = update; game.start = start; game.close = close; game.title = title; game.render = () => W.render(t); game.spawn = spawn; game.clear = clearActors; game.setState = set; game.watch = watch; game.setGov = i => { Object.assign(perf, { n: 0, sum: 0, late: 0, good: 0, wait: 10, base: 0, off: 0, back: 0 }); quality(i); perf.skip = 0; };
 
   function boot() {
     try { W = game.world = new G.World($('view')); } catch (e) { $('boot').textContent = 'This game needs WebGL, and this browser has it turned off. Try another browser, or turn on hardware acceleration.'; return; }
-    souls = game.souls = new G.Souls(W);
+    souls = game.souls = new G.Souls(W); ready = game.ready = new G.Ready(W);
     W.resize(); addEventListener('resize', W.resize); new ResizeObserver(W.resize).observe($('view'));
     mute(store.get('mute', false)); calm(store.get('calm', matchMedia('(prefers-reduced-motion: reduce)').matches));
     const on = (id, fn) => $(id).addEventListener('click', e => { A.start(); A.click(); fn(e); });
@@ -236,9 +256,12 @@
       if (e.code === 'KeyM') { A.start(); mute(!A.muted); } if (e.code === 'KeyR' && state === 'result') start(); });
     addEventListener('pointermove', e => { cam.mx = e.clientX / innerWidth * 2 - 1; cam.my = e.clientY / innerHeight * 2 - 1; });
     document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
-    $('boot').remove(); title();
-    (function warm() { setTimeout(() => { if (state === 'title' ? W.warm() || G.warmAnatomy() || G.soundWarm() : true) warm(); }, 60); })();
-    let last = performance.now(); (function frame(n) { requestAnimationFrame(frame); if (game.manual) return; const dt = Math.min(0.05, Math.max(0, (n - last) / 1000) || 0); watch(n - last); last = n; const covered = !$('files').hidden || !$('result').hidden; if (covered) return; update(dt); W.render(t); })(last);
+    $('boot').remove(); $('view').addEventListener('webglcontextrestored', () => location.reload()); // a phone may take the graphics card away in the background
+    if (/[?&]quick/.test(location.search)) { ready.skip = 1; title(); } else { if (game.gfx === 'auto' && store.get('gfx-step', 0) > 3 && W.level > 0) W.setQuality(W.level - 1); load().then(title); } // ?quick: for tests, builds things as they are needed
+    let last = performance.now(), idle = 0; (function frame(n) {
+      requestAnimationFrame(frame); if (game.manual || ready.busy) { last = n; return; } if (n - last < 9.5) return; // screens faster than 90 Hz show every second frame
+      const dt = Math.min(0.05, Math.max(0, (n - last) / 1000) || 0); watch(n - last); last = n; if ((state === 'title' || state === 'result') && ++idle % 30 === 0) ready.freshen();
+      const covered = !$('files').hidden || !$('result').hidden; if (covered) return; update(dt); W.render(t); })(last);
     if (document.fonts && document.fonts.ready) document.fonts.load('700 54px "Barlow Condensed"').then(() => { const f = ride ? ride.floor : TOP; W.setFloor(-1); W.setFloor(f, false); }).catch(() => {});
   }
   boot();

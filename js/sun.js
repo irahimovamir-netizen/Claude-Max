@@ -41,7 +41,7 @@
       if (lobby) { dir.set(0.34, 0.3, -1); warm.setRGB(1, 0.66, 0.34); light.intensity = 7.5; U.day.value = 1; U.glow.value = 1.25; }
       else if (hotel) { dir.set(1, 0.4 + k * 0.22, -0.5); warm.setRGB(1, 0.32 + k * 0.24, 0.07 + k * 0.13); light.intensity = 5 + k * 11; U.day.value = 0.45 + k * 0.55; U.glow.value = 0.6 + k * 0.35; }
       else { const q = office ? (floor - 31) / 9 : 0; dir.set(1, 0.8, -0.6); warm.setRGB(0.42, 0.55, 1); light.intensity = office ? 0.55 + q * 0.5 : 0; U.day.value = q * 0.22; U.glow.value = 1; }
-      dir.normalize(); U.sun.value.copy(dir); U.sc.value.copy(warm); light.color.copy(warm); light.target.position.set(0, 1, lobby ? -4 : -6.4); light.position.copy(dir).multiplyScalar(13).add(light.target.position); light.target.updateMatrixWorld(); light.shadow.autoUpdate = light.intensity > 0; light.shadow.needsUpdate = true; S.day = U.day.value; S.k = k; S.dir = dir; S.base = light.intensity;
+      dir.normalize(); U.sun.value.copy(dir); U.sc.value.copy(warm); light.color.copy(warm); light.target.position.set(0, 1, lobby ? -4 : -6.4); light.position.copy(dir).multiplyScalar(13).add(light.target.position); light.target.updateMatrixWorld(); light.shadow.autoUpdate = false; light.shadow.needsUpdate = true; S.day = U.day.value; S.k = k; S.dir = dir; S.base = light.intensity;
       clothM.color.set(office ? '#39424c' : '#8c2f22');
     };
   };

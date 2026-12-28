@@ -143,8 +143,8 @@
     // something hits the closed doors: plaster comes down in the car
     S.slam = k => { S.burst('stone', rand(-0.5, 0.5), 2.45, rand(0.2, 0.5), 12 * k, 0.5, 0.009, ['#8d8a80', '#6b685f', '#3b3a36'], [0, -0.3, 0.1]); for (let i = 0; i < 5; i++) S.puff(rand(-0.8, 0.8), 2.35, rand(0.1, 0.5), 3, [0.02, 0.0195, 0.017], 0.4, 1.8); };
     // what was left outside runs in under the doors and stays for the rest of the ride
-    const seepM = G.mat('#1c0202', { roughness: 0.09, envMapIntensity: 1.3, transparent: true, alphaMap: null, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), seeps = [];
-    S.seep = () => { if (seeps.length > 5) return; const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 1, 1).rotateX(-PI / 2), seepM); if (!seepM.alphaMap) { const T = atlas.clone(); T.shared = true; T.repeat.set(0.25, 0.5); T.offset.set(0.75, 0.5); T.needsUpdate = true; seepM.alphaMap = T; seepM.needsUpdate = true; } m.position.set(rand(-0.45, 0.45), 0.012 + seeps.length * 0.0006, 0.02); m.rotation.y = rand(0, 6); m.scale.setScalar(0.01); m.receiveShadow = true; scene.add(m); seeps.push({ m, k: 0, to: rand(1.4, 2.1) }); };
+    const seepM = G.mat('#1c0202', { roughness: 0.09, envMapIntensity: 1.3, transparent: true, alphaMap: null, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), seeps = []; { const T = atlas.clone(); T.shared = true; T.repeat.set(0.25, 0.5); T.offset.set(0.75, 0.5); seepM.alphaMap = T; if (G.STONE && G.STONE.blood) G.whenStone(() => { T.needsUpdate = true; }); T.needsUpdate = true; }
+    S.seep = () => { if (seeps.length > 5) return; const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 1, 1).rotateX(-PI / 2), seepM); m.position.set(rand(-0.45, 0.45), 0.012 + seeps.length * 0.0006, 0.02); m.rotation.y = rand(0, 6); m.scale.setScalar(0.01); m.receiveShadow = true; scene.add(m); seeps.push({ m, k: 0, to: rand(1.4, 2.1) }); };
     S.clean = () => { seeps.splice(0).forEach(q => { scene.remove(q.m); q.m.geometry.dispose(); }); };
 
     // a new floor: old marks go, and the lower it is, the worse it looks
@@ -155,6 +155,7 @@
     };
     S.near = a => { if (!prop || prop.broken || Math.abs(a.z - prop.z) > 0.32 || a.speed < 0.5) return; const m = a.kind === 'monster', open = m && (a.tell == null || a.told); if (open || a.run) S.smash(prop.side * -0.7, 2.2 + a.speed * 0.4); };
     S.step2 = dt => { quiet -= dt; physics(dt, W.actors || []); wet(dt); points(dt); rings.forEach(q => { if (q.t > 1.2) { q.m.visible = false; return; } q.t += dt; q.m.visible = true; q.m.scale.setScalar(0.05 + q.t * 0.42); q.m.material.opacity = 0.16 * Math.max(0, 1 - q.t / 1.2); }); seeps.forEach(q => { q.k += (1 - q.k) * dt * 0.5; q.m.scale.setScalar(q.to * q.k + 0.01); }); };
+    S.rehearse = () => { S.breakLamp(1); S.slam(1); S.spray(0, 1.2, -1, 24, 1, 0); S.spray(0, 1.2, -1.4, 24, 1, 1); S.seep(); S.drip(0, 1, -1); S.smash(1, 1); S.step2(0.016); S.step2(0.016); }; // one of everything, so nothing is seen for the first time in a ride
     S.targets = { floorRT, wallRT, atlas, queue };
     S.stats = () => ({ bodies: bodies.length, awake: bodies.filter(b => !b.sleep).length, drops: drops.length, points: pts.length, low: bodies.reduce((m, b) => Math.min(m, b.p.y), 9), wide: bodies.reduce((m, b) => Math.max(m, Math.abs(b.p.x)), 0), prop });
   };

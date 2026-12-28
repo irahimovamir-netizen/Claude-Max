@@ -35,6 +35,7 @@
     const advect = (f, dt) => { for (let k = 0, o = 0; k < NZ; k++) for (let i = 0; i < NX; i++, o++) { const x = X0 + (i + 0.5) * CX, z = Z0 - (k + 0.5) * CZ; a0[o] = at(f, x - u[o] * dt, z - (w[o] + mean(z)) * dt); } const t = a0; a0 = f; return t; };
     const KD = Math.round(Z0 / CZ); // the row where the lift doors stand
 
+    S.level = 0;
     S.set = name => { cfg = AIR[name]; const r = G.rng(name.length * 31); u.fill(0); w.fill(0); ox.fill(0); oz.fill(0); p.fill(0); for (let k = 0, o = 0; k < NZ; k++) for (let i = 0; i < NX; i++, o++) d[o] = k < KD ? 0 : 0.7 + G.fbm(i / NX, k / NZ * 4, 4, 3) * 0.7; gust = 0; gustT = 2 + r() * 3; V.k.value = cfg.k; V.lay.value.set(...cfg.lay); V.tint.value.set(cfg.tint); seed(); };
 
     S.step = (dt, t, actors) => {

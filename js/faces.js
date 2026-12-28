@@ -1,5 +1,5 @@
 // Everything painted by hand onto canvases: faces, clothes and skins.
-window.G = window.G || {};
+window.G = window.G || {}; window.G.loads = []; // pictures still on their way
 (function () {
   const G = window.G;
 
@@ -176,8 +176,8 @@ window.G = window.G || {};
   function collar(c, col) { c.fillStyle = col; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(256, 14); c.lineTo(256 + s * 38, 0); c.lineTo(256 + s * 44, 30); c.lineTo(256 + s * 20, 42); c.fill(); } }
 
   G.paintTorso = function (o) {
-    return G.canvas(1536, 768, c => {
-      const w = 512, h = 256; c.scale(3, 3);
+    const K = G.torsoK || 3; return G.canvas(512 * K, 256 * K, c => {
+      const w = 512, h = 256; c.scale(K, K);
       c.fillStyle = o.color; c.fillRect(0, 0, w, h);
       G.speckle(c, w, h, 500, [shade(o.color, -0.5), shade(o.color, 0.3)], 6, 5);
       (T[o.style] || T.plain)(c, o);

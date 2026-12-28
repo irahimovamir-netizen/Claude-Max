@@ -41,7 +41,7 @@
       f.tick = (t, dt, st) => {
         st.stiff = 0.85; G.walk(f, st); G.live(f, st);
         const r = st.reveal || 0;
-        if (ctx && ctx.paint) { const k = Math.round(r * 9); if (k !== step) { step = k; f.repaint(ctx.paint(k / 9)); if (f.nose) f.nose.forEach(n => n.visible = !ctx.hideNose || k < 1); } }
+        if (ctx && ctx.paint) { f.paints = 1; const k = Math.round(r * 6); if (k !== step) { step = k; f.repaint(ctx.paint(k / 6)); if (f.nose) f.nose.forEach(n => n.visible = !ctx.hideNose || k < 1); } }
         reveal && reveal(f, r, st, ctx);
       };
       return f;

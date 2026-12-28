@@ -5,7 +5,7 @@
   // --- Cloth ------------------------------------------------------------------
   const TILE = { wool: 0.075, cotton: 0.06, knit: 0.085, canvas: 0.07 }, fab = {};
   const grey = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); grey.needsUpdate = true;
-  for (const k in G.FABRIC || {}) { const t = fab[k] = { value: grey }, im = new Image(); im.onload = () => { const x = new THREE.CanvasTexture(G.canvas(im.width, im.height, c => c.drawImage(im, 0, 0))); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = 8; x.shared = true; t.value = x; }; im.src = G.FABRIC[k]; }
+  for (const k in G.FABRIC || {}) { const t = fab[k] = { value: grey }, im = new Image(); G.loads.push(im); im.onload = () => { const x = new THREE.CanvasTexture(G.canvas(im.width, im.height, c => c.drawImage(im, 0, 0))); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = 8; x.shared = true; t.value = x; }; im.src = G.FABRIC[k]; }
   G.floorDirt = { uWetH: { value: 0 }, uDirtH: { value: 0.18 }, uDirtC: { value: new THREE.Color('#4a3a2a') }, uDirtK: { value: 0.35 } };
   G.setDirt = th => { const D = G.floorDirt, q = { hotel: [0, 0.14, '#6b5538', 0.22], office: [0, 0.16, '#77746a', 0.25], ward: [0, 0.14, '#5c6257', 0.25], flooded: [0.5, 0.42, '#1c2420', 0.5], burnt: [0, 0.85, '#0c0a09', 0.75], lobby: [0, 0.1, '#6b5538', 0.15] }[th] || [0, 0.14, '#5a4a38', 0.25]; D.uWetH.value = q[0]; D.uDirtH.value = q[1]; D.uDirtC.value.set(q[2]); D.uDirtK.value = q[3]; };
   G.garment = function (color, kind, o) {

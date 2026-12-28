@@ -16,7 +16,10 @@ Other keys: P or Esc pauses, M is sound, R rides again from the result screen. "
 | File | What it holds |
 | --- | --- |
 | `js/roster.js` | The 20 residents and 20 monsters: names, looks, lines, tells |
-| `js/game.js` | Rules, pacing, menus, results |
+| `js/game.js` | Rules, pacing, menus, results, the 60 fps governor |
+| `js/ready.js` | Loading screen work: builds, paints and compiles the whole cast before the ride |
+| `js/cards.js` | The 40 portraits, pre-rendered |
+| `css/fonts.css` | Barlow, embedded, so nothing is fetched while playing |
 | `js/world.js` | Elevator, hallways, lights, portraits |
 | `js/figures.js`, `js/body.js`, `js/anatomy.js` | People and monsters: walking, bodies and clothes, heads, eyes, hair, hands |
 | `js/faces.js`, `js/photos.js`, `js/fabrics.js`, `js/materials.js` | Painted and photographed faces, cloth, materials |
@@ -29,7 +32,9 @@ Other keys: P or Esc pauses, M is sound, R rides again from the result screen. "
 | `js/souls.js` | Voices as drifting light |
 | `vendor/three.min.js` | Three.js r159 (MIT) |
 
-Graphics can be set to Auto, Low, Medium, High, Ultra or Cinematic on the title and pause screens. Auto never goes above High and steps down if the game runs slowly.
+Graphics can be set to Auto, Low, Medium, High, Ultra or Cinematic on the title and pause screens. Auto measures the machine behind the loading screen and never goes above High. On every setting the game aims at 60 frames a second: if frames come late it lowers the render resolution, then the costliest effects, and restores them when there is room.
+
+Open `index.html?quick` to skip the loading screen (for tests: characters are then built as they are needed).
 
 Speeds and timing windows are in `setupStop` in `js/game.js`; the mix of stops is in `planRide`.
 

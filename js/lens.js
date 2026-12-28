@@ -96,8 +96,9 @@
       if (q.ao) { def(gather, 'AO', q.ao); def(gather, 'SSR', q.ssr); } def(mix, 'GATHER', q.ao ? 1 : null); if (q.dof) def(dof, 'TAPS', q.dof); def(post, 'FXAA', q.taa ? null : 1);
       if (!q.taa) hist.forEach(h => h.setSize(4, 4)); if (!q.dof) lensRT.setSize(4, 4);
     };
+    let plain = 0; const cc = new THREE.Color();
     L.resize = (w, h) => {
-      fresh = 1; rt.setSize(w, h); mixRT.setSize(w, h); if (level.taa) hist.forEach(x => x.setSize(w, h)); if (level.dof) lensRT.setSize(w, h);
+      fresh = 1; plain = 0; rt.setSize(w, h); mixRT.setSize(w, h); if (level.taa) hist.forEach(x => x.setSize(w, h)); if (level.dof) lensRT.setSize(w, h);
       const s = level.smoke[2], sw = Math.max(2, Math.round(w * s)), sh = Math.max(2, Math.round(h * s)); smokeRT.setSize(sw, sh); px.value.set(1 / sw, 1 / sh); const gw = Math.max(2, Math.round(w / 2)), gh = Math.max(2, Math.round(h / 2)); gRT.setSize(gw, gh); mix.uniforms.pg.value.set(1 / gw, 1 / gh);
       glow.forEach((g, i) => g.setSize(Math.max(2, w >> (i + 1)), Math.max(2, h >> (i + 1)))); post.uniforms.res.value.set(w, h); eye.forEach(x => x.setSize(1, 1));
     };
@@ -106,7 +107,8 @@
       const w = mixRT.width, h = mixRT.height; tan.value.set(PI2.elements[0], PI2.elements[5]);
       if (level.taa) { const i = frame % 8 + 1; cam.projectionMatrix.elements[8] += (halton(i, 2) - 0.5) * 2 / w; cam.projectionMatrix.elements[9] += (halton(i, 3) - 0.5) * 2 / h; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); }
       gl.setRenderTarget(rt); gl.render(scene, cam); inv.value.multiplyMatrices(cam.matrixWorld, cam.projectionMatrixInverse); W.air.prepare(cam, rt.depthTexture);
-      if (level.ao) { up.value.set(0, 1, 0).transformDirection(cam.matrixWorldInverse); rnd.value = level.taa ? frame % 8 : 0; gather.uniforms.wave.value = W.theme === 'flooded' ? 1 : 0; run(gather, gRT); }
+      if (level.ao && W.lite) { if (!plain) { plain = 1; gl.getClearColor(cc); const ca = gl.getClearAlpha(); gl.setClearColor(0, 1); gl.setRenderTarget(gRT); gl.clear(); gl.setClearColor(cc, ca); } } // under load the corners go without their soft shade
+      else if (level.ao) { plain = 0; up.value.set(0, 1, 0).transformDirection(cam.matrixWorldInverse); rnd.value = level.taa ? frame % 8 : 0; gather.uniforms.wave.value = W.theme === 'flooded' ? 1 : 0; run(gather, gRT); }
       run(W.air.mat, smokeRT); run(mix, mixRT); let out = mixRT;
       if (level.taa) { taa.uniforms.was.value = hist[cur].texture; taa.uniforms.k.value = fresh ? 0 : 0.88; cur ^= 1; run(taa, hist[cur]); out = hist[cur]; }
       const near = W.focus || 5; dof.uniforms.focus.value += (near - dof.uniforms.focus.value) * (fresh ? 1 : 0.14);

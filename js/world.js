@@ -38,9 +38,10 @@
     G.whenStone(() => { const w = G.stoneTex.walnut; if (!w || !w.im) return; const c = wood.image.getContext('2d'); c.drawImage(w.im, 0, 0, 512, 512); c.globalCompositeOperation = 'color'; c.fillStyle = '#808080'; c.fillRect(0, 0, 512, 512); c.globalCompositeOperation = 'lighter'; c.fillStyle = '#302c26'; c.fillRect(0, 0, 512, 512); c.globalCompositeOperation = 'source-over'; wood.needsUpdate = true; });
     const plane = (w, h, m, x, y, z, rx, ry) => { const p = mesh(new THREE.PlaneGeometry(w, h, Math.max(1, w | 0), Math.max(1, h | 0)), m, x, y, z); p.rotation.set(rx || 0, ry || 0, 0); hall.add(p); return p; };
     const relief = (geo, m, x, y, rx, ry, rz) => { const p = mesh(geo, m, x, y, -HALL / 2 - 0.16); p.rotation.set(rx, ry, rz); hall.add(p); return p; };
-    W.wallL = relief(G.sheet(HALL, HH, 340, 110, false), wallM, -HW, HH / 2, 0, PI / 2, 0); W.wallR = relief(G.sheet(HALL, HH, 340, 110, true), wallM, HW, HH / 2, 0, -PI / 2, 0);
+    const sheets = {}, sheetOf = (i, n) => { const k = Math.min(n, 2), [a, b] = [[90, 28], [200, 64], [340, 110]][k]; return sheets[i + '|' + k] || (sheets[i + '|' + k] = i < 2 ? G.sheet(HALL, HH, a, b, i === 1) : G.sheet(HALL, HW * 2, a, b, false)); };
+    W.wallL = relief(sheetOf(0, 2), wallM, -HW, HH / 2, 0, PI / 2, 0); W.wallR = relief(sheetOf(1, 2), wallM, HW, HH / 2, 0, -PI / 2, 0);
     // the floor sheet runs along the hall too: turn it so its length points away
-    W.floor = relief(G.sheet(HALL, HW * 2, 320, 100, false), floorM, 0, 0, -PI / 2, 0, PI / 2); plane(HW * 2, HALL, ceilM, 0, HH, -HALL / 2 - 0.16, PI / 2);
+    W.floor = relief(sheetOf(2, 2), floorM, 0, 0, -PI / 2, 0, PI / 2); plane(HW * 2, HALL, ceilM, 0, HH, -HALL / 2 - 0.16, PI / 2);
     plane(HW * 2, HH, mat('#4c473c'), 0, HH / 2, -HALL - 0.1);
     // the far door, always there, never opened
     const far = grp(hall, 0, 0, -HALL - 0.04); { const l = G.doorLeaf(doorM, W.brass, trim); l.position.y = 1.02; far.add(l, G.doorCase(trim)); }
@@ -78,14 +79,16 @@
     const build = name => { const t = THEMES[name];
       let c = cache[name]; if (!c) { const sw = G.surface(name, 'wall'), sf = G.surface(name, 'floor'); c = cache[name] = { sw, sf, wall: G.canvas(1024, 1024, (x, w, h) => { x.scale(2, 2); w = h = 512; t.wall(x, w, h); if (name !== 'lobby') grime(x, w, h, name === 'hotel' || name === 'office' ? 0.7 : 1.4); sw.cavity(x); }), floor: G.canvas(1024, 1024, (x, w, h) => { x.scale(2, 2); w = h = 512; t.floor(x, w, h); if (name !== 'lobby') grime(x, w, h, 0.8); sf.cavity(x); }) }; const g = litter[name] = G.scatter(W, name, sf, c.floor); g.visible = false; hall.add(g); } return c; };
     // Prepare the lower floors while the title is up, so no stop has to wait
-    W.warm = () => { const n = Object.keys(THEMES).find(k => !cache[k]); if (n) build(n); return !!n; };
+    W.themes = THEMES; W.warm = () => { const n = Object.keys(THEMES).find(k => !cache[k]); if (n) build(n); return !!n; };
     W.setDensity = d => { W.density = d; for (const n in litter) litter[n].userData.parts.forEach(p => { p.count = Math.round(p.userData.full * d); }); };
+    // The next floor's pictures go to the graphics card one per frame while the lift is still moving
+    const sets = {}, KEYS = ['map', 'normalMap', 'roughnessMap', 'displacementMap'], data = q => { const x = G.tex(q, 6, 1); x.colorSpace = THREE.NoColorSpace; x.anisotropy = 2; return x; };
+    const setOf = name => { if (sets[name]) return sets[name]; const c = build(name), q = sets[name] = [[c.wall, c.sw], [c.floor, c.sf]].map(([cnv, sf]) => { const map = G.tex(cnv, 6, 1); map.anisotropy = 4; return { map, normalMap: data(sf.normal), roughnessMap: data(sf.rough), displacementMap: data(sf.height) }; }); q.up = 0; return q; };
+    W.stageTheme = name => { if (name === theme) return false; const q = setOf(name); if (q.up > 7) return false; gl.initTexture(q[q.up >> 2][KEYS[q.up & 3]]); q.up++; return true; };
     W.setTheme = name => { G.setDirt && G.setDirt(name);
-      if (theme === name) return; theme = W.theme = name; const t = THEMES[name], c = build(name); W.setDensity(W.density); for (const n in litter) litter[n].visible = n === name;
-      [[wallM, c.wall, c.sw, 1], [floorM, c.floor, c.sf, c.sf.mean]].forEach(([m, cnv, sf, top]) => {
-        const data = q => { const x = G.tex(q, 6, 1); x.colorSpace = THREE.NoColorSpace; x.anisotropy = 2; return x; };
-        for (const k of ['map', 'normalMap', 'displacementMap', 'roughnessMap']) if (m[k]) m[k].dispose();
-        m.map = G.tex(cnv, 6, 1); m.map.anisotropy = 4; m.normalMap = data(sf.normal); m.roughnessMap = data(sf.rough); m.displacementMap = data(sf.height); m.displacementScale = sf.scale; m.displacementBias = -sf.scale * top; m.needsUpdate = true; });
+      if (theme === name) return; const was = sets[theme], now = setOf(name); if (was) { delete sets[theme]; was.forEach(q => KEYS.forEach(k => q[k].dispose())); } theme = W.theme = name; const t = THEMES[name], c = build(name); W.setDensity(W.density); for (const n in litter) litter[n].visible = n === name;
+      [[wallM, now[0], c.sw, 1], [floorM, now[1], c.sf, c.sf.mean]].forEach(([m, q, sf, top]) => {
+        if (!m.map) m.needsUpdate = true; Object.assign(m, q); m.displacementScale = sf.scale; m.displacementBias = -sf.scale * top; });
       layWall(name, 'wall'); layFloor(name, 'floor');
       ceilM.color.set(name === 'lobby' ? '#d9cdb4' : name === 'burnt' ? '#1a1512' : '#4d4a43'); doorM.color.set(t.door);
       pts.concat(spots).forEach(l => l.color.set(t.light)); W.power = t.power; W.lampColor = new THREE.Color(t.light);
@@ -130,7 +133,8 @@
     // Lighting state -----------------------------------------------------------
     W.flicker = 0; W.black = 0; W.carDim = 1; W.reduce = false; W.lightCut = -99; // every lamp with z < lightCut is dead
     let ft = 0, fv = 1, swing = 0.1, swV = 0;
-    W.updateLights = (t, dt) => {
+    let turn = 0; W.lite = 0;
+    W.updateLights = (t, dt) => { turn++; const every = Math.max([3, 2, 1, 1, 1][W.level], W.lite > 1 ? 3 : 1); // on lighter settings shadows are redrawn every other frame
       ft -= dt; if (ft < 0) { const k = W.reduce ? W.flicker * 0.2 : W.flicker; fv = Math.random() < 0.18 + k * 0.5 ? 1 - Math.random() * (0.25 + k * 0.7) : 1; ft = 0.04 + Math.random() * (k > 0.4 ? 0.1 : 0.4); }
       const b = (1 - W.black) * W.power;
       W.lamps.forEach((l, i) => { const dead = l.dead || l.z < W.lightCut; const v = dead ? 0.02 : b * (i === 1 ? fv : i === 3 ? 0.35 + fv * 0.2 : 0.9); l.m.color.copy(W.lampColor).multiplyScalar(v * 1.6 + 0.01); });
@@ -138,7 +142,7 @@
       [[0, 7.2 * fill, 1], [1, 6.4 * (sh ? 0.28 : 1), fv], [2, 3.4, 0.6 + fv * 0.4]].forEach(([i, p, v]) => { pts[i].intensity = pts[i].position.z < W.lightCut ? 0 : p * b * v; });
       // hanging lamps swing in the draught, and every shadow swings with them
       const loose = theme === 'burnt' ? 1 : theme === 'flooded' ? 0.6 : theme === 'ward' ? 0.25 : 0; const air = W.air.at(0, -5.1), hd = Math.min(dt, 0.05); swV += (-swing * 7.5 - swV * 0.25 + (air[0] * 2.4 + Math.sin(t * 1.1) * air[1] * 0.9) * loose) * hd; swing = Math.max(-0.4, Math.min(0.4, swing + swV * hd)); if (!loose) swing = swV = 0; W.swing = swing; W.lamps[1].body.rotation.z = swing; W.lamps[1].body.rotation.x = Math.cos(t * 1.2) * 0.07 * loose;
-      spots[1].position.x = -Math.sin(W.swing) * 0.3; spots[1].target.position.x = Math.sin(W.swing) * 4.5; spots.forEach((l, i) => { l.intensity = !sh || l.position.z < W.lightCut ? 0 : [5, 21][i] * b * (i ? fv : 1); l.shadow.autoUpdate = l.intensity > 0; });
+      spots[1].position.x = -Math.sin(W.swing) * 0.3; spots[1].target.position.x = Math.sin(W.swing) * 4.5; spots.forEach((l, i) => { l.intensity = !sh || l.position.z < W.lightCut ? 0 : [5, 21][i] * b * (i ? fv : 1); l.shadow.autoUpdate = false; if (l.intensity > 0 && turn % every === i % every) l.shadow.needsUpdate = true; }); if (W.sun.light.intensity > 0 && turn % every === 1 % every) W.sun.light.shadow.needsUpdate = true;
       if (W.embers) W.embers.color.setRGB(1.4 + Math.sin(t * 3) * 0.5, 0.35, 0.06);
       carLight.intensity = 3.0 * W.carDim * (W.flicker > 0.3 ? 0.55 + fv * 0.45 : 1); tube.color.setRGB(1.3 * W.carDim, 1.4 * W.carDim, 1.1 * W.carDim);
       spill.intensity = 8 * W.doorK * W.carDim * (theme === 'lobby' ? 0.55 : 1) * (1 - W.black * 0.8) * (W.lightCut > -5 ? 0.12 : 1);
@@ -152,7 +156,7 @@
     const lens = W.lens = new G.Lens(W); W.post = lens.post.uniforms;
     // Picture quality. Auto starts high and steps down if frames come slowly.
     W.level = 2; W.Q = G.LEVELS[2];
-    W.setQuality = n => { W.level = n; W.Q = G.LEVELS[n]; G.headDetail = W.Q.head; G.relief = n > 0; wallM.userData.relief(n ? 1 : 0); floorM.userData.relief(n ? 1 : 0); W.setDensity(W.Q.density); const q = W.Q.shadow;
+    W.setQuality = n => { W.level = n; W.Q = G.LEVELS[n]; G.headDetail = W.Q.head; G.faceSize = [1024, 1024, 1536, 2048, 2048][n]; G.torsoK = [1.5, 1.5, 2, 3, 3][n]; [W.wallL, W.wallR, W.floor].forEach((m, i) => { m.geometry = sheetOf(i, n); }); G.relief = n > 0; wallM.userData.relief(n ? 1 : 0); floorM.userData.relief(n ? 1 : 0); W.setDensity(W.Q.density); const q = W.Q.shadow;
       spots.concat(W.sun.light).forEach((l, i) => { const n = i < 2 ? q : q * 2 || 512; if (i < 2) l.castShadow = q > 0; if (n && l.shadow.mapSize.x !== n) { l.shadow.mapSize.set(n, n); if (l.shadow.map) { l.shadow.map.dispose(); l.shadow.map = null; } } l.shadow.needsUpdate = true; }); G.shadowK = q ? 0.45 : 1; W.air.quality(W.Q); lens.quality(W.Q); W.resize(); };
     W.look = { yaw: 0, pitch: 0, x: 0, y: 1.58, z: 1.86, shake: 0, roll: 0 };
     W.resize = () => {
@@ -167,10 +171,10 @@
     };
 
     // Portraits for the case files and the passenger list ----------------------
-    const ps = new THREE.Scene(), pc = new THREE.PerspectiveCamera(30, 0.8, 0.05, 20), PW = 176, PH = 220, prt = new THREE.WebGLRenderTarget(PW, PH, { samples: 4 }), shots = {};
+    const ps = new THREE.Scene(), pc = new THREE.PerspectiveCamera(30, 0.8, 0.05, 20), PW = 264, PH = 330, prt = new THREE.WebGLRenderTarget(PW, PH, { samples: 4 }), shots = {};
     ps.background = new THREE.Color('#0d0f0d'); ps.environment = scene.environment; const pk = new THREE.PointLight('#fff0d8', 11, 12, 1.6); pk.position.set(-1.1, 2.3, 1.6); const pr = new THREE.PointLight('#7f9fb0', 6, 9, 1.6); pr.position.set(1.4, 1.7, -0.9); ps.add(pk, pr, new THREE.HemisphereLight('#fff', '#333', 0.32));
     W.portrait = (kind, id) => {
-      const key = kind + id; if (shots[key]) return shots[key];
+      const key = kind + id; if (shots[key]) return shots[key]; if (G.CARDS && G.CARDS[key]) return G.CARDS[key];
       const isM = kind === 'm', d = (isM ? G.MONSTERS : G.HUMANS).find(x => x.id === id);
       const f = isM ? G.makeMonster(d, G.HUMANS.find(h => h.id === G.fileCostume[id])) : G.makeHuman(d); ps.add(f.root); if (f.shadow) f.shadow.visible = false;
       const st = { phase: 0.9, amp: isM && d.role !== 'disguised' ? 0.6 : 0, t: 1.7, dt: 0.016, dist: 1, reveal: 1, speed: 0 }; f.tick(1.7, 0.016, st); if (isM && d.role === 'disguised') f.tick(1.72, 0.016, st);

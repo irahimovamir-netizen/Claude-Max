@@ -3,7 +3,7 @@
 (function () {
   const G = window.G, grey = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); grey.needsUpdate = true;
   const T = G.stoneTex = {}; let left = 0; const wait = []; G.whenStone = f => left ? wait.push(f) : f();
-  for (const k in G.STONE || {}) { left++; T[k] = { value: grey }; const im = new Image(); im.onload = () => { const n = im.width, x = new THREE.CanvasTexture(G.canvas(n, n, c => c.drawImage(im, 0, 0))); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = 4; x.shared = true; T[k].value = x; T[k].im = im; if (!--left) wait.splice(0).forEach(f => f()); }; im.src = G.STONE[k]; }
+  for (const k in G.STONE || {}) { left++; T[k] = { value: grey }; const im = new Image(); G.loads.push(im); im.onload = () => { const n = im.width, x = new THREE.CanvasTexture(G.canvas(n, n, c => c.drawImage(im, 0, 0))); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = 4; x.shared = true; T[k].value = x; T[k].im = im; if (!--left) wait.splice(0).forEach(f => f()); }; im.src = G.STONE[k]; }
 
   // low photo, high photo, where they meet, tile size (m), strength of colour, relief (mm)
   const LAY = {
