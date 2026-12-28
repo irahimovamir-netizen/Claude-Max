@@ -227,6 +227,7 @@
     addEventListener('pointermove', e => { cam.mx = e.clientX / innerWidth * 2 - 1; cam.my = e.clientY / innerHeight * 2 - 1; });
     document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
     $('boot').remove(); title();
+    (function warm() { setTimeout(() => { if (state === 'title' ? W.warm() : true) warm(); }, 120); })();
     let last = performance.now(); (function frame(n) { requestAnimationFrame(frame); if (game.manual) return; const dt = Math.min(0.05, Math.max(0, (n - last) / 1000) || 0); last = n; const covered = !$('files').hidden || !$('result').hidden; if (covered) return; update(dt); W.render(t); })(last);
     if (document.fonts && document.fonts.ready) document.fonts.load('700 54px "Barlow Condensed"').then(() => { const f = ride ? ride.floor : TOP; W.setFloor(-1); W.setFloor(f, false); }).catch(() => {});
   }
