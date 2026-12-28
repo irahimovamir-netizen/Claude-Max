@@ -32,7 +32,8 @@
     // Hallway ------------------------------------------------------------------
     const hall = W.hall = grp(scene), cache = {}; W.brass = G.metal('#c29a4c', { roughness: 0.34 }); W.crownM = mat('#6a6355', { roughness: 0.7 }); scene.environment = G.reflections(gl);
     const wood = G.tex(G.woodCanvas(), 1.1, 0.55), wallM = mat('#fff', { roughness: 1 }), floorM = mat('#fff', { roughness: 1, envMapIntensity: 0.6 }), ceilM = mat('#fff', { roughness: 0.95, normalMap: G.pores(5, 26) }), doorM = mat('#fff', { map: wood, roughness: 0.42, normalMap: G.grain(1.1, 0.55), envMapIntensity: 0.5 }), trim = mat('#33261d', { map: wood, roughness: 0.4, normalMap: G.grain(1.1, 0.55) });
-    const layWall = G.masonry(wallM, HALL, HH, 6), layFloor = G.masonry(floorM, HALL, HW * 2, 6, true);
+    W.stains = { floor: { value: null }, wall: { value: null }, prints: { value: new THREE.Vector2(0.3, 1) } };
+    const layWall = G.masonry(wallM, HALL, HH, 6, false, W.stains), layFloor = G.masonry(floorM, HALL, HW * 2, 6, true, W.stains);
     // real walnut for every door, frame and panel, as soon as its photograph has loaded
     G.whenStone(() => { const w = G.stoneTex.walnut; if (!w || !w.im) return; const c = wood.image.getContext('2d'); c.drawImage(w.im, 0, 0, 512, 512); c.globalCompositeOperation = 'color'; c.fillStyle = '#808080'; c.fillRect(0, 0, 512, 512); c.globalCompositeOperation = 'lighter'; c.fillStyle = '#302c26'; c.fillRect(0, 0, 512, 512); c.globalCompositeOperation = 'source-over'; wood.needsUpdate = true; });
     const plane = (w, h, m, x, y, z, rx, ry) => { const p = mesh(new THREE.PlaneGeometry(w, h, Math.max(1, w | 0), Math.max(1, h | 0)), m, x, y, z); p.rotation.set(rx || 0, ry || 0, 0); hall.add(p); return p; };
@@ -132,7 +133,7 @@
     W.updateLights = (t, dt) => {
       ft -= dt; if (ft < 0) { const k = W.reduce ? W.flicker * 0.2 : W.flicker; fv = Math.random() < 0.18 + k * 0.5 ? 1 - Math.random() * (0.25 + k * 0.7) : 1; ft = 0.04 + Math.random() * (k > 0.4 ? 0.1 : 0.4); }
       const b = (1 - W.black) * W.power;
-      W.lamps.forEach((l, i) => { const dead = l.z < W.lightCut; const v = dead ? 0.02 : b * (i === 1 ? fv : i === 3 ? 0.35 + fv * 0.2 : 0.9); l.m.color.copy(W.lampColor).multiplyScalar(v * 1.6 + 0.01); });
+      W.lamps.forEach((l, i) => { const dead = l.dead || l.z < W.lightCut; const v = dead ? 0.02 : b * (i === 1 ? fv : i === 3 ? 0.35 + fv * 0.2 : 0.9); l.m.color.copy(W.lampColor).multiplyScalar(v * 1.6 + 0.01); });
       const sh = spots[0].castShadow, fill = sh ? 0.16 : 0.7;
       [[0, 7.2 * fill, 1], [1, 6.4 * (sh ? 0.28 : 1), fv], [2, 3.4, 0.6 + fv * 0.4]].forEach(([i, p, v]) => { pts[i].intensity = pts[i].position.z < W.lightCut ? 0 : p * b * v; });
       // hanging lamps swing in the draught, and every shadow swings with them
@@ -147,6 +148,7 @@
     };
 
     // The picture: see lens.js for everything that happens after the scene is drawn
+    W.wreck = new G.Wreck(W);
     const lens = W.lens = new G.Lens(W); W.post = lens.post.uniforms;
     // Picture quality. Auto starts high and steps down if frames come slowly.
     W.level = 2; W.Q = G.LEVELS[2];
@@ -161,7 +163,7 @@
     W.render = t => {
       const L = W.look, s = W.reduce ? L.shake * 0.25 : L.shake;
       cam.position.set(L.x + Math.sin(t * 61) * s * 0.03, L.y + Math.sin(t * 53 + 1) * s * 0.03, L.z); cam.rotation.set(L.pitch + Math.sin(t * 47) * s * 0.02, L.yaw + Math.sin(t * 43) * s * 0.02, L.roll + Math.sin(t * 39) * s * 0.02, 'YXZ');
-      cam.updateMatrixWorld(); lens.render(t);
+      W.wreck.flush(); cam.updateMatrixWorld(); lens.render(t);
     };
 
     // Portraits for the case files and the passenger list ----------------------

@@ -30,7 +30,7 @@
   // play(name, where, volume, rate, delay). where: null = inside the lift, else {x, y, z} in the hall
   function play(n, at, v, rate, delay) {
     if (!ac || (ac.state === 'suspended' && !A.offline)) return; const c = G.soundVariants(n); let i = Math.random() * c | 0; if (c > 1 && i === turn[n]) i = (i + 1) % c; turn[n] = i; A.played[n] = (A.played[n] || 0) + 1;
-    const s = ac.createBufferSource(), g = gain(v); s.buffer = buffer(n, i); s.playbackRate.value = (rate || 1) * (0.96 + Math.random() * 0.08); s.connect(g);
+    const s = ac.createBufferSource(), g = gain(v); s.buffer = buffer(n, i); if (A.heard) A.heard(n, at, s.buffer, v, rate, delay); s.playbackRate.value = (rate || 1) * (0.96 + Math.random() * 0.08); s.connect(g);
     if (at) { const p = ac.createPanner(); p.panningModel = 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = 1.7; p.rolloffFactor = 1.05; const y = at.y == null ? 0.1 : at.y; if (p.positionX) { p.positionX.value = at.x || 0; p.positionY.value = y; p.positionZ.value = at.z; } else p.setPosition(at.x || 0, y, at.z);
       // air and carpet swallow the highs of far-off sounds
       const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 17000 / (1 + Math.max(0, 1 - at.z) * 0.32); g.connect(f); f.connect(p); p.connect(at.car ? car : hall); s.onended = () => p.disconnect(); }
@@ -64,6 +64,8 @@
   A.whisper = a => A.say(a, 1.2);
   A.scream = () => { play('scream', null, 0.62, 1); play('roar', null, 0.8, 0.8); play('scream', null, 0.4, 0.66, 0.02); play('bang', null, 0.85, 0.55); play('glass', null, 0.2, 0.6, 0.03); };
   A.smash = (kind, a, v) => play(kind, who(a, a && a.y), v || 1);
+  // a single piece landing
+  A.clink = (kind, p, v) => play(kind === 'wood' ? 'wood' : 'debris', { x: p.x, y: p.y, z: p.z, car: p.z > -0.1 }, v, kind === 'glass' ? 2.3 : kind === 'wood' ? 1.9 : 1.1);
   A.dawn = () => { if (!ac) return; [130.8, 196, 261.6, 329.6, 392, 523.3].forEach((f, i) => [1, 1.004].forEach(d => { const o = ac.createOscillator(), g = gain(0, hall), t = now() + i * 0.4; o.type = i < 2 ? 'triangle' : 'sine'; o.frequency.value = f * d; o.connect(g); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.05, t + 1.4); g.gain.linearRampToValueAtTime(0, t + 7); o.start(t); o.stop(t + 7.1); })); };
   A.heart = (k, dt) => { beatT -= dt; if (k > 0.05 && beatT <= 0) { beatT = 1.05 - k * 0.6; play('heart', null, 0.35 + k * 0.75, 0.95 + k * 0.15); } };
 
