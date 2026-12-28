@@ -30,34 +30,33 @@
     const hemi = new THREE.HemisphereLight('#8fa0b0', '#1a1410', 0.16); scene.add(hemi);
 
     // Hallway ------------------------------------------------------------------
-    const hall = W.hall = grp(scene), cache = {};
+    const hall = W.hall = grp(scene), cache = {}; W.brass = mat('#a5884a'); W.crownM = mat('#6a6355');
     const wallM = new THREE.MeshLambertMaterial(), floorM = new THREE.MeshLambertMaterial(), ceilM = new THREE.MeshLambertMaterial(), doorM = new THREE.MeshLambertMaterial(), trim = mat('#1c1511');
     const plane = (w, h, m, x, y, z, rx, ry) => { const p = mesh(new THREE.PlaneGeometry(w, h, Math.max(1, w | 0), Math.max(1, h | 0)), m, x, y, z); p.rotation.set(rx || 0, ry || 0, 0); hall.add(p); return p; };
     plane(HALL, HH, wallM, -HW, HH / 2, -HALL / 2 - 0.16, 0, PI / 2); plane(HALL, HH, wallM, HW, HH / 2, -HALL / 2 - 0.16, 0, -PI / 2);
     plane(HW * 2, HALL, floorM, 0, 0, -HALL / 2 - 0.16, -PI / 2); plane(HW * 2, HALL, ceilM, 0, HH, -HALL / 2 - 0.16, PI / 2);
     plane(HW * 2, HH, new THREE.MeshLambertMaterial({ color: '#4c473c' }), 0, HH / 2, -HALL - 0.1);
-    for (const x of [-1, 1]) hall.add(box(0.03, 0.09, HALL, trim, x * (HW - 0.015), 0.045, -HALL / 2 - 0.16));
     // the far door, always there, never opened
-    const far = grp(hall, 0, 0, -HALL - 0.04); far.add(box(1.0, 2.1, 0.06, doorM, 0, 1.05, 0), box(1.12, 0.06, 0.08, trim, 0, 2.12, 0), box(0.06, 2.12, 0.08, trim, -0.53, 1.06, 0), box(0.06, 2.12, 0.08, trim, 0.53, 1.06, 0));
+    const far = grp(hall, 0, 0, -HALL - 0.04); { const l = G.doorLeaf(doorM, W.brass, trim); l.position.y = 1.02; far.add(l, G.doorCase(trim)); }
     const exit = mesh(new THREE.PlaneGeometry(0.5, 0.17), new THREE.MeshBasicMaterial({ map: G.tex(G.canvas(128, 44, c => { c.fillStyle = '#2a0403'; c.fillRect(0, 0, 128, 44); c.fillStyle = '#ff4a35'; c.font = '700 32px sans-serif'; c.textAlign = 'center'; c.fillText('EXIT', 64, 34); })) }), 0, 2.32, -HALL + 0.02); hall.add(exit);
     W.sideDoors = [];
     const black = new THREE.MeshBasicMaterial({ color: '#000', fog: false });
     DOORS.forEach((z, i) => [-1, 1].forEach(s => {
       const g = grp(hall, s * (HW - 0.012), 0, z); g.rotation.y = -s * PI / 2;
       g.add(mesh(new THREE.PlaneGeometry(0.86, 2.02), black, 0, 1.01, 0));
-      g.add(box(0.07, 2.08, 0.07, trim, -0.46, 1.04, 0.02), box(0.07, 2.08, 0.07, trim, 0.46, 1.04, 0.02), box(0.99, 0.07, 0.07, trim, 0, 2.07, 0.02));
-      const piv = grp(g, 0.43, 0, 0.015); piv.add(box(0.86, 2.02, 0.035, doorM, -0.43, 1.01, 0), ball(0.028, mat('#a98d4d'), -0.78, 1.0, 0.04), box(0.13, 0.08, 0.008, mat('#b9a56b'), -0.43, 1.55, 0.02));
+      g.add(G.doorCase(trim));
+      const piv = grp(g, 0.43, 0, 0.015); const leaf = G.doorLeaf(doorM, W.brass, trim); leaf.position.set(-0.43, 1.02, 0); piv.add(leaf);
       W.sideDoors.push({ z, s, piv, open: 0, target: 0 });
     }));
     // fixtures
-    W.lamps = [-1.7, -5.1, -8.6, -12.2].map(z => { const m = new THREE.MeshBasicMaterial({ color: '#fff' }); hall.add(box(0.62, 0.05, 0.2, mat('#2c2a27'), 0, HH - 0.02, z)); const t = box(0.54, 0.03, 0.12, m, 0, HH - 0.055, z); hall.add(t); return { z, m, on: 1 }; });
+    W.lamps = [-1.7, -5.1, -8.6, -12.2].map(z => { const m = new THREE.MeshBasicMaterial({ color: '#fff' }); const body = G.lampBody(z, HH, m); hall.add(body); return { z, m, body, on: 1 }; });
     const pts = [-1.7, -5.6, -11.2].map(z => { const l = new THREE.PointLight('#fff', 7, 11, 1.7); l.position.set(0, HH - 0.28, z); scene.add(l); return l; });
     // set dressing for each stretch of the tower
     const dress = {};
-    const D = (n, fn) => { const g = dress[n] = grp(hall); fn(g); };
-    D('hotel', g => { const pot = mat('#6b4a2c'), leaf = mat('#26351d'); g.add(cyl(0.13, 0.1, 0.28, pot, -1.05, 0.14, -8.4)); g.add(G.strands(Array.from({ length: 16 }, (_, i) => [-1.05, 0.95, -8.4, 0.66, Math.sin(i * 2) * 0.35, Math.cos(i * 2) * 0.3]), leaf, 0.03)); for (const z of [-5, -8.5]) for (const s of [-1, 1]) g.add(box(0.03, 0.5, 0.66, mat('#7a6036'), s * 1.335, 1.62, z), box(0.034, 0.4, 0.55, mat(s > 0 ? '#20231f' : '#2f1f1a'), s * 1.332, 1.62, z), ball(0.075, mat('#8c8577'), s * 1.33, 1.66, z, 0.3, 1.2, 0.9)); });
-    D('office', g => { const c = grp(g, 0.95, 0, -4.9), m = mat('#22262b'); c.rotation.z = 1.35; c.position.y = 0.3; c.add(box(0.44, 0.06, 0.44, m, 0, 0.45, 0), box(0.44, 0.5, 0.05, m, 0, 0.8, -0.2), cyl(0.025, 0.025, 0.4, m, 0, 0.23, 0)); for (let i = 0; i < 12; i++) { const p = box(0.21, 0.003, 0.29, mat('#b9b8b0'), Math.sin(i * 3.3) * 1.0, 0.012, -2 - i * 0.62); p.rotation.y = i * 1.7; g.add(p); } g.add(box(0.36, 1.25, 0.5, mat('#6f757a'), -1.14, 0.62, -8.5)); });
-    D('ward', g => { const b = grp(g, 0.92, 0, -8.5), s = mat('#9aa09c'); b.add(box(0.62, 0.1, 1.7, mat('#b7bdb2'), 0, 0.72, 0), box(0.63, 0.12, 0.75, mat('#5c1512'), 0, 0.735, 0.35), box(0.5, 0.09, 0.3, mat('#d5d6cc'), 0, 0.81, -0.62)); for (const x of [-0.27, 0.27]) for (const z of [-0.75, 0.75]) b.add(cyl(0.018, 0.018, 0.7, s, x, 0.35, z)); g.add(box(0.05, 0.5, 0.4, mat('#c9cdc4'), -1.32, 1.5, -5.1), box(0.055, 0.22, 0.06, mat('#8c1f1a'), -1.32, 1.5, -5.1), box(0.055, 0.06, 0.22, mat('#8c1f1a'), -1.32, 1.5, -5.1)); });
+    const D = (n, fn) => { const g = dress[n] = grp(hall); fn(g); G.bake(g); };
+    D('hotel', g => { const pot = mat('#6b4a2c'), leaf = mat('#26351d'); g.add(cyl(0.13, 0.1, 0.28, pot, -1.05, 0.14, -8.4)); g.add(G.strands(Array.from({ length: 16 }, (_, i) => [-1.05, 0.95, -8.4, 0.66, Math.sin(i * 2) * 0.35, Math.cos(i * 2) * 0.3]), leaf, 0.03)); for (const z of [-5, -8.5]) for (const s of [-1, 1]) { const f = grp(g, s * 1.335, 1.62, z); f.rotation.y = -s * PI / 2; f.add(G.ring(0.7, 0.54, 0.05, 0.022, mat('#7a6036')), G.ring(0.6, 0.44, 0.012, 0.012, mat('#b39455')), box(0.6, 0.44, 0.008, mat(s > 0 ? '#20231f' : '#2f1f1a')), ball(0.075, mat('#8c8577'), 0, 0.04, 0.004, 0.9, 1.2, 0.1), ball(0.13, mat('#1a1613'), 0, -0.14, 0.003, 1.1, 0.8, 0.1)); const l = grp(g, s * 1.34, 1.78, z + 1.0 * (z > -6 ? 1 : -1) * 0.98); l.rotation.y = -s * PI / 2; l.add(G.bev(0.07, 0.2, 0.014, W.brass, 0, 0, 0.01), cyl(0.008, 0.008, 0.1, W.brass, 0, 0, 0.06).rotateX(PI / 2), cyl(0.03, 0.012, 0.03, W.brass, 0, 0.02, 0.11, 14), mesh(new THREE.CylinderGeometry(0.05, 0.085, 0.13, 20, 1, true), mat('#b39a6a', { side: THREE.DoubleSide, emissive: '#3a2408' }), 0, 0.11, 0.11)); } });
+    D('office', g => { const c = grp(g, 0.95, 0, -4.9), m = mat('#22262b'); c.rotation.z = 1.35; c.position.y = 0.3; c.add(G.bev(0.46, 0.08, 0.46, m, 0, 0.45, 0, 0.026), G.bev(0.44, 0.52, 0.06, m, 0, 0.84, -0.22, 0.02), G.bev(0.06, 0.4, 0.02, m, 0, 0.6, -0.26), cyl(0.025, 0.03, 0.36, mat('#8a8d8e'), 0, 0.25, 0)); for (let i = 0; i < 5; i++) { const a = i * 1.257, l = G.bev(0.3, 0.03, 0.04, m, Math.cos(a) * 0.14, 0.07, Math.sin(a) * 0.14); l.rotation.y = -a; c.add(l, ball(0.03, m, Math.cos(a) * 0.28, 0.03, Math.sin(a) * 0.28)); } for (const x of [-0.25, 0.25]) c.add(G.bev(0.05, 0.03, 0.26, m, x, 0.66, 0), cyl(0.01, 0.01, 0.2, m, x, 0.56, 0)); for (let i = 0; i < 12; i++) { const p = box(0.21, 0.003, 0.29, mat('#b9b8b0'), Math.sin(i * 3.3) * 1.0, 0.012, -2 - i * 0.62); p.rotation.y = i * 1.7; g.add(p); } { const f = grp(g, -1.13, 0, -8.5), q = mat('#6f757a'); f.rotation.y = PI / 2; f.add(G.bev(0.5, 1.3, 0.4, q, 0, 0.65, 0, 0.01)); for (let i = 0; i < 4; i++) { const o = i === 2 ? 0.16 : 0; f.add(G.bev(0.46, 0.29, 0.03, q, 0, 0.18 + i * 0.315, 0.21 + o, 0.008), G.bev(0.12, 0.018, 0.02, W.brass, 0, 0.21 + i * 0.315, 0.24 + o), G.ring(0.09, 0.05, 0.008, 0.004, W.brass, 0, 0.26 + i * 0.315, 0.226 + o)); if (o) f.add(box(0.42, 0.2, 0.17, mat('#41464a'), 0, 0.77, 0.13)); } } });
+    D('ward', g => { const b = grp(g, 0.92, 0, -8.5), s = mat('#9aa09c'); b.add(box(0.62, 0.1, 1.7, mat('#b7bdb2'), 0, 0.72, 0), box(0.63, 0.12, 0.75, mat('#5c1512'), 0, 0.735, 0.35), box(0.5, 0.09, 0.3, mat('#d5d6cc'), 0, 0.81, -0.62)); for (const x of [-0.27, 0.27]) for (const z of [-0.75, 0.75]) { b.add(cyl(0.018, 0.018, 0.62, s, x, 0.39, z), cyl(0.05, 0.05, 0.025, mat('#1c1c1c'), x, 0.05, z, 18).rotateZ(PI / 2), G.bev(0.012, 0.09, 0.05, s, x + 0.02, 0.09, z)); } for (const x of [-0.33, 0.33]) { for (const y of [0.85, 0.98]) { const r = cyl(0.01, 0.01, 1.2, s, x, y, 0); r.rotation.x = PI / 2; b.add(r); } for (const z of [-0.55, -0.18, 0.18, 0.55]) b.add(cyl(0.007, 0.007, 0.26, s, x, 0.86, z)); } for (let i = 0; i < 9; i++) { const y = 0.1 + i * 0.075; g.add(cyl(0.035, 0.035, 0.62, s, -1.28, 0.42, -11.9 + i * 0.09 - 0.36, 10)); } g.add(box(0.05, 0.5, 0.4, mat('#c9cdc4'), -1.32, 1.5, -5.1), box(0.055, 0.22, 0.06, mat('#8c1f1a'), -1.32, 1.5, -5.1), box(0.055, 0.06, 0.22, mat('#8c1f1a'), -1.32, 1.5, -5.1)); });
     D('flooded', g => { const p = mat('#5c3a26'), q = mat('#39443f'); const a = cyl(0.07, 0.07, HALL, p, -1.12, 2.4, -HALL / 2, 10); a.rotation.x = PI / 2; const b = cyl(0.045, 0.045, HALL, q, -0.92, 2.48, -HALL / 2, 10); b.rotation.x = PI / 2; const c = cyl(0.09, 0.09, HALL, q, 1.13, 2.36, -HALL / 2, 10); c.rotation.x = PI / 2; g.add(a, b, c); for (const z of [-2.5, -5, -7.5, -10]) g.add(cyl(0.1, 0.1, 0.09, p, -1.12, 2.4, z, 10).rotateX(PI / 2)); g.add(cyl(0.26, 0.26, 0.75, mat('#2f4b55'), 0.95, 0.38, -8.7, 16), cyl(0.05, 0.05, 2.4, p, 1.24, 1.2, -4.9, 10)); });
     D('burnt', g => { const m = mat('#120e0c'); for (let i = 0; i < 7; i++) { const b = box(0.1, 0.09, 1.3 + (i % 3) * 0.5, m, (i % 2 ? 1 : -1) * (0.85 + (i % 3) * 0.1), 0.1 + (i % 4) * 0.12, -3.2 - i * 1.3); b.rotation.set(0.25 * (i % 3 - 1), i * 0.9, 0.12 * i); g.add(b); } const em = new THREE.MeshBasicMaterial({ color: '#ff5a1c' }); const r = G.rng(2); for (let i = 0; i < 46; i++) g.add(box(0.02, 0.012, 0.03, em, (r() * 2 - 1) * 1.25, 0.012, -1.6 - r() * 13)); W.embers = em; });
     D('lobby', g => { const s = new THREE.MeshBasicMaterial({ color: '#ffedc9' }); g.add(mesh(new THREE.PlaneGeometry(2.3, 2.4), s, 0, 1.2, -9)); for (const x of [-0.76, 0, 0.76]) g.add(box(0.05, 2.4, 0.06, mat('#6b4e2c'), x, 1.2, -8.95)); g.add(box(2.4, 0.06, 0.06, mat('#6b4e2c'), 0, 1.9, -8.95)); for (const x of [-1.05, 1.05]) g.add(cyl(0.14, 0.11, 0.35, mat('#8d6b45'), x, 0.17, -5.4), ball(0.24, mat('#4f6b34'), x, 0.62, -5.4, 1, 1.4, 1)); });
@@ -89,6 +88,7 @@
     // spill from the car onto whoever is standing at the threshold
     const spill = new THREE.PointLight('#f3ecd2', 0, 6.5, 1.5); spill.position.set(0, 1.75, -0.12); scene.add(spill);
     // sliding doors
+    const shell = car.children.slice(); const fixed = grp(car); shell.forEach(o => fixed.add(o)); G.bake(fixed);
     const dl = grp(car, -0.38, 0, -0.1), dr = grp(car, 0.38, 0, -0.1);
     [dl, dr].forEach((g, i) => { g.add(box(0.765, 2.18, 0.04, steel, 0, 1.09, 0), box(0.012, 2.18, 0.05, mat('#151412'), i ? -0.379 : 0.379, 1.09, 0), box(0.5, 0.02, 0.006, mat('#3f433e'), 0, 1.3, 0.023), box(0.5, 0.02, 0.006, mat('#3f433e'), 0, 0.5, 0.023)); });
     W.doorK = 0; W.setDoors = k => { W.doorK = k; const e = k * k * (3 - 2 * k); dl.position.x = -0.38 - e * 0.755; dr.position.x = 0.38 + e * 0.755; dl.position.z = dr.position.z = -0.1 + W.jolt * 0.035; };
@@ -167,6 +167,7 @@
       const c = G.canvas(PW, PH, x => { const im = x.createImageData(PW, PH); for (let yy = 0; yy < PH; yy++) for (let xx = 0; xx < PW; xx++) { const a = ((PH - 1 - yy) * PW + xx) * 4, b = (yy * PW + xx) * 4; for (let k = 0; k < 3; k++) im.data[b + k] = Math.pow(px[a + k] / 255, 1 / 2.2) * 255; im.data[b + 3] = 255; } x.putImageData(im, 0, 0); });
       G.disposeFigure(f); return shots[key] = c.toDataURL('image/jpeg', 0.85);
     };
+    G.addDetail(W, hall, car, { HALL, HW, HH, DOORS, trim });
     W.setTheme('hotel'); W.setFloor(50, false); W.setDoors(0);
   };
 })();

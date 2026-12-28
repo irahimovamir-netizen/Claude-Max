@@ -14,7 +14,7 @@
   Object.assign(G, { mat, mesh, grp, add, box, cyl, ball, cone });
 
   function limb(len, r1, r2, m, m2) { // hangs down from its joint
-    const g = new THREE.Group();
+    const g = new THREE.Group(); g.userData.rigid = 1;
     g.add(cyl(r1, r2, len, m, 0, -len / 2, 0, 10), ball(r1, m), ball(r2, m2 || m, 0, -len, 0));
     return g;
   }
@@ -33,13 +33,13 @@
   function hand(m, o) {
     o = o || {}; const g = new THREE.Group(), L = o.finger || 0.055, n = o.fingers || 4;
     g.add(ball(0.042, m, 0, -0.035, 0, 0.62, 1.15, 0.95));
-    for (let i = 0; i < n; i++) {
-      const f = grp(g, 0, -0.072, (i - (n - 1) / 2) * 0.021); f.rotation.x = (i - (n - 1) / 2) * -(o.spread || 0.06); f.rotation.z = o.curl || 0;
-      f.add(cyl(0.0095, 0.007, L, m, 0, -L / 2, 0, 6));
-      if (o.claw) { const c = cone(0.009, o.claw, o.clawMat || m, 0, -L - o.claw / 2, 0, 6); c.rotation.x = PI; f.add(c); }
+    for (let i = 0; i < n; i++) { // three joints to a finger
+      const k = (i - (n - 1) / 2), f = grp(g, 0, -0.072, k * 0.021); f.rotation.x = k * -(o.spread || 0.06); f.rotation.z = (o.curl || 0) + 0.04;
+      const a = L * 0.45, b = L * 0.32, c = L * 0.27; f.add(ball(0.0108, m), cyl(0.0098, 0.0085, a, m, 0, -a / 2, 0, 8), ball(0.0092, m, 0, -a, 0)); const f2 = grp(f, 0, -a, 0); f2.rotation.x = -0.16; f2.rotation.z = 0.1; f2.add(cyl(0.0085, 0.0075, b, m, 0, -b / 2, 0, 8), ball(0.008, m, 0, -b, 0)); const f3 = grp(f2, 0, -b, 0); f3.rotation.x = -0.12; f3.add(cyl(0.0074, 0.006, c, m, 0, -c / 2, 0, 8), ball(0.0061, m, 0, -c, 0));
+      if (o.claw) { const w = cone(0.0085, o.claw, o.clawMat || m, 0, -c - o.claw / 2, 0, 8); w.rotation.x = PI; f3.add(w); } else f3.add(ball(0.0052, G.nail || (G.nail = mat('#c9a596')), 0.0035, -c * 0.8, 0, 0.5, 1.2, 0.9));
     }
     const th = cyl(0.011, 0.008, 0.05, m, 0, -0.045, 0.045, 6); th.rotation.x = -0.7; g.add(th);
-    return g;
+    return G.bake(g);
   }
   G.hand = hand;
 
@@ -117,6 +117,9 @@
     },
   };
 
+  // Welds only the meshes that hang directly on a joint; moving parts stay free.
+  function weld(jt) { const g = new THREE.Group(), take = jt.children.filter(o => (o.isMesh && !o.isInstancedMesh && !o.userData.free) || (o.userData.rigid)); if (take.length < 2) return; take.forEach(o => g.add(o)); G.bake(g); jt.add(g); }
+
   // --- The person builder -------------------------------------------------------
   G.person = function (s) {
     const d = Object.assign({ leg: 0.88, torso: 0.5, neck: 0.03, arm: 0.54, w: 1, belly: 0, head: 1.14, limb: 1, scale: 1 }, s.dims);
@@ -139,6 +142,8 @@
     tg.computeVertexNormals();
     j.spine = grp(j.hips, 0, 0.04, 0);
     j.spine.add(mesh(tg, s.torsoMat || new THREE.MeshLambertMaterial({ map: G.tex(G.paintTorso(top)) })));
+    if (['shirt', 'suit', 'guard', 'courier', 'jacket'].includes(top.style)) for (const x of [-1, 1]) { const c = box(0.075, 0.05, 0.008, top.style === 'suit' ? mat('#d8d4c9') : topM, x * 0.038, tl * 0.965, 0.062); c.rotation.set(-0.35, x * 0.55, x * -0.42); j.spine.add(c); }
+    if (s.legs.type === 'pants' && !s.torsoMat && !d.belly) { const w = mesh(new THREE.TorusGeometry(0.146 * d.w, 0.013, 8, 32), mat('#1a120c'), 0, 0.03, 0); w.rotation.x = PI / 2; w.scale.set(1.07, 0.7, 1.4); j.hips.add(w, G.bev(0.045, 0.035, 0.01, mat('#a5884a'), 0, 0.03, 0.115)); }
     // head
     j.neck = grp(j.spine, 0, tl * 0.985, 0);
     f.neckMesh = cyl(0.05, 0.062, d.neck + 0.08, skinTex, 0, d.neck / 2 - 0.01, -0.005); j.neck.add(f.neckMesh);
@@ -148,13 +153,14 @@
     f.headMat = new THREE.MeshLambertMaterial({ map: f.faceTex });
     f.headMesh = mesh(headGeo(s.jaw), f.headMat); j.head.add(f.headMesh);
     if (!face.blank && !s.noNose) { const nm = mat(face.clown ? '#a81c1c' : G.shade(face.skin, -0.06)); if (face.clown) j.head.add(ball(0.027, nm, 0, -0.02, 0.128)); else { const n = cone(0.018, 0.055, nm, 0, -0.008, 0.115, 10); n.rotation.x = -0.22; j.head.add(n, ball(0.0155, nm, 0, -0.031, 0.121, 1.15, 0.8, 0.9)); } f.nose = j.head.children.slice(1); }
-    if (!s.noEars) for (const x of [-1, 1]) j.head.add(ball(0.026, skinTex, x * 0.1, -0.005, -0.01, 0.4, 1.15, 0.8));
+    if (!s.noEars) for (const x of [-1, 1]) { const e = grp(j.head, x * 0.103, -0.004, -0.012); e.rotation.y = -x * 0.35; e.add(ball(0.024, skinTex, 0, 0, 0, 0.3, 1.2, 0.8), mesh(new THREE.TorusGeometry(0.019, 0.0055, 8, 18), skinTex, x * 0.004, 0.004, 0).rotateY(PI / 2), ball(0.0105, skinTex, x * 0.002, -0.026, 0.004, 0.6, 1, 0.9), ball(0.008, mat(G.shade(face.skin, -0.6)), x * 0.005, 0, 0.005, 0.4, 1.2, 1)); }
     f.hairStart = j.head.children.length; hair(j.head, s.hair, s.seed);
     if (s.hat) HATS[s.hat](j.head, s.hatColor || '#22304a');
     if (s.glasses) { const m = mat('#17130f'); for (const x of [-1, 1]) j.head.add(mesh(new THREE.TorusGeometry(0.025, 0.0035, 6, 18), m, x * 0.037, 0.012, 0.114), mesh(new THREE.CircleGeometry(0.024, 14), new THREE.MeshBasicMaterial({ color: '#cfe0dd', transparent: true, opacity: 0.16, depthWrite: false }), x * 0.037, 0.012, 0.115)); j.head.add(box(0.02, 0.004, 0.004, m, 0, 0.014, 0.116)); }
     if (s.beard) { const b = strands(Array.from({ length: 44 }, (_, i) => { const a = (i / 43 - 0.5) * 2.7; return [Math.sin(a) * 0.082, -0.052 - Math.cos(a) * 0.012, Math.cos(a) * 0.1 + 0.004, s.beardLen || 0.09, -0.05, -Math.sin(a) * 0.25]; }), mat(s.beard), 0.013); j.head.add(b); }
     if (s.mask) { const m = mat(s.mask); const k = mesh(new THREE.SphereGeometry(0.118, 18, 10, 0.25, PI - 0.5, PI * 0.5, PI * 0.3), m, 0, -0.004, 0.006); k.scale.set(0.9, 1.12, 1.05); j.head.add(k); }
     // arms and legs
+    const L0 = s.legs;
     const al = d.arm / 2, ll = (d.leg - 0.07) / 2, q = d.limb;
     [['L', 1], ['R', -1]].forEach(([n, x]) => {
       const sh = j['sh' + n] = grp(j.spine, x * (0.163 * W - fem * 0.016), tl * 0.85, 0); sh.add(limb(al, 0.05 * q, 0.041 * q, sleeveM, foreM)); sh.rotation.z = x * 0.12;
@@ -162,18 +168,22 @@
       const ha = j['ha' + n] = grp(el, 0, -al * 0.92, 0); ha.add(hand(s.gloves ? mat(s.gloves) : skinTex, s.hand));
       const th = j['th' + n] = grp(j.hips, x * 0.082 * W, -0.02, 0); th.add(limb(ll, 0.077 * q, 0.055 * q, legM));
       const kn = j['kn' + n] = grp(th, 0, -ll, 0); kn.add(limb(ll, 0.054 * q, 0.037 * q, legM));
-      const ft = grp(kn, 0, -ll, 0); ft.add(ball(0.05, s.barefoot ? skinTex : shoeM, 0, -0.022, 0.05, 0.85, 0.66, 1.9)); j['ft' + n] = ft;
+      const ft = grp(kn, 0, -ll, 0); if (s.barefoot) { ft.add(ball(0.045, skinTex, 0, -0.022, 0.045, 0.8, 0.62, 1.8)); for (let i = 0; i < 5; i++) ft.add(ball(0.0125 - i * 0.0012, skinTex, x * (-0.024 + i * 0.0125), -0.036, 0.128 - i * i * 0.0022, 1, 0.8, 1.4)); }
+      else { const sole = mat('#0f0d0b'); ft.add(ball(0.05, shoeM, 0, -0.018, 0.05, 0.84, 0.66, 1.88), cyl(0.045, 0.05, 0.05, shoeM, 0, 0.012, 0, 14), box(0.074, 0.014, 0.13, sole, 0, -0.049, 0.07), cyl(0.037, 0.037, 0.014, sole, 0, -0.049, 0.132, 16), box(0.07, 0.026, 0.055, sole, 0, -0.043, -0.012)); for (let i = 0; i < 3; i++) ft.add(box(0.036, 0.004, 0.006, sole, 0, 0.012 - i * 0.009, 0.055 + i * 0.02)); }
+      if (L0.type === 'pants' && !s.legs.bare) kn.add(mesh(new THREE.TorusGeometry(0.04 * q, 0.006, 6, 18), legM, 0, -ll + 0.035, 0).rotateX(PI / 2)); if (!top.sleeves && !s.torsoMat) el.add(mesh(new THREE.TorusGeometry(0.031 * q, 0.0055, 6, 18), topM, 0, -al * 0.86, 0).rotateX(PI / 2)); j['ft' + n] = ft;
     });
     const L = s.legs;
     if (L.type === 'skirt' || L.type === 'gown') {
       const len = L.len || (L.type === 'gown' ? d.leg - 0.08 : 0.42), sk = mesh(new THREE.CylinderGeometry(0.15 * W, L.flare || 0.25, len, 24, 3, true), L.tex ? topM : mat(L.color, { side: THREE.DoubleSide }), 0, -len / 2 + 0.03, 0);
-      sk.material.side = THREE.DoubleSide; sk.scale.z = 0.86; j.hips.add(sk); f.skirt = sk;
+      sk.material.side = THREE.DoubleSide; sk.scale.z = 0.86; sk.userData.free = 1; j.hips.add(sk); f.skirt = sk;
     }
     if (s.apron) j.spine.add(mesh(new THREE.CylinderGeometry(0.172, 0.2, 0.75, 16, 1, true, -0.85, 1.7), mat(s.apron, { side: THREE.DoubleSide }), 0, -0.05, 0.015));
     (s.props || []).forEach(p => Array.isArray(p) ? PROPS[p[0]](f, p[1]) : PROPS[p](f));
     f.focus = j.head;
     f.shadow = G.blobShadow(0.42 * d.w); f.root.add(f.shadow);
     f.tick = (t, dt, st) => G.walk(f, st);
+    for (const n of ['L', 'R']) { G.bake(j['ft' + n]); weld(j['sh' + n]); weld(j['el' + n]); weld(j['th' + n]); weld(j['kn' + n]); }
+    weld(j.hips); weld(j.spine);
     return f;
   };
 
