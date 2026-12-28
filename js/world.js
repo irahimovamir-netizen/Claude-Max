@@ -156,7 +156,7 @@
     const lens = W.lens = new G.Lens(W); W.post = lens.post.uniforms;
     // Picture quality. Auto starts high and steps down if frames come slowly.
     W.level = 2; W.Q = G.LEVELS[2];
-    W.setQuality = n => { W.level = n; W.Q = G.LEVELS[n]; G.headDetail = W.Q.head; G.faceSize = [1024, 1024, 1536, 2048, 2048][n]; G.torsoK = [1.5, 1.5, 2, 3, 3][n]; [W.wallL, W.wallR, W.floor].forEach((m, i) => { m.geometry = sheetOf(i, n); }); G.relief = n > 0; wallM.userData.relief(n ? 1 : 0); floorM.userData.relief(n ? 1 : 0); W.setDensity(W.Q.density); const q = W.Q.shadow;
+    W.setQuality = n => { W.level = n; W.Q = G.LEVELS[n]; G.headDetail = W.Q.head; G.eyeSize = n < 2 ? 256 : 512; G.faceSize = [768, 1024, 1536, 2048, 2048][n]; G.torsoK = [1.5, 1.5, 2, 3, 3][n]; [W.wallL, W.wallR, W.floor].forEach((m, i) => { m.geometry = sheetOf(i, n); }); G.relief = n > 0; wallM.userData.relief(n ? 1 : 0); floorM.userData.relief(n ? 1 : 0); W.setDensity(W.Q.density); const q = W.Q.shadow;
       spots.concat(W.sun.light).forEach((l, i) => { const n = i < 2 ? q : q * 2 || 512; if (i < 2) l.castShadow = q > 0; if (n && l.shadow.mapSize.x !== n) { l.shadow.mapSize.set(n, n); if (l.shadow.map) { l.shadow.map.dispose(); l.shadow.map = null; } } l.shadow.needsUpdate = true; }); G.shadowK = q ? 0.45 : 1; W.air.quality(W.Q); lens.quality(W.Q); W.resize(); };
     W.look = { yaw: 0, pitch: 0, x: 0, y: 1.58, z: 1.86, shake: 0, roll: 0 };
     W.resize = () => {

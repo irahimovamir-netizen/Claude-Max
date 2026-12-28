@@ -2,7 +2,7 @@
 
 A first-person elevator horror game for the browser. Ride from floor 50 to floor 1, let the residents in, and close the doors on everything else.
 
-**To play:** open `index.html` in a browser. Nothing to install or build. It works on phones too.
+**To play:** open `index.html` in a browser. Nothing to install or build. It works on phones too, and there is an Android app (below).
 
 ## Rules
 - The doors open by themselves and stay open until you press **Close** (button, Space or Enter).
@@ -37,6 +37,11 @@ Graphics can be set to Auto, Low, Medium, High, Ultra or Cinematic on the title 
 Open `index.html?quick` to skip the loading screen (for tests: characters are then built as they are needed).
 
 Speeds and timing windows are in `setupStop` in `js/game.js`; the mix of stops is in `planRide`.
+
+## Android app
+`android/build.sh` puts the game into `android/out/DoorsClosing.apk` (Android 7 or newer, no permissions, works offline). It needs a JDK, curl and, on Ubuntu, `apt-get install aapt apksigner zipalign`; the other tools are downloaded.
+
+The signing key is made on the first build in `android/.keys/`, which git ignores. Keep that folder private and safe: Android installs an update over the old app only if it is signed with the same key. Raise `VERSION` in the script for every release.
 
 The idea of a one-button elevator ride with disguised passengers comes from *The Last Elevator* by Hirako. The code, art, sound, characters and writing here are original.
 

@@ -231,10 +231,16 @@
     let d = 0; if (state === 'stop' || state === 'open') actors.forEach(a => { if (a.kind === 'monster' && a.wait <= 0 && !a.done) d = Math.max(d, clamp(1 + a.z / 10, 0, 1) * (a.tell != null && !a.told ? 0.25 : 1)); }); A.heart(d, dt); A.lamp(state === 'stop' || state === 'open' ? W.flicker * 0.6 : 0);
     A.room(W.theme); A.tick(dt, { door: W.doorK, wind: W.air.level, live: state === 'stop' || state === 'open' || state === 'closing' || state === 'descend', actors: state === 'stop' ? actors : null }); W.air.step(dt, t, actors); W.focus = actors.reduce((m, q) => q.gone || !q.fig.root.visible ? m : Math.min(m, Math.max(0.5, 1.7 - q.z)), state === 'stop' ? 7 : 3); W.actors = actors; souls.step(dt, { lost: ride ? ride.left.length : 0, open: state === 'stop' }); W.wreck.step2(dt); W.updateLights(t, dt);
   }
+  // The back button of a phone. False means there is nothing left to go back from.
+  game.back = () => {
+    if (ready.busy) return true; for (const i of ['rules', 'files']) if (!$(i).hidden) { $(i + '-back').click(); return true; }
+    if (paused) { pause(false); return true; } if (state === 'title') return false; if (state === 'result') { $('home').click(); return true; } pause(true); return true;
+  };
   game.update = update; game.start = start; game.close = close; game.title = title; game.render = () => W.render(t); game.spawn = spawn; game.clear = clearActors; game.setState = set; game.watch = watch; game.setGov = i => { Object.assign(perf, { n: 0, sum: 0, late: 0, good: 0, wait: 10, base: 0, off: 0, back: 0 }); quality(i); perf.skip = 0; };
 
   function boot() {
     try { W = game.world = new G.World($('view')); } catch (e) { $('boot').textContent = 'This game needs WebGL, and this browser has it turned off. Try another browser, or turn on hardware acceleration.'; return; }
+    if (!W.gl.capabilities.isWebGL2) { $('boot').textContent = 'This game needs WebGL 2. Update your browser, or on Android update "Android System WebView" and Chrome in the Play Store.'; return; }
     souls = game.souls = new G.Souls(W); ready = game.ready = new G.Ready(W);
     W.resize(); addEventListener('resize', W.resize); new ResizeObserver(W.resize).observe($('view'));
     mute(store.get('mute', false)); calm(store.get('calm', matchMedia('(prefers-reduced-motion: reduce)').matches));
@@ -255,7 +261,7 @@
       if (e.code === 'Escape' || e.code === 'KeyP') { if (live) pause(true); else if (paused && !$('pause').hidden) pause(false); else if (!$('rules').hidden) $('rules-back').click(); else if (!$('files').hidden) $('files-back').click(); }
       if (e.code === 'KeyM') { A.start(); mute(!A.muted); } if (e.code === 'KeyR' && state === 'result') start(); });
     addEventListener('pointermove', e => { cam.mx = e.clientX / innerWidth * 2 - 1; cam.my = e.clientY / innerHeight * 2 - 1; });
-    document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(true); A.suspend(true); } else if (!paused) A.suspend(false); });
     $('boot').remove(); $('view').addEventListener('webglcontextrestored', () => location.reload()); // a phone may take the graphics card away in the background
     if (/[?&]quick/.test(location.search)) { ready.skip = 1; title(); } else { if (game.gfx === 'auto' && store.get('gfx-step', 0) > 3 && W.level > 0) W.setQuality(W.level - 1); load().then(title); } // ?quick: for tests, builds things as they are needed
     let last = performance.now(), idle = 0; (function frame(n) {
