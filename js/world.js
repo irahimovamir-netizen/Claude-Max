@@ -56,6 +56,7 @@
     // Two of the lamps throw real shadows. The second leans towards the lift,
     // so whatever walks beneath it sends its shadow ahead of it.
     const spots = W.spots = [[-1.7, -1.5, 1.22], [-5.1, -1.6, 1.12]].map(([z, tz, ang]) => { const l = new THREE.SpotLight('#fff', 0, 13, ang, 0.75, 1.5); l.position.set(0, HH - 0.14, z); l.target.position.set(0, 0, tz); l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.bias = -0.0015; l.shadow.normalBias = 0.025; l.shadow.radius = 4; l.shadow.camera.near = 0.12; l.shadow.camera.far = 13; scene.add(l, l.target); return l; });
+    W.air = new G.Air(W);
     // set dressing for each stretch of the tower
     const dress = {};
     const D = (n, fn) => { const g = dress[n] = grp(hall); fn(g); G.bake(g); };
@@ -83,7 +84,7 @@
       pts.concat(spots).forEach(l => l.color.set(t.light)); W.power = t.power; W.lampColor = new THREE.Color(t.light);
       for (const n in dress) dress[n].visible = n === name;
       const lob = name === 'lobby'; exit.visible = !lob; far.visible = !lob; scene.fog.density = lob ? 0.02 : 0.085;
-      W.sideDoors.forEach(d => { d.open = d.target = 0; d.piv.rotation.y = 0; });
+      W.air.set(name); W.sideDoors.forEach(d => { d.open = d.target = d.was = 0; d.piv.rotation.y = 0; });
     };
 
     // Elevator car ------------------------------------------------------------
@@ -121,7 +122,7 @@
 
     // Lighting state -----------------------------------------------------------
     W.flicker = 0; W.black = 0; W.carDim = 1; W.reduce = false; W.lightCut = -99; // every lamp with z < lightCut is dead
-    let ft = 0, fv = 1;
+    let ft = 0, fv = 1, swing = 0.1, swV = 0;
     W.updateLights = (t, dt) => {
       ft -= dt; if (ft < 0) { const k = W.reduce ? W.flicker * 0.2 : W.flicker; fv = Math.random() < 0.18 + k * 0.5 ? 1 - Math.random() * (0.25 + k * 0.7) : 1; ft = 0.04 + Math.random() * (k > 0.4 ? 0.1 : 0.4); }
       const b = (1 - W.black) * W.power;
@@ -129,7 +130,7 @@
       const sh = spots[0].castShadow, fill = sh ? 0.16 : 1;
       [[0, 7.2 * fill, 1], [1, 6.4 * (sh ? 0.28 : 1), fv], [2, 3.4, 0.6 + fv * 0.4]].forEach(([i, p, v]) => { pts[i].intensity = pts[i].position.z < W.lightCut ? 0 : p * b * v; });
       // hanging lamps swing in the draught, and every shadow swings with them
-      const loose = theme === 'burnt' ? 1 : theme === 'flooded' ? 0.6 : theme === 'ward' ? 0.25 : 0; W.swing = Math.sin(t * 1.55) * 0.16 * loose + Math.sin(t * 2.7) * 0.05 * loose; W.lamps[1].body.rotation.z = W.swing; W.lamps[1].body.rotation.x = Math.cos(t * 1.2) * 0.07 * loose;
+      const loose = theme === 'burnt' ? 1 : theme === 'flooded' ? 0.6 : theme === 'ward' ? 0.25 : 0; const air = W.air.at(0, -5.1), hd = Math.min(dt, 0.05); swV += (-swing * 7.5 - swV * 0.25 + (air[0] * 2.4 + Math.sin(t * 1.1) * air[1] * 0.9) * loose) * hd; swing = Math.max(-0.4, Math.min(0.4, swing + swV * hd)); if (!loose) swing = swV = 0; W.swing = swing; W.lamps[1].body.rotation.z = swing; W.lamps[1].body.rotation.x = Math.cos(t * 1.2) * 0.07 * loose;
       spots[1].position.x = -Math.sin(W.swing) * 0.3; spots[1].target.position.x = Math.sin(W.swing) * 4.5; spots.forEach((l, i) => { l.intensity = !sh || l.position.z < W.lightCut ? 0 : [5, 21][i] * b * (i ? fv : 1); l.shadow.autoUpdate = l.intensity > 0; });
       if (W.embers) W.embers.color.setRGB(1.4 + Math.sin(t * 3) * 0.5, 0.35, 0.06);
       carLight.intensity = 3.0 * W.carDim * (W.flicker > 0.3 ? 0.55 + fv * 0.45 : 1); tube.color.setRGB(1.3 * W.carDim, 1.4 * W.carDim, 1.1 * W.carDim);
@@ -140,10 +141,14 @@
     };
 
     // The picture: drawn small, then scaled up with grain and dither ----------
-    const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+    const half = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }, rt = new THREE.WebGLRenderTarget(4, 4, { ...half, samples: 4 }), smokeRT = new THREE.WebGLRenderTarget(4, 4, { ...half, depthBuffer: false }), rt2 = new THREE.WebGLRenderTarget(4, 4, { ...half, depthBuffer: false }); rt.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType);
+    // lay the smoke over the scene; it is drawn smaller, so keep it from leaking across edges
+    const mix = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { tex: { value: rt.texture }, smoke: { value: smokeRT.texture }, depth: { value: rt.depthTexture }, px: { value: new THREE.Vector2() } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
+      fragmentShader: `varying vec2 u;uniform sampler2D tex,smoke,depth;uniform vec2 px;float D(vec2 p){float z=texture2D(depth,p).x;return .05*40./(40.-z*39.95);}
+        void main(){float d=D(u),W=0.;vec4 s=vec4(0.);for(int i=0;i<9;i++){vec2 o=vec2(float(i%3)-1.,float(i/3)-1.),p=u+o*px;float w=exp(-dot(o,o)*.45)/(.02+abs(D(p)-d)/d);s+=texture2D(smoke,p)*w;W+=w;}s/=W;gl_FragColor=vec4(texture2D(tex,u).rgb*s.a+s.rgb,1.);}` });
     const post = new THREE.ShaderMaterial({
       depthTest: false, depthWrite: false,
-      uniforms: { tex: { value: rt.texture }, res: { value: new THREE.Vector2() }, t: { value: 0 }, red: { value: 0 }, fade: { value: 0 }, white: { value: 0 }, grain: { value: 1 }, warp: { value: 0 } },
+      uniforms: { tex: { value: rt2.texture }, res: { value: new THREE.Vector2() }, t: { value: 0 }, red: { value: 0 }, fade: { value: 0 }, white: { value: 0 }, grain: { value: 1 }, warp: { value: 0 } },
       vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
       fragmentShader: `varying vec2 u;uniform sampler2D tex;uniform vec2 res;uniform float t,red,fade,white,grain,warp;
         float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
@@ -160,17 +165,18 @@
     // Picture quality. Auto starts high and steps down if frames come slowly.
     const LEVELS = [{ size: 640, density: 0.25, shadow: 0 }, { size: 960, density: 0.6, shadow: 512 }, { size: 1440, density: 1, shadow: 1024 }]; W.level = 2; W.Q = LEVELS[2];
     W.setQuality = n => { W.level = n; W.Q = LEVELS[n]; W.setDensity(W.Q.density); const q = W.Q.shadow;
-      spots.concat(W.sun.light).forEach((l, i) => { const n = i < 2 ? q : q * 2; if (i < 2) l.castShadow = q > 0; if (n && l.shadow.mapSize.x !== n) { l.shadow.mapSize.set(n, n); if (l.shadow.map) { l.shadow.map.dispose(); l.shadow.map = null; } } if (i === 2 && !q) l.shadow.mapSize.set(512, 512); }); G.shadowK = q ? 0.45 : 1; W.resize(); };
+      spots.concat(W.sun.light).forEach((l, i) => { const n = i < 2 ? q : q * 2; if (i < 2) l.castShadow = q > 0; if (n && l.shadow.mapSize.x !== n) { l.shadow.mapSize.set(n, n); if (l.shadow.map) { l.shadow.map.dispose(); l.shadow.map = null; } } if (i === 2 && !q) l.shadow.mapSize.set(512, 512); }); G.shadowK = q ? 0.45 : 1; W.air.quality(n); W.resize(); };
     W.look = { yaw: 0, pitch: 0, x: 0, y: 1.58, z: 1.86, shake: 0, roll: 0 };
     W.resize = () => {
       const w = cv.clientWidth || 640, h = cv.clientHeight || 360, dpr = Math.min(2, window.devicePixelRatio || 1), k = Math.min(dpr, W.Q.size / Math.max(w, h));
-      const rw = Math.max(2, Math.round(w * k)), rh = Math.max(2, Math.round(h * k)); gl.setSize(rw, rh, false); rt.setSize(rw, rh); W.post.res.value.set(rw, rh);
+      const rw = Math.max(2, Math.round(w * k)), rh = Math.max(2, Math.round(h * k)); gl.setSize(rw, rh, false); rt.setSize(rw, rh); rt2.setSize(rw, rh); const sw = Math.max(2, Math.round(rw * W.air.scale)), sh = Math.max(2, Math.round(rh * W.air.scale)); smokeRT.setSize(sw, sh); mix.uniforms.px.value.set(1 / sw, 1 / sh); W.post.res.value.set(rw, rh);
       cam.aspect = w / h; const need = 2 * Math.atan(Math.tan(0.41) / cam.aspect) * 180 / PI; cam.fov = Math.max(56, Math.min(80, need)); cam.updateProjectionMatrix();
     };
     W.render = t => {
       const L = W.look, s = W.reduce ? L.shake * 0.25 : L.shake;
       cam.position.set(L.x + Math.sin(t * 61) * s * 0.03, L.y + Math.sin(t * 53 + 1) * s * 0.03, L.z); cam.rotation.set(L.pitch + Math.sin(t * 47) * s * 0.02, L.yaw + Math.sin(t * 43) * s * 0.02, L.roll + Math.sin(t * 39) * s * 0.02, 'YXZ');
-      W.post.t.value = t % 100; gl.setRenderTarget(rt); gl.render(scene, cam); gl.setRenderTarget(null); gl.render(qs, qc);
+      W.post.t.value = t % 100; gl.setRenderTarget(rt); gl.render(scene, cam); W.air.prepare(cam, rt.depthTexture);
+      const pass = (m, to) => { qm.material = m; gl.setRenderTarget(to); gl.render(qs, qc); }; pass(W.air.mat, smokeRT); pass(mix, rt2); pass(post, null);
     };
 
     // Portraits for the case files and the passenger list ----------------------
@@ -192,6 +198,6 @@
     W.sun = new G.Sun(W, hall, { HALL, HW, HH }); [hall, car].forEach(g => g.traverse(m => { if (m.isMesh && m.material !== black) { m.receiveShadow = true; if (g === hall && !m.material.transparent && !m.isInstancedMesh && ![W.wallL, W.wallR, W.floor].includes(m) && !m.geometry.parameters?.widthSegments) m.castShadow = true; } }));
     car.traverse(m => { if (m.isMesh && !m.material.transparent) m.castShadow = true; });
     W.lamps.forEach(l => l.body.traverse(m => { m.castShadow = false; })); far.traverse(m => { m.castShadow = false; }); W.setSun = f => { W.sun.set(f); W.power = THEMES[W.theme].power * (f > 40 ? 0.62 : 1); };
-    W.setTheme('hotel'); W.setSun(50); W.setFloor(50, false); W.setDoors(0);
+    W.air.cloth(W.sun.clothM); W.setTheme('hotel'); W.setSun(50); W.setFloor(50, false); W.setDoors(0);
   };
 })();

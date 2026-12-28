@@ -33,6 +33,7 @@
     const mask = S.mask = mesh(new THREE.ShapeGeometry(sh), ghost, HW + 0.04, 0, 0); mask.rotation.y = PI / 2; mask.castShadow = true; tall.add(mask); const lid = mesh(new THREE.PlaneGeometry(4, 18), ghost, 0, HH + 0.05, -8); lid.rotation.x = PI / 2; lid.castShadow = true; tall.add(lid);
     // the glass front of the lobby
     const lob = S.lobby = grp(hall, 0, 0, -9); lob.add(mesh(new THREE.PlaneGeometry(HW * 2, HH), sky, 0, HH / 2, -0.06)); const bars = new THREE.Group(); for (const x of [-1.3, -0.66, 0, 0.66, 1.3]) bars.add(G.bev(0.055, HH, 0.07, frameM, x, HH / 2, 0)); for (const y of [0.05, 2.0, HH - 0.04]) bars.add(G.bev(HW * 2, 0.06, 0.07, frameM, 0, y, 0)); for (const x of [-0.09, 0.09]) bars.add(G.bev(0.025, 0.5, 0.03, W.brass, x, 1.05, 0.06)); G.bake(bars); bars.children.forEach(m => { m.castShadow = true; }); lob.add(bars);
+    const roof = mesh(new THREE.PlaneGeometry(6, 11), ghost, 0, HH + 0.03, 5.5); roof.rotation.x = PI / 2; const wallG = mesh(new THREE.PlaneGeometry(11, 4), ghost, HW + 0.04, 2, 5.5); wallG.rotation.y = PI / 2; roof.castShadow = wallG.castShadow = true; lob.add(roof, wallG);
     const dir = new THREE.Vector3(), warm = new THREE.Color();
     // floor -> where the sun is and how much of it is left
     S.set = floor => {
