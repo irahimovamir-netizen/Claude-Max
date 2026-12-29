@@ -21,6 +21,7 @@ Other keys: P or Esc pauses, M is sound, R rides again from the result screen. "
 | `js/cards.js` | The 40 portraits, pre-rendered |
 | `css/fonts.css` | Barlow, embedded, so nothing is fetched while playing |
 | `js/world.js` | Elevator, hallways, lights, portraits |
+| `js/doors.js` | The lift doors with their old glass and grille, and the shaft that slides past |
 | `js/figures.js`, `js/body.js`, `js/anatomy.js` | People and monsters: walking, bodies and clothes, heads, eyes, hair, hands |
 | `js/faces.js`, `js/photos.js`, `js/fabrics.js`, `js/materials.js` | Painted and photographed faces, cloth, materials |
 | `js/makeup.js`, `js/flesh.js`, `js/wear.js` | Photographed skins, pores, wounds, teeth and garments, and the code that puts them on bodies |

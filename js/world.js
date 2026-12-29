@@ -114,7 +114,7 @@
     // sliding doors
     const shell = car.children.slice(); const fixed = grp(car); shell.forEach(o => fixed.add(o)); G.bake(fixed);
     const dl = grp(car, -0.38, 0, -0.1), dr = grp(car, 0.38, 0, -0.1);
-    [dl, dr].forEach((g, i) => { g.add(box(0.765, 2.18, 0.04, steel, 0, 1.09, 0), box(0.012, 2.18, 0.05, mat('#151412'), i ? -0.379 : 0.379, 1.09, 0), box(0.5, 0.02, 0.006, mat('#3f433e'), 0, 1.3, 0.023), box(0.5, 0.02, 0.006, mat('#3f433e'), 0, 0.5, 0.023)); });
+    [dl, dr].forEach((g, i) => g.add(G.liftDoor(i ? 1 : -1, steel))); W.shaft = G.makeShaft(car);
     W.doorK = 0; W.setDoors = k => { W.doorK = k; const e = k * k * (3 - 2 * k); dl.position.x = -0.38 - e * 0.755; dr.position.x = 0.38 + e * 0.755; dl.position.z = dr.position.z = -0.1 + W.jolt * 0.035; };
     W.jolt = 0;
     // floor number above the doors, and the button panel
@@ -144,6 +144,7 @@
       const loose = theme === 'burnt' ? 1 : theme === 'flooded' ? 0.6 : theme === 'ward' ? 0.25 : 0; const air = W.air.at(0, -5.1), hd = Math.min(dt, 0.05); swV += (-swing * 7.5 - swV * 0.25 + (air[0] * 2.4 + Math.sin(t * 1.1) * air[1] * 0.9) * loose) * hd; swing = Math.max(-0.4, Math.min(0.4, swing + swV * hd)); if (!loose) swing = swV = 0; W.swing = swing; W.lamps[1].body.rotation.z = swing; W.lamps[1].body.rotation.x = Math.cos(t * 1.2) * 0.07 * loose;
       spots[1].position.x = -Math.sin(W.swing) * 0.3; spots[1].target.position.x = Math.sin(W.swing) * 4.5; spots.forEach((l, i) => { l.intensity = !sh || l.position.z < W.lightCut ? 0 : [5, 21][i] * b * (i ? fv : 1); l.shadow.autoUpdate = false; if (l.intensity > 0 && turn % every === i % every) l.shadow.needsUpdate = true; }); if (W.sun.light.intensity > 0 && turn % every === 1 % every) W.sun.light.shadow.needsUpdate = true;
       if (W.embers) W.embers.color.setRGB(1.4 + Math.sin(t * 3) * 0.5, 0.35, 0.06);
+      W.shaft.material.emissiveIntensity = W.reduce ? 0.25 : 0.9;
       carLight.intensity = 3.0 * W.carDim * (W.flicker > 0.3 ? 0.55 + fv * 0.45 : 1); tube.color.setRGB(1.3 * W.carDim, 1.4 * W.carDim, 1.1 * W.carDim);
       spill.intensity = 1.75 * (8 * W.doorK * W.carDim * (theme === 'lobby' ? 0.55 : 1) * (1 - W.black * 0.8) * (W.lightCut > -5 ? 0.12 : 1));
       hemi.color.set(theme === 'lobby' || W.sun.k > 0 ? '#ffc890' : '#8fa0b0'); hemi.intensity = theme === 'lobby' ? 0.5 : 0.1 * W.sun.k + 0.2 * (0.4 + 0.6 * b) * (W.lightCut > -3 ? 0.4 : 1);

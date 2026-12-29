@@ -20,7 +20,7 @@
     const speak = (env, at, tone, vol, delay, rate, follow) => { if (live.length < 9) live.push({ env, at, tone, vol, t: -(delay || 0), rate: rate || 1, last: 0, follow, seed: Math.random() * 9 }); };
     G.audio.heard = (name, at, buf, vol, rate, delay) => { const k = KIND(name); if (!k || !at || at.car || at.z > -0.3) return; speak(envelope(buf), at, at.lost ? 'lost' : k, Math.min(1, vol), delay, rate); };
     S.line = (text, fig) => speak(spoken(text), { x: 0, y: 1.5, z: 0 }, 'gold', 0.8, 0.1, 1, fig);
-    const drift = (o, dt) => { const t = o.age * 1.7 + o.seed; o.v.x += (Math.sin(o.p.y * 5 + t) + Math.sin(o.p.z * 3.1 - t * 1.3) * 0.7) * dt * 0.55; o.v.y += (Math.cos(o.p.x * 5.3 + t * 0.9) * 0.4 + o.climb) * dt * 0.6; o.v.z += Math.sin(o.p.x * 4.7 + o.p.y * 3.3 - t) * dt * 0.4; if (Math.abs(o.p.x) > 1.2) o.v.x -= o.p.x * dt * 3; };
+    const drift = (o, dt) => { const t = o.age * 1.7 + o.seed; o.v.x += (Math.sin(o.p.y * 5 + t) + Math.sin(o.p.z * 3.1 - t * 1.3) * 0.7) * dt * 0.55; o.v.y += (Math.cos(o.p.x * 5.3 + t * 0.9) * 0.4 + o.climb) * dt * 0.6; o.v.z += Math.sin(o.p.x * 4.7 + o.p.y * 3.3 - t) * dt * 0.4; if (Math.abs(o.p.x) > 1.2) o.v.x -= o.p.x * dt * 3; if (W.doorK < 0.3 && o.p.z > -0.34 && o.p.z < 0) { o.p.z = -0.34; o.v.z = -Math.abs(o.v.z) * 0.4; } /* shut doors hold them out */ };
     const mote = (p, v, c, s, life, climb) => { S.count++; W.wreck.point({ p, v, c, a: 0, s, grow: s * 0.6, life, drag: 0.9, g: 0, wind: 0.7, move: drift, seed: Math.random() * 6, climb }); };
     S.step = (dt, game) => {
       const few = [0.35, 0.6, 1, 1.2, 1.4][W.level];
