@@ -3,7 +3,7 @@
 # Needs: a JDK (11+), curl, and on Ubuntu: apt-get install aapt apksigner zipalign
 set -euo pipefail
 cd "$(dirname "$0")"
-VERSION=20
+VERSION=22
 TOOLS=${TOOLS:-.tools} OUT=out
 KEY=${KEYSTORE:-.keys/doors-closing.p12}
 mkdir -p "$TOOLS" "$OUT"

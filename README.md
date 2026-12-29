@@ -22,7 +22,8 @@ Other keys: P or Esc pauses, M is sound, R rides again from the result screen. "
 | `css/fonts.css` | Barlow, embedded, so nothing is fetched while playing |
 | `js/world.js` | Elevator, hallways, lights, portraits |
 | `js/doors.js` | The lift doors with their old glass and grille, and the shaft that slides past |
-| `js/figures.js`, `js/body.js`, `js/anatomy.js` | People and monsters: walking, bodies and clothes, heads, eyes, hair, hands |
+| `js/beasts.js`, `js/beasts-art.js` | The 20 monsters: bodies grown from pictures (mesh, skeleton, skin) and how each one moves |
+| `js/figures.js`, `js/body.js`, `js/anatomy.js` | People: walking, bodies and clothes, heads, eyes, hair, hands |
 | `js/faces.js`, `js/photos.js`, `js/fabrics.js`, `js/materials.js` | Painted and photographed faces, cloth, materials |
 | `js/makeup.js`, `js/flesh.js`, `js/wear.js` | Photographed skins, pores, wounds, teeth and garments, and the code that puts them on bodies |
 | `js/surfaces.js`, `js/stone.js`, `js/masonry.js` | Relief and photographed surfaces of walls and floors, stains |

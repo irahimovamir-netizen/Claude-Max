@@ -129,7 +129,7 @@
     // Events from the game ---------------------------------------------------------------------------
     const BLEED = { hinge: 1, split: 1, glutton: 1, surgeon: 1.4, couple: 0.8, centipede: 1, slip: 0.9, witness: 0.6, crawler: 0.5, long: 0.3, ceiling: 0.6 }, DUST = { office: 0.22, burnt: 0.5, hotel: 0.12 };
     // a foot came down
-    S.step = (a, left) => { if (!a.fig.j) return; const f = a.fig.j[left ? 'ftL' : 'ftR']; if (!f) return; const p = f.getWorldPosition(V3()), m = a.kind === 'monster' && a.fig.monster, open = m && (a.tell == null || a.told), sz = 0.31 * (a.spec.dims && a.spec.dims.scale || 1), cell = m && open && ['long', 'split', 'ceiling'].includes(m.id) ? 6 : a.spec.barefoot ? 5 : 4, dir = a.turn ? PI + a.turn : 0; if (p.z > -0.2) return;
+    S.step = (a, left) => { if (!a.fig.j) return; const f = a.fig.j[left ? 'ftL' : 'ftR']; if (!f) return; const p = f.getWorldPosition(V3()), m = a.kind === 'monster' && a.fig.monster, open = m && (a.tell == null || a.told), sz = 0.31 * (a.spec.dims && a.spec.dims.scale || 1), cell = m && open ? 6 : a.spec.barefoot ? 5 : 4, dir = a.turn ? PI + a.turn : 0; if (p.z > -0.2) return;
       a.soak = a.soak || 0; if (S.blood(p.x, p.z)) a.soak = 1; if (open && BLEED[m.id] && theme !== 'flooded') a.soak = Math.max(a.soak, 0.75 * BLEED[m.id]);
       if (a.soak > 0.06) { S.stamp(0, p.x, p.z + 0.03, sz, PI + dir, cell, 0, Math.min(1, a.soak)); a.soak *= 0.72; }
       if (theme === 'flooded') { S.spray(p.x, 0.02, p.z, 5, 0.75, 1, [0, 0.5, 0.2]); const q = rings[ring++ % rings.length]; q.t = 0; q.m.position.set(p.x, 0.012, p.z); } else if (theme !== 'lobby') S.stamp(0, p.x, p.z + 0.03, sz, PI + dir, cell, 1, 0.75);

@@ -1,7 +1,7 @@
 // The waiting room. All forty characters are built, painted, compiled and sent to the graphics
 // card behind the loading screen, and kept. During a ride they only step on and off the stage.
 (function () {
-  const G = window.G, FERAL = ['stretch', 'reversed', 'grin', 'ceiling', 'drowned', 'couple', 'marionette', 'surgeon'];
+  const G = window.G;
   const rest = ms => new Promise(r => setTimeout(r, ms || 0));
 
   G.Ready = function (W) {
@@ -13,7 +13,6 @@
       const f = kind === 'human' ? G.makeHuman(spec) : G.makeMonster(spec, base || pick()); f.rehearsing = true; f.tick(1, 0.016, Object.assign({}, still));
       // go through every face it will ever pull, so each is ready when it is needed
       if (f.paints) { for (let k = 1; k <= 6; k++) f.tick(1, 0.016, Object.assign({}, still, { reveal: k / 6 })); f.tick(1, 0.016, Object.assign({}, still)); }
-      if (f.monster && FERAL.includes(f.monster.id) && f.repaint) { const m = f.lastMask, was = Object.assign({}, f.face); G.feral(f); f.lunge = 0; for (const k in f.face) if (!(k in was)) delete f.face[k]; Object.assign(f.face, was); f.repaint(m); }
       f.rehearsing = false; G.castShadows(f); f.pooled = true; f.busy = false; return f;
     }
     const scrap = f => { f.pooled = false; if (!f.busy) G.disposeFigure(f); };
@@ -30,10 +29,10 @@
     // Draw one character for real, small, in front of the open doors
     const each = (o, fn) => o.traverse(m => { if (m.isMesh || m.isLine) fn(m); });
     function show(f) {
-      const cull = []; each(f.root, m => { cull.push([m, m.frustumCulled]); m.frustumCulled = false; }); f.root.position.set(0, 0, -2.6); f.root.visible = true; W.scene.add(f.root); lit(); W.render(1); W.scene.remove(f.root); cull.forEach(([m, c]) => { m.frustumCulled = c; });
-      // its paintings now live on the graphics card. Only the dummy is repainted later
+      const cull = []; each(f.root, m => { cull.push([m, m.frustumCulled]); m.frustumCulled = false; }); f.root.position.set(0, 0, -2.6); f.root.visible = true; if (f.both) f.both(true); W.scene.add(f.root); lit(); W.render(1); W.scene.remove(f.root); if (f.both) f.both(false); cull.forEach(([m, c]) => { m.frustumCulled = c; });
+      // its paintings now live on the graphics card
       const drop = t => { if (t && t.image && t.image.getContext && !t.shared && !t.image.keep) t.image.width = t.image.height = 1; }; if (f.shadow) f.shadow.material.map.shared = true;
-      if (f.monster && f.monster.id === 'mannequin') return; each(f.root, m => [].concat(m.material).forEach(q => { drop(q.map); drop(q.emissiveMap); })); if (f.looks) for (const k in f.looks) { gl.initTexture(f.looks[k]); drop(f.looks[k]); }
+      each(f.root, m => [].concat(m.material).forEach(q => { drop(q.map); drop(q.emissiveMap); })); if (f.looks) for (const k in f.looks) { gl.initTexture(f.looks[k]); drop(f.looks[k]); }
     }
     const lit = () => { W.spots.concat(W.sun.light).forEach(l => { l.shadow.needsUpdate = true; }); };
 
