@@ -1,5 +1,5 @@
 // Every sound in the game, computed sample by sample: throats, bones, metal, water, glass.
-// G.sound(name) returns a mono Float32Array at 44.1 kHz. No recordings anywhere.
+// G.sound(name) returns a mono Float32Array at 44.1 kHz. Footsteps, water and glass are recordings from foley.js.
 (function () {
   const G = window.G, SR = 44100, TAU = Math.PI * 2, { sin, exp, max, min, abs, pow } = Math;
   const buf = s => new Float32Array(Math.ceil(s * SR)), lerp = (a, b, t) => a + (b - a) * t, sm = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
@@ -87,8 +87,19 @@
   const VARIANTS = { scream: 3, roar: 2, growl: 4, breath: 3, gasp: 3, wail: 3, laugh: 2, sob: 2, wait: 3, crack: 3, scuttle: 4, stepcarpet: 5, steptile: 5, stepwater: 5, steprubble: 5, creak: 4, groan: 3, bang: 3, knock: 2, fuse: 3, drip: 6, rustle: 3, glass: 4, wood: 3, debris: 3 };
   G.WHISPERS.forEach((w, i) => { VARIANTS['say' + i] = 2; });
   const made = {}, keys = []; Object.keys(S).forEach(n => { for (let i = 0; i < (VARIANTS[n] || 1); i++) keys.push([n, i]); });
-  G.soundVariants = n => VARIANTS[n] || 1; G.soundNames = Object.keys(S); G.SR = SR;
-  G.sound = (n, i) => { const k = n + (i || 0); if (made[k]) return made[k]; let h = 7; for (const c of k) h = h * 31 + c.charCodeAt(0) | 0; return made[k] = S[n](G.rng(abs(h) % 99991 + 1)); };
+  // Recorded pieces (foley.js) take the place of the computed ones as soon as they are unpacked.
+  // Should a browser fail to unpack them, the nearest computed sound plays instead.
+  const bank = {}, NEAREST = { stepbare: 'stepcarpet', splashbare: 'stepwater', plunge: 'stepwater', slosh: 'drip', beast: 'knock', crunch: 'steprubble', skitter: 'debris', tink: 'debris', wheels: 'tube' };
+  const unpack = async () => {
+    const C = window.OfflineAudioContext || window.webkitOfflineAudioContext, F = G.FOLEY; if (!C || !F) return;
+    const s = atob(F.strip.slice(F.strip.indexOf(',') + 1)), u = new Uint8Array(s.length); for (let i = 0; i < u.length; i++) u[i] = s.charCodeAt(i); F.strip = '';
+    const d = (await new Promise((ok, no) => { const p = new C(1, 1, SR).decodeAudioData(u.buffer, ok, no); if (p && p.catch) p.catch(no); })).getChannelData(0);
+    let at = 0; for (let i = 1; i < SR * 0.3; i++) if (abs(d[i]) > abs(d[at])) at = i; at -= 6; // the click that marks the start
+    for (const n in F.cuts) bank[n] = F.cuts[n].map(([o, len]) => d.subarray(at + o, at + o + len)); for (const n in bank) if (!G.soundNames.includes(n)) G.soundNames.push(n); G.foleyReady = true;
+  };
+  const unpacked = unpack().catch(e => console.warn('footstep recordings could not be unpacked', e)); G.loads.push({ decode: () => unpacked });
+  G.soundVariants = n => bank[n] ? bank[n].length : VARIANTS[NEAREST[n] || n] || 1; G.soundNames = Object.keys(S); G.SR = SR;
+  G.sound = (n, i) => { if (bank[n]) return bank[n][i || 0]; n = NEAREST[n] || n; const k = n + (i || 0); if (made[k]) return made[k]; let h = 7; for (const c of k) h = h * 31 + c.charCodeAt(0) | 0; return made[k] = S[n](G.rng(abs(h) % 99991 + 1)); };
   // Make one sound ahead of time; false when all are ready
   let next = 0; G.soundWarm = () => { while (next < keys.length && made[keys[next][0] + keys[next][1]]) next++; if (next >= keys.length) return false; G.sound(...keys[next++]); return true; };
 })();

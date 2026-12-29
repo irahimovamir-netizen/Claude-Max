@@ -66,13 +66,20 @@
 
   function blackout(sec) { ride.black = W.reduce ? sec * 2 : sec; A.cut(); }
 
+  // Steps sound when a foot lands (see G.walk), wherever the walker is: in the hall, at a side door, in the lift
+  function foot(a, was, v) {
+    const n = Math.floor(a.phase / PI - 0.5); if (a.spec.gait && a.spec.gait.wheel || n === Math.floor(was / PI - 0.5)) return; a.land = n % 2 ? 2 : 1;
+    const m = a.kind === 'monster' && a.fig.monster, s = a.fig.spec || a.spec, side = a.land === 1 ? 1 : -1, o = { side, glass: W.wreck.shards(a.x + side * 0.1, a.z), force: 0.72 + Math.min(0.6, v * 0.2), heavy: m && (m.id === 'glutton' || m.id === 'long'), bare: s.barefoot, size: s.dims && s.dims.scale || 1 };
+    if (m && (m.id === 'crawler' || m.id === 'centipede')) A.scuttle(a, o); else if (!m || !['ceiling', 'hair', 'marionette', 'dark'].includes(m.id)) A.step(a, o);
+  }
+
   function moveActor(a, dt) {
     if (a.gone) return;
     if (a.wait > 0) { a.wait -= dt; if (a.wait > 0) return; a.fig.root.visible = true; if (a.blinkIn) { blackout(0.16); a.hopT = 0.8; } }
     if (a.fromDoor) { // step out of a side door, then turn down the hall
       a.fromDoor.target = 1; if (!a.creaked) { a.creaked = 1; A.creak(a); }
       if (a.fromDoor.open < 0.5) return; const tx = a.fromDoor.s * 0.55; a.x += (tx > a.x ? 1 : -1) * dt * a.speed * 0.75; if ((a.x - tx) * a.fromDoor.s <= 0) { a.fromDoor = null; }
-      a.phase += dt * a.speed * 3; tick(a, dt); return;
+      { const was = a.phase; a.phase += dt * a.speed * 3; foot(a, was, a.speed); a.land = 0; } tick(a, dt); return;
     }
     if (a.hx != null) { a.x += (a.hx - a.x) * Math.min(1, dt * 1.6); a.turn *= Math.exp(-dt * 5); }
     const m = a.kind === 'monster' && a.fig.monster, open = W.doorK, was = a.phase;
@@ -84,12 +91,11 @@
       if (a.jump != null) { a.jump -= dt; if (a.jump <= 0) { a.jump = null; a.z += a.speed * 0.92; a.x = (Math.random() - 0.5) * 0.5 * clamp(-a.z / 6, 0, 1); a.fig.pose(); } }
     }
     if (a.state === 'aboard') { // walk past the player to the back of the car
-      a.z += dt * 1.7; a.x += (a.side * 0.78 - a.x) * dt * 3.2; a.phase += dt * 6; a.amp = 1; a.reveal = 0; if (a.z > 2.7) { a.gone = true; G.disposeFigure(a.fig); return; } tick(a, dt); return;
+      a.z += dt * 1.7; a.x += (a.side * 0.78 - a.x) * dt * 3.2; a.phase += dt * 6; a.amp = 1; a.reveal = 0; foot(a, was, 1.2); a.land = 0; if (a.z > 2.7) { a.gone = true; G.disposeFigure(a.fig); return; } tick(a, dt); return;
     }
     a.z += v * dt; a.phase += dt * v * 2 * PI / G.stride(a.spec, a.amp);
     if (a.z > -2.4) a.x += (0 - a.x) * dt * 1.4;
-    // Steps sound when a foot lands: both the thigh and the knee say so (see G.walk)
-    if (v && !(a.spec.gait && a.spec.gait.wheel) && Math.floor(a.phase / PI - 0.5) !== Math.floor(was / PI - 0.5)) { a.land = Math.floor(a.phase / PI - 0.5) % 2 ? 2 : 1; if (m && (m.id === 'crawler' || m.id === 'centipede')) A.scuttle(a); else if (!m || !['ceiling', 'hair', 'marionette', 'dark'].includes(m.id)) A.step(a, m && (m.id === 'glutton' || m.id === 'long'), 0.75 + Math.min(0.6, v * 0.2), a.spec.barefoot); }
+    if (v) foot(a, was, v);
     if (a.kind === 'human') { if (a.z >= -0.12) { if (open > 0.36) board(a); else a.z = -0.42; } }
     else if (a.z >= -0.28) { if (open > 0.32 && state !== 'shut') return caught(a); a.z = -0.45; }
     if (m && m.dark) { const cut = a.z + 2.2; W.lamps.forEach((l, i) => { if (l.z < cut && l.z >= W.lightCut) W.wreck.breakLamp(i); }); W.lightCut = Math.max(W.lightCut, cut); }

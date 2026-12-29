@@ -29,7 +29,8 @@ Other keys: P or Esc pauses, M is sound, R rides again from the result screen. "
 | `js/sun.js`, `js/air.js` | Golden hour; smoke, dust and wind |
 | `js/lens.js` | Everything between the scene and the screen, and the five graphics levels (`G.LEVELS`) |
 | `js/wreck.js` | Blood, footprints, breakable objects and lamps |
-| `js/voices.js`, `js/audio.js` | Every sound, computed live; its place and echo in the hall |
+| `js/voices.js`, `js/audio.js` | Voices, doors and the building, computed live; the place and echo of every sound in the hall |
+| `js/foley.js` | Recorded-style footsteps, water, glass, claws and wheels (one strip of sound and its cuts) |
 | `js/souls.js` | Voices as drifting light |
 | `vendor/three.min.js` | Three.js r159 (MIT) |
 

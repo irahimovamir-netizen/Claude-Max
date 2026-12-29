@@ -49,12 +49,13 @@
         b.v.add(t2); t1.crossVectors(r, t2); b.w.add(invI(b, t1)); }
       if (deep < 0) b.p.addScaledVector(n, -deep * 0.8); if (hits && hard > 1.1 && b.clink && b.life < 3) { b.clink--; if (Math.random() < 0.3) S.sound(b.kind, b.p, Math.min(0.5, hard * 0.09)); } b.touch = b.touch || hits > 0;
     }
-    const kinds = { glass: 'tinkle', wood: 'splinter', stone: 'rubble' }; let quiet = 0;
+    const kinds = { glass: 'tinkle', wood: 'splinter', stone: 'rubble' }; let quiet = 0, skid = 0; const litter = []; // where broken glass lies: x, z, radius
+    S.shards = (x, z) => litter.reduce((m, q) => Math.max(m, 1 - Math.hypot(q[0] - x, q[1] - z) / q[2]), 0);
     S.sound = (kind, p, vol) => { if (quiet > 0 || !G.audio.clink) return; quiet = 0.05; G.audio.clink(kind, p, vol); };
     function physics(dt, actors) {
       const steps = 2, h = dt / steps;
       for (const b of bodies) { b.life += dt; if (b.sleep) { // a foot can still kick it
-          for (const a of actors) if (!a.gone && a.fig.root.visible && Math.abs(a.z - b.p.z) < 0.2 && Math.abs(a.x - b.p.x) < 0.24 && b.p.y < 0.3) { b.sleep = false; b.rest = 0; b.v.set((b.p.x - a.x) * 4 + rand(-0.4, 0.4), rand(0.3, 1.1), a.speed * 0.5 * (a.turn ? -1 : 1)); b.w.set(rand(-9, 9), rand(-9, 9), rand(-9, 9)); break; } if (b.sleep) continue; }
+          for (const a of actors) if (!a.gone && a.fig.root.visible && Math.abs(a.z - b.p.z) < 0.2 && Math.abs(a.x - b.p.x) < 0.24 && b.p.y < 0.3) { if (b.kind === 'glass' && skid < 0 && a.speed > 0.4) { skid = rand(0.35, 0.8); G.audio.skitter(b.p, 0.35 + a.speed * 0.22); } b.sleep = false; b.rest = 0; b.v.set((b.p.x - a.x) * 4 + rand(-0.4, 0.4), rand(0.3, 1.1), a.speed * 0.5 * (a.turn ? -1 : 1)); b.w.set(rand(-9, 9), rand(-9, 9), rand(-9, 9)); break; } if (b.sleep) continue; }
         for (let k = 0; k < steps; k++) { b.touch = false; b.v.y -= 9.81 * h; b.p.addScaledVector(b.v, h); const wl = b.w.length(); if (wl > 40) b.w.multiplyScalar(40 / wl); if (wl > 1e-4) { qd.setFromAxisAngle(t1.copy(b.w).divideScalar(wl), Math.min(40, wl) * h); b.q.premultiply(qd).normalize(); }
           const lim = b.p.z > -0.1 ? 1.08 : HW - 0.03; plane(b, 0, 1, 0, b.p.z > -0.1 ? 0.003 : 0.004); plane(b, 1, 0, 0, -lim); plane(b, -1, 0, 0, -lim); if (b.car) plane(b, 0, 0, 1, -0.06); }
         const d = Math.exp(-dt * (b.touch ? 2.6 : 0.15)); b.v.x *= d; b.v.z *= d; b.w.multiplyScalar(Math.exp(-dt * (b.touch ? 4 : 0.4)));
@@ -95,7 +96,7 @@
     const cache = {}; let prop = null; const root = new THREE.Group(); scene.add(root);
     function place(name, z, side) { if (!PROPS[name]) return; const d = cache[name] || (cache[name] = PROPS[name]()), g = new THREE.Group(); if (d.base) g.add(d.base); prop = { d, g, z, x: side * 1.06, side, broken: false, pieces: [] }; d.parts.forEach(([list, m]) => list.forEach(p => { const o = new THREE.Mesh(p.g, m); o.position.copy(p.c); o.position.y += d.y; o.receiveShadow = true; o.castShadow = !m.transparent; g.add(o); prop.pieces.push([o, p.h]); })); g.position.set(prop.x, 0, z); g.rotation.y = side * 0.25; root.add(g); }
     const show = b => { b.m.position.copy(b.p); b.m.quaternion.copy(b.q); };
-    S.smash = (vx, vz) => { if (!prop || prop.broken) return; prop.broken = true; const { d, g } = prop, c = V3(prop.x, d.y + 0.2, prop.z); g.updateMatrixWorld(true);
+    S.smash = (vx, vz) => { if (!prop || prop.broken) return; prop.broken = true; if (prop.d.kind === 'glass') litter.push([prop.x + vx * 0.3, prop.z + vz * 0.25, 1]); const { d, g } = prop, c = V3(prop.x, d.y + 0.2, prop.z); g.updateMatrixWorld(true);
       prop.pieces.forEach(([o, h]) => { const p = o.getWorldPosition(V3()), q = o.getWorldQuaternion(new THREE.Quaternion()); root.attach(o); const out = p.clone().sub(c).normalize(); add(h.clone(), p, V3(vx * rand(0.5, 1.2) + out.x * rand(0.4, 1.8), rand(0.2, 1.7) + out.y * 0.8, vz * rand(0.4, 1.2) + out.z * rand(0.4, 1.6)), 7, { q, m: o, show, kind: d.kind, clink: 3 }); });
       const k = d.chips; S.burst(k[0], prop.x, d.y + 0.2, prop.z, k[1], 1.8, k[2], k[3], [vx * 0.6, 0.6, vz * 0.6]); G.audio.smash(d.loud, { x: prop.x, y: d.y + 0.2, z: prop.z }, 0.9); if (d.wet) S.spray(prop.x, d.y + 0.2, prop.z, 26, 1.4, 1, [vx * 0.4, 0.4, vz * 0.5]); S.puff(prop.x, 0.3, prop.z, 9, d.ash ? [0.03, 0.016, 0.01] : [0.022, 0.021, 0.018], 0.6, 1.5); };
 
@@ -139,7 +140,7 @@
     S.tear = a => { const f = V3(); a.fig.focus.getWorldPosition(f); S.spray(f.x, f.y, f.z, 46, 1.7, 0, [0, 0.4, 0.5]); S.pool(a.x + rand(-0.1, 0.1), a.z + 0.25, rand(0.5, 0.8)); S.stamp(0, a.x, a.z + 0.3, 1.2, rand(0, 6), 0, 0, 0.9); };
     // each frame a wounded thing drips
     S.drips = (a, dt) => { const m = a.kind === 'monster' && a.fig.monster, k = m && (a.tell == null || a.told) && BLEED[m.id]; if (!k || a.z < -9 || Math.random() > dt * 5 * k) return; const f = V3(); a.fig.focus.getWorldPosition(f); S.drip(f.x + rand(-0.1, 0.1), f.y - rand(0, 0.25), f.z); };
-    S.breakLamp = i => { const l = W.lamps[i]; if (!l || l.dead) return; l.dead = true; S.burst('glass', 0, HH - 0.2, l.z, 34, 1.3, 0.014, null, [0, -0.4, 0]); S.sparks(0, HH - 0.16, l.z, 46); G.audio.smash('glass', { x: 0, y: 2.4, z: l.z }, 0.9); G.audio.cut(); };
+    S.breakLamp = i => { const l = W.lamps[i]; if (!l || l.dead) return; l.dead = true; litter.push([0, l.z, 0.95]); S.burst('glass', 0, HH - 0.2, l.z, 34, 1.3, 0.014, null, [0, -0.4, 0]); S.sparks(0, HH - 0.16, l.z, 46); G.audio.smash('glass', { x: 0, y: 2.4, z: l.z }, 0.9); G.audio.cut(); };
     // something hits the closed doors: plaster comes down in the car
     S.slam = k => { S.burst('stone', rand(-0.5, 0.5), 2.45, rand(0.2, 0.5), 12 * k, 0.5, 0.009, ['#8d8a80', '#6b685f', '#3b3a36'], [0, -0.3, 0.1]); for (let i = 0; i < 5; i++) S.puff(rand(-0.8, 0.8), 2.35, rand(0.1, 0.5), 3, [0.02, 0.0195, 0.017], 0.4, 1.8); };
     // what was left outside runs in under the doors and stays for the rest of the ride
@@ -149,12 +150,15 @@
 
     // a new floor: old marks go, and the lower it is, the worse it looks
     S.reset = (name, p, empty) => {
-      theme = name; wipe = true; queue[0].length = queue[1].length = 0; pools2.length = 0; bodies.length = 0; drops.length = 0; pts.length = 0; for (const k in pools) pools[k].o.count = pools[k].next = 0; if (prop) { root.clear(); prop = null; } W.lamps.forEach(l => { l.dead = false; }); rings.forEach(q => { q.t = 9; q.m.visible = false; });
+      theme = name; wipe = true; queue[0].length = queue[1].length = 0; pools2.length = 0; litter.length = 0; bodies.length = 0; drops.length = 0; pts.length = 0; for (const k in pools) pools[k].o.count = pools[k].next = 0; if (prop) { root.clear(); prop = null; } W.lamps.forEach(l => { l.dead = false; }); rings.forEach(q => { q.t = 9; q.m.visible = false; });
       W.stains.prints.value.set(...({ hotel: [0.3, 1], office: [0.28, 0.9], ward: [0.3, 0.12], burnt: [0.55, 1], flooded: [0.2, 0.05], lobby: [0, 1] }[name])); if (name === 'lobby') return; place(name, [-4.15, -6.4, -7.3][Math.random() * 3 | 0], Math.random() < 0.5 ? -1 : 1);
-      if (empty) return; const n = Math.floor(p * 5 + Math.random() * 1.6); for (let i = 0; i < n; i++) { const z = rand(-11, -1), q = Math.random(); if (q < 0.4) { const s = Math.random() < 0.5 ? -1 : 1; S.stamp(s, rand(0.5, 1.6), z, rand(0.7, 1.5), rand(0, 6), Math.random() < 0.6 ? 0 : 1, 0, rand(0.6, 1)); } else if (q < 0.7) { const x = rand(-0.7, 0.7); for (let k = 0; k < 4; k++) S.stamp(0, x + k * 0.05, z - k * 0.42, 0.75, PI / 4 + rand(-0.1, 0.1), 2, 0, rand(0.5, 0.9)); } else S.pool(rand(-0.9, 0.9), z, rand(0.9, 1.9)); }
+      if (empty) return;
+      // someone has been here before: a lamp or a window lies in the way
+      if (Math.random() < { hotel: 0.35, office: 0.5, ward: 0.65, flooded: 0.45, burnt: 0.6 }[name]) for (let i = Math.random() < 0.4 ? 2 : 1; i--;) { const x = rand(-0.3, 0.3), z = rand(-7.5, -1.3); litter.push([x, z, 0.7]); S.burst('glass', x, 0.05, z, 26, 0.75, 0.017); quiet = 1.6; }
+      const n = Math.floor(p * 5 + Math.random() * 1.6); for (let i = 0; i < n; i++) { const z = rand(-11, -1), q = Math.random(); if (q < 0.4) { const s = Math.random() < 0.5 ? -1 : 1; S.stamp(s, rand(0.5, 1.6), z, rand(0.7, 1.5), rand(0, 6), Math.random() < 0.6 ? 0 : 1, 0, rand(0.6, 1)); } else if (q < 0.7) { const x = rand(-0.7, 0.7); for (let k = 0; k < 4; k++) S.stamp(0, x + k * 0.05, z - k * 0.42, 0.75, PI / 4 + rand(-0.1, 0.1), 2, 0, rand(0.5, 0.9)); } else S.pool(rand(-0.9, 0.9), z, rand(0.9, 1.9)); }
     };
     S.near = a => { if (!prop || prop.broken || Math.abs(a.z - prop.z) > 0.32 || a.speed < 0.5) return; const m = a.kind === 'monster', open = m && (a.tell == null || a.told); if (open || a.run) S.smash(prop.side * -0.7, 2.2 + a.speed * 0.4); };
-    S.step2 = dt => { quiet -= dt; physics(dt, W.actors || []); wet(dt); points(dt); rings.forEach(q => { if (q.t > 1.2) { q.m.visible = false; return; } q.t += dt; q.m.visible = true; q.m.scale.setScalar(0.05 + q.t * 0.42); q.m.material.opacity = 0.16 * Math.max(0, 1 - q.t / 1.2); }); seeps.forEach(q => { q.k += (1 - q.k) * dt * 0.5; q.m.scale.setScalar(q.to * q.k + 0.01); }); };
+    S.step2 = dt => { quiet -= dt; skid -= dt; physics(dt, W.actors || []); wet(dt); points(dt); rings.forEach(q => { if (q.t > 1.2) { q.m.visible = false; return; } q.t += dt; q.m.visible = true; q.m.scale.setScalar(0.05 + q.t * 0.42); q.m.material.opacity = 0.16 * Math.max(0, 1 - q.t / 1.2); }); seeps.forEach(q => { q.k += (1 - q.k) * dt * 0.5; q.m.scale.setScalar(q.to * q.k + 0.01); }); };
     S.rehearse = () => { S.breakLamp(1); S.slam(1); S.spray(0, 1.2, -1, 24, 1, 0); S.spray(0, 1.2, -1.4, 24, 1, 1); S.seep(); S.drip(0, 1, -1); S.smash(1, 1); S.step2(0.016); S.step2(0.016); }; // one of everything, so nothing is seen for the first time in a ride
     S.targets = { floorRT, wallRT, atlas, queue };
     S.stats = () => ({ bodies: bodies.length, awake: bodies.filter(b => !b.sleep).length, drops: drops.length, points: pts.length, low: bodies.reduce((m, b) => Math.min(m, b.p.y), 9), wide: bodies.reduce((m, b) => Math.max(m, Math.abs(b.p.x)), 0), prop });
