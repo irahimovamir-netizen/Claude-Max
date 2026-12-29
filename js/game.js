@@ -59,7 +59,7 @@
     if (s.type === 'open') spawn('monster', M[0], { x: rx() * 0.4, z: -13, speed: lerp(1.8, 2.5, p) });
     if (s.type === 'ambush') spawn('monster', M[0], { x: 0, z: -13.4, wait: 2 + Math.random() * 1.8, blinkIn: 1, speed: lerp(1.9, 2.4, p) });
     actors.forEach(a => { if (a.kind === 'monster' && a.fig.monster.blink) { a.hopT = 0.7; } });
-    ride.linger = 0; ride.lurk = false;
+    ride.linger = 0; ride.lurk = false; actors.forEach(a => { if (a.kind === 'monster') W.breach.prep(a.fig); });
   }
 
   function met(id) { if (!seen.has(id)) { seen.add(id); store.set('met', [...seen]); } }
@@ -111,11 +111,11 @@
   const GLASS = -0.3;
   function press(a, dt) {
     if (a.gone || a.wait > 0 || a.state === 'aboard' || a.fromDoor || !a.fig.root.visible) return; const m = a.kind === 'monster' && a.fig.monster, was = a.phase;
-    if (m && m.blink) { tick(a, dt); return; } // these only move in the dark
+    if (m && m.blink && !a.rush) { tick(a, dt); return; } // these only move in the dark
     if (a.pane == null) { const taken = actors.find(b => b !== a && b.pane != null); a.pane = taken ? -taken.pane : a.x > 0 ? 1 : -1; a.hold0 = a.fig.hold && Object.assign({}, a.fig.hold); a.near = 0; }
     if (a.hx != null) { a.hx = null; a.turn = 0; } if (a.turn) a.turn *= Math.exp(-dt * 8);
     if (m && a.z > -5.5) { if (a.tell != null && !a.told) { a.told = a.fig.spoilt = 1; A.crack(a); met(m.id); W.wreck.tear(a); } a.reveal = Math.min(1, a.reveal + dt / 0.5); }
-    const far = Math.max(0, GLASS - a.z - reach(a.fig)), v = Math.min(Math.max(a.speed, 2.6), far * 7), over = GLASS - a.z - reach(a.fig);
+    const far = Math.max(0, GLASS - a.z - reach(a.fig)), v = a.rush ? Math.min(7.5, far * 12) : Math.min(Math.max(a.speed, 2.6), far * 7), over = GLASS - a.z - reach(a.fig);
     a.z += over < 0 ? over * Math.min(1, dt * 14) : v * dt; a.x += (a.pane * 0.45 - a.x) * Math.min(1, dt * (a.z > -3 ? 5 : 1.5)); a.near += ((far < 0.5 ? 1 : 0) - a.near) * Math.min(1, dt * 6);
     a.amp += ((far < 0.3 ? 0.12 : 1) - a.amp) * Math.min(1, dt * 7); a.phase += dt * v * 2 * PI / G.stride(a.spec, Math.max(0.4, a.amp)); foot(a, was, v); a.land = 0;
     if (!m && a.fig.hold && a.near > 0.05) { const b = Math.max(0, Math.sin(t * 15 + a.pane)) * 0.3 * a.near, up = q => [lerp((q || [0, -0.3])[0], -0.95 + b, a.near), lerp((q || [0, -0.3])[1], -1.65 - b * 0.6, a.near)]; a.fig.hold.L = up(a.hold0.L); a.fig.hold.R = up(a.hold0.R); }
@@ -136,7 +136,7 @@
   function start() {
     if (ready.stale()) return load().then(start); ready.freshen(true);
     if (document.activeElement) document.activeElement.blur(); A.start(); clearActors(); W.look.shake = 0; W.look.roll = 0; W.post.red.value = 0; W.post.white.value = 0; W.post.warp.value = 0; W.post.fade.value = 1; W.carLight.position.set(0, 2.3, 1.15); W.carDim = 1; W.flicker = 0; W.lightCut = -99; W.black = 0;
-    W.wreck.clean(); ride = { stops: G.planRide(), i: -1, floor: TOP, saved: [], left: [], met: 0, black: 0, killer: null }; W.doorK = 0; W.shaft.set(-1, 6); W.setFloor(TOP, false); hud(); say(''); overlay(null); hint('Let people walk in. Close the door on everything else.'); descend();
+    W.wreck.clean(); ride = { stops: G.planRide(), i: -1, floor: TOP, saved: [], left: [], met: 0, black: 0, killer: null, breakAt: 2 + (Math.random() * 3 | 0) }; W.breach.mend(); W.doorK = 0; W.shaft.set(-1, 6); W.setFloor(TOP, false); hud(); say(''); overlay(null); hint('Let people walk in. Close the door on everything else.'); descend();
   }
   function descend() {
     ride.i++; const s = ride.stop = ride.stops[ride.i] || { type: 'lobby', floor: 1, p: 1 }; ride.f0 = ride.floor; ride.f1 = s.floor; ride.dur = Math.max(ride.i ? 1.9 : 2.6, (ride.f0 - ride.f1) * 0.3); ride.sink = W.shaft.span(ride.f0 - ride.f1); ride.ready = 0; set('descend'); A.motor(true); A.dread(0.1 + s.p * 0.3); $('close').disabled = true;
@@ -148,6 +148,9 @@
   function shut() {
     let scare = 0; ride.beg = actors.some(a => a.kind === 'human' && !a.done && a.wait <= 0 && a.z > -5); actors.forEach(a => { if (a.done || a.gone) return; a.done = true; const near = a.z > -4.2;
       if (a.kind === 'human') { ride.left.push(a.spec.id); if (a.wait <= 0) { say('Wait! Wait, please', 'Outside:', 2.4); A.plead(); A.knock(); } } else if (near && a.wait <= 0) scare = Math.max(scare, 1); });
+    // now and then it does not stop at the glass: about four times a ride
+    ride.breach = null; const b = ride.i >= ride.breakAt && actors.filter(a => a.kind === 'monster' && !a.gone && a.wait <= 0 && !a.fromDoor && a.z > -10.5).sort((x, y) => y.z - x.z)[0];
+    if (b) { ride.breakAt = ride.i + 5 + (Math.random() * 4 | 0); const L = W.panes[0].broken, R = W.panes[1].broken; b.pane = L === R ? (Math.random() < 0.5 ? -1 : 1) : L ? 1 : -1; const o = actors.find(a => a !== b && a.pane === b.pane); if (o) o.pane = -b.pane; b.near = 0; b.rush = 1; ride.breach = b; scare = 0; if (b.fig.monster.blink) { blackout(0.3); b.z = Math.max(b.z, -1.6); b.fig.pose(); } W.breach.start(b, b.pane); }
     if (scare) { A.bang(2 + (Math.random() * 2 | 0)); W.jolt = 1; ride.jolts = [0.27, 0.54]; W.look.shake = 1.2; W.wreck.slam(1); }
     if (actors.some(a => a.kind === 'human' && !a.gone && a.state !== 'aboard' && a.wait <= 0 && a.z > -7) && actors.some(a => a.kind === 'monster' && a.wait <= 0)) W.wreck.seep();
     set('shut');
@@ -189,7 +192,7 @@
   }
   function overlay(id) { document.querySelectorAll('.overlay').forEach(o => { o.hidden = o.id !== id; }); $('hudbar').hidden = !!id && id !== 'pause'; const e = id && $(id); if (e) e.scrollTop = 0; }
 
-  function title() { clearActors(); ride = null; paused = false; set('title'); W.setTheme('hotel'); W.wreck.clean(); W.wreck.reset('hotel', 0.5); W.setSun(50); W.setFloor(TOP, false); W.doorK = 1; W.flicker = 0.75; W.lightCut = -99; W.black = 0; W.carDim = 0.55; W.carLight.position.set(0, 2.3, 1.15); W.look.shake = 0; W.look.roll = 0; for (const k of ['red', 'white', 'warp', 'fade']) W.post[k].value = 0; $('skip').hidden = true; say(''); hint(''); A.motor(false); A.dread(0.25);
+  function title() { W.breach.mend(); clearActors(); ride = null; paused = false; set('title'); W.setTheme('hotel'); W.wreck.clean(); W.wreck.reset('hotel', 0.5); W.setSun(50); W.setFloor(TOP, false); W.doorK = 1; W.flicker = 0.75; W.lightCut = -99; W.black = 0; W.carDim = 0.55; W.carLight.position.set(0, 2.3, 1.15); W.look.shake = 0; W.look.roll = 0; for (const k of ['red', 'white', 'warp', 'fade']) W.post[k].value = 0; $('skip').hidden = true; say(''); hint(''); A.motor(false); A.dread(0.25);
     $('t-best').textContent = best ? (best.won ? `Best ride: ${best.n} of ${TOTAL} brought down` : `Best ride: reached floor ${best.floor}`) : ''; const m = G.MONSTERS.find(x => x.id === 'long'); spawn('monster', m, { z: -4.4, x: 0.05, amp: 0, speed: 0 }); overlay('title'); }
 
   function pause(p) { if (!p && paused && ready.stale()) return load().then(() => pause(false)); if (p && !['descend', 'open', 'stop', 'closing', 'shut'].includes(state)) return; if (p === paused) return; paused = p; A.suspend(p); overlay(p ? 'pause' : null); if (p) $('resume').focus(); }
@@ -226,7 +229,7 @@
   function update(dt) {
     if (paused) return; t += dt; stT += dt; const L = W.look;
     if (sub > 0 && (sub -= dt) <= 0) say('');
-    L.yaw += (-cam.mx * 0.07 - L.yaw) * Math.min(1, dt * 5); L.pitch += (-cam.my * 0.045 - (state === 'title' ? 0.19 : 0.015) - L.pitch) * Math.min(1, dt * 5); L.y = 1.58 + Math.sin(t * 1.5) * 0.006; L.shake *= Math.exp(-dt * 5);
+    L.yaw += (-cam.mx * 0.07 + W.breach.off - L.yaw) * Math.min(1, dt * 5); L.pitch += (-cam.my * 0.045 - (state === 'title' ? 0.19 : 0.015) - L.pitch) * Math.min(1, dt * 5); L.y = 1.58 + Math.sin(t * 1.5) * 0.006; W.breach.look(dt); L.shake *= Math.exp(-dt * 5);
     if (ride && ride.black > 0) { ride.black -= dt; W.black = W.reduce ? Math.min(1, W.black + dt * 7) : 1; } else if (state !== 'title') W.black = W.reduce ? Math.max(0, W.black - dt * 7) : 0;
     if (state === 'title') { actors.forEach(a => { a.z = -4.4 + Math.sin(t * 0.21) * 0.5; tick(a, dt); }); }
     if (state === 'descend') {
@@ -243,7 +246,7 @@
       if (ride.i === 0 && !busy && stT > 1) hint('They are aboard. Press CLOSE.');
     }
     else if (state === 'closing') { W.doorK = clamp(1 - stT / 0.6, 0, 1); for (const a of actors.slice()) { moveActor(a, dt); if (state !== 'closing') return; } if (W.doorK <= 0) shut(); }
-    else if (state === 'shut') { actors.forEach(a => { if (a.state === 'aboard') moveActor(a, dt); else press(a, dt); }); if (ride.jolts && ride.jolts.length && stT > ride.jolts[0]) { ride.jolts.shift(); W.jolt = 1; L.shake = 1; W.wreck.slam(0.5); } if (stT > (ride.jolts ? 1.25 : ride.beg ? 1.05 : 0.55) && !actors.some(a => a.state === 'aboard' && !a.gone)) { ride.jolts = null; descend(); } }
+    else if (state === 'shut') { actors.forEach(a => { if (a.state === 'aboard') moveActor(a, dt); else press(a, dt); }); if (ride.breach) { const b = ride.breach, over = W.breach.step(dt, t, GLASS - b.z - reach(b.fig) < 0.16 || stT > 2.4, !actors.some(a => a.state === 'aboard' && !a.gone)); if (!over) stT = Math.min(stT, 3); else { ride.breach = null; b.rush = 0; ride.jolts = null; ride.beg = 0; stT = 9; } } if (ride.jolts && ride.jolts.length && stT > ride.jolts[0]) { ride.jolts.shift(); W.jolt = 1; L.shake = 1; W.wreck.slam(0.5); } if (!ride.breach && stT > (ride.jolts ? 1.25 : ride.beg ? 1.05 : 0.55) && !actors.some(a => a.state === 'aboard' && !a.gone)) { ride.jolts = null; descend(); } }
     else if (state === 'caught') {
       const a = ride.lunge, f = a.fig, r = f.root; a.amp = 1.3; a.st.dist = 0; a.phase += dt * 9; const px = r.position.clone(); tick(a, dt); r.position.copy(px); r.updateMatrixWorld(true);
       const v = new THREE.Vector3(); f.focus.getWorldPosition(v); const near = { glutton: 1.05, hair: 0.62, centipede: 0.66, crawler: 0.62, couple: 0.78, surgeon: 0.52, hinge: 0.6, split: 0.66, long: 0.6, marionette: 0.68, reversed: 0.72, ceiling: 0.66, ember: 0.62, mannequin: 0.62, drowned: 0.6 }[f.monster.id] || 0.54, k = 1 - Math.exp(-dt * (stT < 0.12 ? 9 : 17));
@@ -257,7 +260,7 @@
       if (ride.out >= ride.saved.length && (!actors.some(a => !a.gone && a.z > -3.5)) && stT > 4) ride.white = 1; if (ride.white) { W.post.white.value = Math.min(1, W.post.white.value + dt * 0.8); if (W.post.white.value >= 1) { $('skip').hidden = true; finish(); W.post.white.value = 0; W.post.fade.value = 0.8; } }
     }
     let d = 0; if (state === 'stop' || state === 'open') actors.forEach(a => { if (a.kind === 'monster' && a.wait <= 0 && !a.done) d = Math.max(d, clamp(1 + a.z / 10, 0, 1) * (a.tell != null && !a.told ? 0.25 : 1)); }); A.heart(d, dt); A.lamp(state === 'stop' || state === 'open' ? W.flicker * 0.6 : 0);
-    A.room(W.theme); A.tick(dt, { door: W.doorK, wind: W.air.level, live: state === 'stop' || state === 'open' || state === 'closing' || state === 'descend', actors: state === 'stop' ? actors : null }); W.air.step(dt, t, actors); W.focus = actors.reduce((m, q) => q.gone || !q.fig.root.visible ? m : Math.min(m, Math.max(0.5, 1.7 - q.z)), state === 'stop' ? 7 : 3); W.actors = actors; souls.step(dt, { lost: ride ? ride.left.length : 0, open: state === 'stop' }); W.wreck.step2(dt); W.updateLights(t, dt);
+    A.room(W.theme); A.tick(dt, { door: W.doorK, wind: W.air.level, live: state === 'stop' || state === 'open' || state === 'closing' || state === 'descend', actors: state === 'stop' ? actors : null }); W.air.step(dt, t, actors); W.focus = actors.reduce((m, q) => q.gone || !q.fig.root.visible ? m : Math.min(m, Math.max(0.5, 1.7 - q.z)), state === 'stop' ? 7 : 3); W.focus = W.breach.focus() || W.focus; W.actors = actors; souls.step(dt, { lost: ride ? ride.left.length : 0, open: state === 'stop' }); W.wreck.step2(dt); W.updateLights(t, dt);
   }
   // The back button of a phone. False means there is nothing left to go back from.
   game.back = () => {

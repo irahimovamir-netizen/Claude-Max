@@ -29,7 +29,7 @@
     // Draw one character for real, small, in front of the open doors
     const each = (o, fn) => o.traverse(m => { if (m.isMesh || m.isLine) fn(m); });
     function show(f) {
-      const cull = []; each(f.root, m => { cull.push([m, m.frustumCulled]); m.frustumCulled = false; }); f.root.position.set(0, 0, -2.6); f.root.visible = true; if (f.both) f.both(true); W.scene.add(f.root); lit(); W.render(1); W.scene.remove(f.root); if (f.both) f.both(false); cull.forEach(([m, c]) => { m.frustumCulled = c; });
+      const cull = []; each(f.root, m => { cull.push([m, m.frustumCulled]); m.frustumCulled = false; }); f.root.position.set(0, 0, -2.6); f.root.visible = true; if (f.both) f.both(true); W.scene.add(f.root); lit(); W.render(1); W.scene.remove(f.root); if (f.both) f.both(false); if (f.monster) W.breach.prep(f); cull.forEach(([m, c]) => { m.frustumCulled = c; });
       // its paintings now live on the graphics card
       const drop = t => { if (t && t.image && t.image.getContext && !t.shared && !t.image.keep) t.image.width = t.image.height = 1; }; if (f.shadow) f.shadow.material.map.shared = true;
       each(f.root, m => [].concat(m.material).forEach(q => { drop(q.map); drop(q.emissiveMap); })); if (f.looks) for (const k in f.looks) { gl.initTexture(f.looks[k]); drop(f.looks[k]); }
@@ -58,7 +58,7 @@
       part(0.16); await compile(bar); for (const f of room.values()) { W.scene.remove(f.root); f.root.visible = true; }
       part(0.12); let i = 0; for (const f of room.values()) { show(f); bar(++i / room.size); await rest(); }
       // each floor once, with its props, its sun and its broken things
-      part(0.05); if (!o.live) for (const n of th) { W.setTheme(n); W.setSun({ hotel: 50, office: 38, ward: 25, flooded: 15, burnt: 5, lobby: 1 }[n]); W.wreck.reset(n, 1); W.wreck.rehearse(); W.updateLights(1, 0.016); lit(); W.render(1); W.wreck.clean(); W.wreck.reset(n, 0); bar(th.indexOf(n) / th.length); await rest(); } if (theme && !o.live) W.setTheme(theme);
+      part(0.05); if (!o.live) for (const n of th) { W.setTheme(n); W.setSun({ hotel: 50, office: 38, ward: 25, flooded: 15, burnt: 5, lobby: 1 }[n]); W.wreck.reset(n, 1); W.wreck.rehearse(); if (n === th[0]) { W.breach.rehearse(0); lit(); W.render(1); W.breach.rehearse(1, [...room.values()].find(f => f.monster && !f.man)); } W.updateLights(1, 0.016); lit(); W.render(1); W.wreck.clean(); W.breach.mend(); W.wreck.reset(n, 0); bar(th.indexOf(n) / th.length); await rest(); } if (theme && !o.live) W.setTheme(theme);
       part(0.05); G.audio.start(); while (G.audio.warm()) { bar(G.audio.warmed); if (performance.now() - R.t0 > 24) { await rest(); R.t0 = performance.now(); } }
       W.setDoors(door); [W.look.yaw, W.look.pitch, W.look.shake] = look; W.shrink = step; W.lite = lite; W.resize(); level = W.level; show0(1); await rest(30);
     }

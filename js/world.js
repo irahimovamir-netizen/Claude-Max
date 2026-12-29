@@ -114,7 +114,7 @@
     // sliding doors
     const shell = car.children.slice(); const fixed = grp(car); shell.forEach(o => fixed.add(o)); G.bake(fixed);
     const dl = grp(car, -0.38, 0, -0.1), dr = grp(car, 0.38, 0, -0.1);
-    [dl, dr].forEach((g, i) => g.add(G.liftDoor(i ? 1 : -1, steel))); W.shaft = G.makeShaft(car);
+    W.panes = [dl, dr].map((g, i) => { const d = G.liftDoor(i ? 1 : -1, steel); g.add(d); return d.userData.pane; }); W.shaft = G.makeShaft(car);
     W.doorK = 0; W.setDoors = k => { W.doorK = k; const e = k * k * (3 - 2 * k); dl.position.x = -0.38 - e * 0.755; dr.position.x = 0.38 + e * 0.755; dl.position.z = dr.position.z = -0.1 + W.jolt * 0.035; };
     W.jolt = 0;
     // floor number above the doors, and the button panel
@@ -145,7 +145,7 @@
       spots[1].position.x = -Math.sin(W.swing) * 0.3; spots[1].target.position.x = Math.sin(W.swing) * 4.5; spots.forEach((l, i) => { l.intensity = !sh || l.position.z < W.lightCut ? 0 : [5, 21][i] * b * (i ? fv : 1); l.shadow.autoUpdate = false; if (l.intensity > 0 && turn % every === i % every) l.shadow.needsUpdate = true; }); if (W.sun.light.intensity > 0 && turn % every === 1 % every) W.sun.light.shadow.needsUpdate = true;
       if (W.embers) W.embers.color.setRGB(1.4 + Math.sin(t * 3) * 0.5, 0.35, 0.06);
       W.shaft.material.emissiveIntensity = W.reduce ? 0.25 : 0.9;
-      carLight.intensity = 3.0 * W.carDim * (W.flicker > 0.3 ? 0.55 + fv * 0.45 : 1); tube.color.setRGB(1.3 * W.carDim, 1.4 * W.carDim, 1.1 * W.carDim);
+      carLight.intensity = 3.0 * W.carDim * (1 + W.breach.corner * 1.1) * (W.flicker > 0.3 ? 0.55 + fv * 0.45 : 1); tube.color.setRGB(1.3 * W.carDim, 1.4 * W.carDim, 1.1 * W.carDim);
       spill.intensity = 1.75 * (8 * W.doorK * W.carDim * (theme === 'lobby' ? 0.55 : 1) * (1 - W.black * 0.8) * (W.lightCut > -5 ? 0.12 : 1));
       hemi.color.set(theme === 'lobby' || W.sun.k > 0 ? '#ffc890' : '#8fa0b0'); hemi.intensity = theme === 'lobby' ? 0.5 : 0.1 * W.sun.k + 0.2 * (0.4 + 0.6 * b) * (W.lightCut > -3 ? 0.4 : 1);
       W.sideDoors.forEach(d => { d.open += (d.target - d.open) * Math.min(1, dt * 4); d.piv.rotation.y = d.open * 1.75; });
@@ -153,7 +153,7 @@
     };
 
     // The picture: see lens.js for everything that happens after the scene is drawn
-    W.wreck = new G.Wreck(W);
+    W.wreck = new G.Wreck(W); W.breach = new G.Breach(W);
     const lens = W.lens = new G.Lens(W); W.post = lens.post.uniforms;
     // Picture quality. Auto starts high and steps down if frames come slowly.
     W.level = 2; W.Q = G.LEVELS[2];
