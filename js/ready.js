@@ -32,7 +32,7 @@
     function show(f) {
       const cull = []; each(f.root, m => { cull.push([m, m.frustumCulled]); m.frustumCulled = false; }); f.root.position.set(0, 0, -2.6); f.root.visible = true; W.scene.add(f.root); lit(); W.render(1); W.scene.remove(f.root); cull.forEach(([m, c]) => { m.frustumCulled = c; });
       // its paintings now live on the graphics card. Only the dummy is repainted later
-      const drop = t => { if (t && t.image && t.image.getContext && !t.shared) t.image.width = t.image.height = 1; }; if (f.shadow) f.shadow.material.map.shared = true;
+      const drop = t => { if (t && t.image && t.image.getContext && !t.shared && !t.image.keep) t.image.width = t.image.height = 1; }; if (f.shadow) f.shadow.material.map.shared = true;
       if (f.monster && f.monster.id === 'mannequin') return; each(f.root, m => [].concat(m.material).forEach(q => { drop(q.map); drop(q.emissiveMap); })); if (f.looks) for (const k in f.looks) { gl.initTexture(f.looks[k]); drop(f.looks[k]); }
     }
     const lit = () => { W.spots.concat(W.sun.light).forEach(l => { l.shadow.needsUpdate = true; }); };

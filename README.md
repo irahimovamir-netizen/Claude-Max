@@ -23,6 +23,7 @@ Other keys: P or Esc pauses, M is sound, R rides again from the result screen. "
 | `js/world.js` | Elevator, hallways, lights, portraits |
 | `js/figures.js`, `js/body.js`, `js/anatomy.js` | People and monsters: walking, bodies and clothes, heads, eyes, hair, hands |
 | `js/faces.js`, `js/photos.js`, `js/fabrics.js`, `js/materials.js` | Painted and photographed faces, cloth, materials |
+| `js/makeup.js`, `js/flesh.js`, `js/wear.js` | Photographed skins, pores, wounds, teeth and garments, and the code that puts them on bodies |
 | `js/surfaces.js`, `js/stone.js`, `js/masonry.js` | Relief and photographed surfaces of walls and floors, stains |
 | `js/detail.js`, `js/scatter.js` | Mouldings and hardware; thousands of small things on the floor |
 | `js/sun.js`, `js/air.js` | Golden hour; smoke, dust and wind |

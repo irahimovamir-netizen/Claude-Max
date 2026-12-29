@@ -110,7 +110,7 @@
     const tube = W.carTube = hot(new THREE.MeshBasicMaterial({ color: '#dfe8cf' }), 2.5); car.add(box(0.9, 0.02, 0.24, tube, 0, 2.53, 1.05));
     const carLight = W.carLight = new THREE.PointLight('#e2ecc8', 3.2, 6, 1.6); carLight.position.set(0, 2.3, 1.15); scene.add(carLight);
     // spill from the car onto whoever is standing at the threshold
-    const spill = new THREE.SpotLight('#f3ecd2', 0, 7, 0.62, 1, 1.3); spill.position.set(0, 1.5, 0.3); spill.target.position.set(0, 1.35, -4); scene.add(spill, spill.target);
+    const spill = new THREE.SpotLight('#f3ecd2', 0, 10, 0.44, 1, 1.3); spill.position.set(0, 1.75, 2.5); /* far enough back not to burn out the face at the doors */ spill.target.position.set(0, 1.35, -4); scene.add(spill, spill.target);
     // sliding doors
     const shell = car.children.slice(); const fixed = grp(car); shell.forEach(o => fixed.add(o)); G.bake(fixed);
     const dl = grp(car, -0.38, 0, -0.1), dr = grp(car, 0.38, 0, -0.1);
@@ -145,7 +145,7 @@
       spots[1].position.x = -Math.sin(W.swing) * 0.3; spots[1].target.position.x = Math.sin(W.swing) * 4.5; spots.forEach((l, i) => { l.intensity = !sh || l.position.z < W.lightCut ? 0 : [5, 21][i] * b * (i ? fv : 1); l.shadow.autoUpdate = false; if (l.intensity > 0 && turn % every === i % every) l.shadow.needsUpdate = true; }); if (W.sun.light.intensity > 0 && turn % every === 1 % every) W.sun.light.shadow.needsUpdate = true;
       if (W.embers) W.embers.color.setRGB(1.4 + Math.sin(t * 3) * 0.5, 0.35, 0.06);
       carLight.intensity = 3.0 * W.carDim * (W.flicker > 0.3 ? 0.55 + fv * 0.45 : 1); tube.color.setRGB(1.3 * W.carDim, 1.4 * W.carDim, 1.1 * W.carDim);
-      spill.intensity = 8 * W.doorK * W.carDim * (theme === 'lobby' ? 0.55 : 1) * (1 - W.black * 0.8) * (W.lightCut > -5 ? 0.12 : 1);
+      spill.intensity = 1.75 * (8 * W.doorK * W.carDim * (theme === 'lobby' ? 0.55 : 1) * (1 - W.black * 0.8) * (W.lightCut > -5 ? 0.12 : 1));
       hemi.color.set(theme === 'lobby' || W.sun.k > 0 ? '#ffc890' : '#8fa0b0'); hemi.intensity = theme === 'lobby' ? 0.5 : 0.1 * W.sun.k + 0.2 * (0.4 + 0.6 * b) * (W.lightCut > -3 ? 0.4 : 1);
       W.sideDoors.forEach(d => { d.open += (d.target - d.open) * Math.min(1, dt * 4); d.piv.rotation.y = d.open * 1.75; });
       W.jolt *= Math.exp(-dt * 14); W.setDoors(W.doorK);
@@ -156,7 +156,7 @@
     const lens = W.lens = new G.Lens(W); W.post = lens.post.uniforms;
     // Picture quality. Auto starts high and steps down if frames come slowly.
     W.level = 2; W.Q = G.LEVELS[2];
-    W.setQuality = n => { W.level = n; W.Q = G.LEVELS[n]; G.headDetail = W.Q.head; G.eyeSize = n < 2 ? 256 : 512; G.faceSize = [768, 1024, 1536, 2048, 2048][n]; G.torsoK = [1.5, 1.5, 2, 3, 3][n]; [W.wallL, W.wallR, W.floor].forEach((m, i) => { m.geometry = sheetOf(i, n); }); G.relief = n > 0; wallM.userData.relief(n ? 1 : 0); floorM.userData.relief(n ? 1 : 0); W.setDensity(W.Q.density); const q = W.Q.shadow;
+    W.setQuality = n => { W.level = n; W.Q = G.LEVELS[n]; G.headDetail = W.Q.head; G.eyeSize = n < 2 ? 256 : 512; G.faceSize = [768, 1024, 1536, 2048, 2048][n]; G.torsoK = [1.5, 1.75, 2, 2.5, 2.5][n]; [W.wallL, W.wallR, W.floor].forEach((m, i) => { m.geometry = sheetOf(i, n); }); G.relief = n > 0; wallM.userData.relief(n ? 1 : 0); floorM.userData.relief(n ? 1 : 0); W.setDensity(W.Q.density); const q = W.Q.shadow;
       spots.concat(W.sun.light).forEach((l, i) => { const n = i < 2 ? q : q * 2 || 512; if (i < 2) l.castShadow = q > 0; if (n && l.shadow.mapSize.x !== n) { l.shadow.mapSize.set(n, n); if (l.shadow.map) { l.shadow.map.dispose(); l.shadow.map = null; } } l.shadow.needsUpdate = true; }); G.shadowK = q ? 0.45 : 1; W.air.quality(W.Q); lens.quality(W.Q); W.resize(); };
     W.look = { yaw: 0, pitch: 0, x: 0, y: 1.58, z: 1.86, shake: 0, roll: 0 };
     W.resize = () => {
