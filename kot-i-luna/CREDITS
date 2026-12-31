@@ -1,0 +1,18 @@
+«Кот и Луна» — сторонние материалы
+
+Музыка: оригинальная, написана для этого ролика (mix.py). Сэмплы инструментов:
+  FreePats project (freepats.zenvoid.org) — CC0 1.0
+  VS Chamber Orchestra: Community Edition, Versilian Studios — CC0 1.0
+  Versilian Community Sample Library, Versilian Studios — CC0 1.0
+Шумы: синтезированы кодом (mix.py). Готовых записей нет.
+
+Шрифты (Google Fonts, SIL Open Font License 1.1; тексты лицензий в fonts/):
+  Caveat — Impallari Type
+  Cormorant Garamond Italic — Christian Thalmann (Catharsis Fonts)
+
+Код:
+  engine.js (движок мазков) и paper.py (бумага) — из библиотеки Lemo-Opuscar,
+  github.com/lemomo-ai/lemo-opuscar, Copyright (c) 2026 SecondFirst Pty Ltd, trading as LemoLab, MIT License (LICENSE-lemo-opuscar.txt)
+  Рендер и сведение: инструменты core/ той же библиотеки (MIT), Playwright, FFmpeg.
+
+Рисунки, персонаж, сюжет и тексты созданы для этого ролика. Видеонейросети и сток не использовались.
