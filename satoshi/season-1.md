@@ -1,430 +1,431 @@
-# HALF A LEAF: Season 1, 30 episodes
+# ПОЛОВИНА ЛИСТА. Сезон 1, 30 серий
 
-Vertical 9:16, about 60 seconds per episode, few words, 8-9 shots each (about 6-7 seconds a shot).
+Вертикальное видео 9:16, около 60 секунд на серию, мало слов, 8–9 кадров в каждой (примерно 6–7 секунд на кадр).
 
-Shot 1 is always the hook, the last shot is always the cliffhanger.
+Кадр 1 всегда цепляет, последний кадр заставляет ждать следующую серию.
 
-## The idea
+## Идея
 
-**He owns one outfit and will not take it off. She wears forty a day and none of them is hers.**
+**У него один наряд, и он его не снимает. У неё сорок нарядов в день, и ни один из них не её.**
 
-- **Satoshi, 21, Japan.** Last heir of a samurai family. He wears his forefathers' clothes everywhere and never draws his swords. He wants to honour the family and still find a life that is his own.
-- **Sora, 20, Korea.** The top face of Korean fashion and skincare. Famous for never smiling. Everyone knows her face, nobody knows her.
-- **Grandfather Kenzo.** Runs the family dojo in Tokyo. He gave Satoshi 30 days.
-- **Auntie.** Owner of the small guesthouse where Satoshi sleeps. Says little, sees everything.
-- **Director Han.** Runs Sora's agency. Not evil: she truly believes a face is a product.
-- **Do-jin.** Star male model. Rival first, friend later.
-- **Sora's father.** A tailor who closed his shop. They do not speak.
+- **Сатоши, 21 год, Япония.** Последний наследник самурайского рода. Везде ходит в одежде предков и никогда не обнажает мечи. Хочет сохранить честь семьи и всё-таки найти свою жизнь.
+- **Сора, 20 лет, Корея.** Главное лицо корейской моды и ухода за кожей. Знаменита тем, что никогда не улыбается. Её лицо знают все, её саму не знает никто.
+- **Дедушка Кэндзо.** Держит семейное додзё в Токио. Дал Сатоши 30 дней.
+- **Тётушка.** Хозяйка маленького гестхауса, где живёт Сатоши. Говорит мало, видит всё.
+- **Директор Хан.** Руководит агентством Соры. Не злодейка: она искренне верит, что лицо — это товар.
+- **До Джин.** Звёздный модель. Сначала соперник, потом друг.
+- **Отец Соры.** Портной, закрывший своё ателье. Они не разговаривают.
 
-## Mysteries that pull viewers through the season
+## Тайны, которые держат зрителя
 
-| Question | Planted | Answered |
+| Вопрос | Появляется | Ответ |
 |---|---|---|
-| Why does Sora know his name? | 1 | 2 |
-| What is the "Day 1 of 30" counter on screen? | 1 | 7 |
-| Why does he never draw his swords? | 4 | 16 |
-| Whose giant suit does Sora wear? | 1 | 21 |
-| Who tore the leaf? | 1 | 18 |
-| Who is Auntie? | 4 | 26 |
-| What belongs inside the scabbard? | 16 | 30 |
+| Откуда Сора знает его имя? | 1 | 2 |
+| Что значит «День 1 из 30» на экране? | 1 | 7 |
+| Почему он не обнажает мечи? | 4 | 16 |
+| Чей гигантский костюм носит Сора? | 1 | 21 |
+| Кто разорвал лист? | 1 | 18 |
+| Кто такая Тётушка? | 4 | 26 |
+| Что должно лежать в ножнах? | 16 | 30 |
 
 ---
 
-## ACT 1. TWO STRANGERS
-
-### 1. Half a Leaf
-*They freeze at the sight of each other. Half a yellow leaf falls out of his afro and flies between them. They follow it by train, through the Seoul crowd, to an empty bench by the sea at sunset.*
-
-1. Extreme close-up of Satoshi's grey eye. In the pupil, a girl in a giant suit. Airport noise cuts to silence. One heartbeat. Text: "Day 1 of 30".
-2. Satoshi stands frozen in the automatic doors. They bump his shoulders, twice. He does not blink.
-3. Sora in the crowd, long sleeves spread on the ground. She turns and sees him. She freezes too.
-4. Half a golden leaf falls out of his afro and floats between their faces. The world's sound returns.
-5. The leaf flies off. They look at each other and step after it together.
-6. Inside a train, the leaf drifts between them. Her sleeve is stuck in the door. He tries not to laugh.
-7. Central Seoul from above: a grey crowd, one huge afro, one blonde head, one golden dot ahead.
-8. He gathers her long sleeves in his arms and they run through a street market. The crowd thins to nobody.
-9. Sunset, sea, one empty bench. The leaf lands between them. She takes the other half from her pocket: "Satoshi?" He never told her his name.
-
-### 2. She Knew My Name
-*A year ago Sora got an envelope from Tokyo with half a leaf and one word: Satoshi. No sender. Black cars stop at the beach, people in suits run toward her, and she leaves without explaining.*
-
-1. Macro: two torn leaf halves touch and fit perfectly.
-2. Satoshi, stunned: "How do you know my name?"
-3. She takes out a worn envelope with a Tokyo stamp. Inside: one word, "Satoshi".
-4. Flash of memory: a year ago, Sora alone in a dressing room, opening it. Half a leaf falls into her palm.
-5. Headlights cut across the beach. Three black cars stop in the sand.
-6. People in suits run toward her. Her face changes: soft to perfect, empty, like a mask.
-7. She presses her half into his hand and walks to the car without looking back.
-8. Night. Satoshi walks alone through the city with two halves in his palm.
-9. He looks up. Her face, twenty floors high, looks down at him.
-
-### 3. Change Your Clothes
-*He came to a fashion gala to return her half of the leaf. Director Han offers him a designer suit so he can enter. He folds it neatly and gives it back.*
-
-1. A gloved hand stops Satoshi at a golden door: "Not dressed like that."
-2. Wide: limousines, red carpet, gowns, and one man in old black cloth.
-3. Through the glass he sees Sora posing, surrounded by flashes.
-4. Director Han comes out, looks him up and down, snaps her fingers. An assistant brings a designer suit.
-5. He touches the fabric with respect, folds it into a perfect square and hands it back.
-6. Close-up: "This is not a costume. It is my family name."
-7. Inside, Sora sees him bow and turn away. She puts down her glass.
-8. The golden doors open behind him. She walks past Han, down the carpet, and stops at his side.
-9. Dead silence. Then a hundred phones light up at once.
-
-### 4. Ten Million Views
-*Overnight he is "the samurai who made Sora leave". Everyone begs him to draw a sword. He politely refuses each time. Inside, Auntie sees his clothes for the first time and drops a bowl.*
-
-1. Satoshi opens the guesthouse door in the morning. A wall of cameras. He closes it again.
-2. His phone: 10,000,000 views. "The samurai who made Sora leave."
-3. The kitchen. Auntie, in tinted glasses, sees his clothes up close for the first time. Her bowl falls and breaks.
-4. "Where did you get that haori?" "It was my grandfather's." She turns away quickly.
-5. Street montage: a cook, a policeman, two students all beg him to draw a sword. He bows and refuses each one.
-6. Two girls copy his bow. Then ten people. Then a whole bus stop.
-7. A little boy blocks his path, hands on hips.
-8. "Is there even a sword in there?"
-9. Satoshi's smile disappears. His hand covers the handle.
-
-### 5. Forty Outfits
-*Satoshi sits backstage and counts her looks. Forty in one day.*
-
-1. Finger snap: Sora in pale green porcelain. Snap: ice and poppies. Snap: mother-of-pearl. Snap: blue origami.
-2. Backstage chaos. Satoshi sits on a tiny stool, marking lines on paper.
-3. Six hands dress her at once. Her face does not move at all.
-4. Montage of outfits. The marks on his paper reach forty.
-5. A quiet minute. She sits beside him in a plain robe, drinking water.
-6. "Forty. Which one is yours?"
-7. She opens her mouth and has no answer. She looks at the rail of clothes as if seeing it for the first time.
-8. A scream: the male lead has vanished. One minute to the show.
-9. Slowly, every head in the room turns toward Satoshi.
-
-### 6. The Slowest Walk
-*People laugh. Then they go quiet. He walks as his grandfather taught him, as if each step might be the last. The DJ turns the music off. The room stands up.*
-
-1. Music explodes, lights flash, and Satoshi steps out at the speed of a temple procession.
-2. Front row: giggles, raised phones, one man laughing out loud.
-3. Memory: a wooden hall, small Satoshi walking behind his grandfather. "Walk as if this step is the last."
-4. Close-up: his sandal meets the runway without a sound.
-5. The laughing man stops. Someone lowers a phone.
-6. The DJ slowly turns the music off. Only the whisper of cloth remains.
-7. He reaches the end and bows. Silence. Then the whole room stands.
-8. Backstage, Sora watches on a monitor and forgets to keep her face empty.
-9. Han lays a contract on the table: one year, a fortune. One line is underlined: "The outfit goes."
-
-## ACT 2. TWO WORLDS
-
-### 7. Thirty Days
-*Sora is furious: who refuses that? He explains the counter. Grandfather gave him 30 days: when the last ginkgo leaf falls, he must come home and take over the dojo, or find a path worth more than it.*
-
-1. A pen is placed in Satoshi's hand. He puts it back, straightens it, bows.
-2. Sora chases him down a corridor: "Do you know what people would give for that?"
-3. Rooftop at night. He shows her a letter with a brushstroke signature.
-4. Memory: Kenzo at the dojo gate, one golden tree behind him. "Thirty days. When the last leaf falls, come home."
-5. "And then?" "I take over the dojo. Or I find a path worth more."
-6. She counts on her fingers. "You have used seven."
-7. The counter appears in the night sky: "Day 7 of 30".
-8. She laughs at him, then sees that he is not joking.
-9. He opens his hand. The edge of the leaf has turned brown.
-
-### 8. Glass Skin
-*They swap morning routines. He suffers through twelve steps. She screams into the cold water, then laughs for the first time.*
-
-1. 4 a.m. On the left, twelve bottles in a perfect line. On the right, one bucket of cold water.
-2. She sets a timer. He kneels before the bottles as if before an altar.
-3. Fast cuts: toner, essence, mask. He sneezes through step six.
-4. Now his turn: "One step." She looks at the water with horror.
-5. She plunges her face in, comes up screaming, and laughs. A real laugh, her first.
-6. Both freeze, surprised by the sound.
-7. Water has washed everything off. A small scar shows above her brow.
-8. She covers it fast. "No one has ever seen this. It is in my contract."
-9. He points to a small scar on his own chin: "Wooden sword. Six years old." She slowly lowers her hand.
-
-### 9. The Art of Standing Still
-*He offers to teach her samurai stillness. But standing still is her job. An hour passes, a crowd gathers, rain threatens. He loses.*
-
-1. Two people face each other on a bridge, completely still. A pigeon lands on his afro.
-2. Earlier: "I will teach you samurai stillness." She raises one eyebrow.
-3. The timer starts. People walk around them like water around stones.
-4. One hour. A crowd. A man sells snacks to the crowd.
-5. Thunder. His eye twitches. Her face is marble.
-6. A single feather lands on his nose. Extreme close-up: he fights it.
-7. He sneezes. The crowd roars. All the pigeons fly.
-8. "Standing still is my job," she says. "One wish."
-9. She whispers in his ear. We do not hear it. He turns pale.
-
-### 10. Stolen
-*Her wish was a normal day in a Korean bathhouse. Now his clothes are gone. In a plain sauna uniform and a towel hat, nobody recognises him, and he does not recognise himself. Sora hunts through half the city for a black haori.*
-
-1. Satoshi opens a sauna locker. Empty.
-2. Earlier: a bathhouse sign. Her wish was one normal day. He hands over his folded clothes as if handing over a child.
-3. He stands in a loose orange sauna uniform with a towel rolled on his head. Nobody looks at him.
-4. The mirror: he raises a hand to check that it is him.
-5. Sora in the same uniform, no makeup. Nobody recognises her either. She is delighted.
-6. She sees his face, stops smiling, and runs outside in rubber slippers.
-7. Montage: laundry, lost property, second-hand market. She digs through mountains of black cloth.
-8. He sits alone: "Without it, who am I?" Her voice: "The man who carried my sleeves."
-9. She holds out the haori. The sleeve is ripped from shoulder to wrist.
-
-### 11. The Needle
-*Sora repairs the haori all night with perfect, invisible stitches. He asks who taught her. "No one."*
-
-1. A needle passes through old black cloth, held by the most famous hands in Korea.
-2. Auntie's kitchen at night, one lamp. Satoshi holds the cloth, Sora sews.
-3. Macro: her stitches are invisible. The tear closes like water.
-4. "Who taught you?" Her hand stops. "No one."
-5. She pricks a finger. One red dot. She hides it, he silently gives her a thimble.
-6. Through the door, Auntie watches Sora's hands and covers her own mouth.
-7. Dawn. Sora sleeps with her head on the table. He covers her with her own giant jacket.
-8. The lining turns over. A hand-sewn label: a tailor's name.
-9. The family name is the same as hers.
-
-### 12. The Noodle Shop
-*"My grandfather told me about men who came here dressed like you." Satoshi does not argue. He bows deeply and leaves. For three dawns he sweeps the street in front of the shop. On the third, a bowl of hot noodles is waiting.*
-
-1. An old man sees Satoshi enter and turns the sign to "Closed".
-2. "My grandfather told me about men who came here dressed like you."
-3. Everyone stops eating. Satoshi could explain. He bows, very low, and leaves.
-4. Dawn. He sweeps golden leaves in front of the closed shop. The old man watches from the window.
-5. Second dawn. Rain. He sweeps.
-6. Third dawn. He raises the broom and the door is already open.
-7. One bowl of hot noodles on the table. The old man sits down across from him.
-8. "Clothes remember. What will yours remember next?"
-9. Across the road, in a black car, Sora opens her door. To the driver: "Don't wait for me."
-
-## ACT 3. THE FALL
-
-### 13. Rain
-*She lifts her giant sleeve over them both. Inside it is dry, quiet and the size of a room. They talk about everything they are afraid of. They nearly say the important thing.*
-
-1. The sky opens. Ten thousand umbrellas bloom from above. Two people have none.
-2. She throws one giant sleeve over both of them.
-3. Inside the sleeve: dark, warm, quiet, rain drumming like a heart.
-4. "What are you afraid of?" "That I am only a copy of him. You?"
-5. "That one day they will stop looking. And that they won't."
-6. Water runs around their feet, carrying golden leaves away.
-7. Their faces are close. He starts: "Sora, I..."
-8. Her eyes widen. She already knows.
-9. White flash through the fabric. A camera.
-
-### 14. The Perfect Couple
-*The agency invents a romance to bury the photo. Sora obeys. Satoshi stands under the billboard, straightens his clothes, and bows to it.*
-
-1. Every screen in Seoul changes at once: Sora and Do-jin, "In Love".
-2. Earlier that night: the rain photo on Han's desk. "We will give them a better story."
-3. A studio. Do-jin takes her hand for the camera. Her smile line is drawn on by a retoucher.
-4. Satoshi walks out of a shop with two cups of tea. He looks up.
-5. He stands under the billboard. People film him, waiting for anger.
-6. He sets one cup on the ground beneath her picture, straightens his sleeves, and bows.
-7. In the car, Sora sees the video of that bow. She turns off the phone.
-8. A hand on his shoulder. Do-jin, smiling: "Fight me for the crowd."
-
-### 15. The Duel
-*The rule: whoever holds the crowd's eyes longer wins. Do-jin dazzles. Satoshi is winning, then notices a lost child and walks away to help. The crowd follows him.*
-
-1. Two men at opposite ends of a huge crosswalk. The light is red.
-2. The rule on every phone: "Who can hold the crowd longer?" The light turns green.
-3. Do-jin spins, throws off his coat. Screams.
-4. Satoshi takes one slow step. The noise drops. Heads turn.
-5. He is winning. Then he hears a child crying.
-6. He breaks his pose, kneels, and lifts a lost little girl onto his shoulders. She holds on to his afro.
-7. The crowd opens a path and walks with them until her mother runs up.
-8. Do-jin stands alone in the middle of the crossing.
-9. He strides up, grabs a sword by the handle, and pulls.
-
-### 16. No Blade
-*Silence, then laughter. "Fake samurai" trends by evening. Satoshi explains to no one: this is how his grandfather gave them to him. He was ashamed to ask why.*
-
-1. Slow motion: the handle slides free. There is nothing attached to it.
-2. Silence over the whole crossing.
-3. One laugh. Then hundreds. Do-jin looks at the handle and is not laughing.
-4. Screens: "FAKE SAMURAI". The boy from episode 4 watches and lowers his toy sword.
-5. Satoshi walks through the noise with a straight back.
-6. His room. He pulls the second handle. Also empty.
-7. Memory: Kenzo gives him the swords: "Never draw them." "Why?" The old man looks away.
-8. He folds his blanket into a perfect square and picks up his small bag.
-9. The leaf on the table is half brown. "Day 16 of 30".
-
-### 17. The Same Doors
-*Sora stands exactly where she stood the first time.*
-
-1. The airport doors close on Satoshi's shoulders, exactly like the first day. This time he faces the other way.
-2. He looks up. Sora stands where she stood then, out of breath, in the giant suit.
-3. "They are right," he says. "I am an empty scabbard."
-4. "And I am a face with nothing behind it."
-5. She steps closer. "Then let's look together."
-6. She takes the scabbard, turns it over, and shakes it. Nothing.
-7. She taps it once more. A thin roll of old paper slides out.
-8. They unroll it on the floor while suitcases pass around them: a drawing of their bench by the sea.
-9. In the corner: a date, fifty years ago.
-
-### 18. Fifty Years Ago
-*Young Kenzo and a Korean girl with a sewing box meet every sunset for one autumn. His family orders him home. They tear a leaf in half and promise to return.*
-
-1. Faded film colours. The same bench, freshly painted. A young man in the same black haori.
-2. A Korean girl sits at the other end with a sewing box. Distance between them.
-3. Sunset after sunset, the distance gets shorter.
-4. She mends his sleeve. He draws the bench.
-5. A telegram: "Come home. The dojo is yours."
-6. They hold one golden leaf together and tear it in half.
-7. His ship leaves. She runs along the pier and raises her half to the sun.
-8. Her hair turns grey while she waits on the same bench. Seasons flash past.
-9. Back to the young girl. She looks into the camera. Sora's emerald eyes.
-
-## ACT 4. APART
-
-### 19. Ten Years
-*A global skincare house wants Sora's face for ten years. Every dream she ever had, with three rules: no smiling, no changing, no Satoshi. Signing is on day 30.*
-
-1. A contract as thick as a brick lands on a glass table.
-2. Han: "Ten years. Every city in the world. Everything you ever asked me for."
-3. Sora turns the pages. Her reflection slides across them.
-4. Three lines: "No smiling. No changing. No Satoshi."
-5. Han, almost gently: "I had a face once too. Nobody told me it had an end date."
-6. "Signing: Day 30, midnight."
-7. Sora steps into the corridor and finds his number.
-8. The phone rings in her hand. He is calling first.
-9. His face, pale: "My grandfather collapsed."
-
-### 20. Two Gates
-*They have four minutes at the station. Neither says "stay" and neither says "come with me". They exchange halves of the leaf.*
-
-1. Split screen: he runs for a train, she runs in heels to a show.
-2. The halves of the screen meet: the station clock, four minutes left.
-3. They stop one step apart. Both start to speak. Both stop.
-4. Neither says "stay". Neither says "come with me".
-5. She gives him her half of the leaf. He gives her his.
-6. The doors close between them.
-7. They say something at the same moment, through the glass. No sound.
-8. Each tries to read the other's lips. The train takes him away.
-9. She stands on the empty platform, sleeves on the ground. Nobody picks them up.
-
-### 21. Father's Size
-*As a child she hid inside her father's jacket sleeves. She rebuilt that jacket at the size she remembered it: giant. That is the suit. Her father is in the back room. He had stopped sewing the day she became a face on other people's clothes.*
-
-1. A key turns in a dusty lock. Light falls on a dark tailor's shop.
-2. A row of jackets under sheets, like ghosts.
-3. Memory: a little girl hides inside a man's jacket on a hanger. The sleeves reach the floor. She laughs.
-4. Grown Sora stands in the giant suit in the same spot. The same size as her memory.
-5. A lamp comes on. Her father, in the back room, a tape measure round his neck.
-6. "You stopped sewing." "You were wearing everyone's clothes but mine."
-7. She turns and holds out her arms, as she did as a child.
-8. He measures her shoulders. His hands shake.
-9. On the wall behind them, a faded photo: her father as a boy, beside a woman with emerald eyes.
-
-### 22. The Dojo
-*Kenzo is weak but awake. He confesses: he took the blades out himself. "I had a sword and I did not have the courage to go back. I did not want you to trust the sword."*
-
-1. Satoshi slides open a door. A dark hall, four hundred years of names carved on wooden plates.
-2. The last plate is empty.
-3. Kenzo lies by the open garden, under the golden tree. Few leaves are left.
-4. Satoshi sets both empty handles on the floor between them.
-5. "I took the blades out myself," says Kenzo.
-6. "I had a sword, and I did not have the courage to go back. I did not want you to trust the sword."
-7. Satoshi unrolls the drawing of the bench. Kenzo's hand stops in the air.
-8. A man in the garden is measuring the dojo with a tape. A sign: "For sale".
-9. Kenzo whispers: "Is she still alive?"
-
-### 23. Not Delivered
-*The agency has blocked his number. He thinks she chose the contract. She thinks he chose the dojo. Same moon, two cities, two halves of a leaf turning brown.*
-
-1. Two phones side by side. Both typing. Both screens stay empty.
-2. Sora's message: "How is he?" It spins, then vanishes.
-3. Satoshi's call: "This number is unavailable."
-4. Split screen: she eats alone at a long table. He eats alone on a wooden step.
-5. He sees a headline: "Sora to sign for ten years." He puts the phone face down.
-6. She is told: "He has taken the dojo." She nods like a mannequin.
-7. The same moon over two roofs. Two brown halves of a leaf.
-8. In the agency, Do-jin passes an open laptop. A list: "Blocked: Satoshi".
-9. Han looks at him: "You saw nothing." He does not answer.
-
-### 24. She Smiles
-*Do-jin told her the truth in one sentence before air. On camera she cleans her face to the scar, looks into the lens and smiles for the first time. The studio panics. In Tokyo, on a giant crossing screen, Satoshi looks up.*
-
-1. "Live in five, four, three..." Sora under a perfect white light.
-2. Ten seconds earlier: Do-jin leans to her ear: "He wrote to you every day."
-3. On air, the host smiles: "What is the secret of your perfect face?"
-4. She picks up a cotton pad.
-5. She wipes. Colour comes off. The scar appears. The control room jumps to its feet.
-6. Han grabs a headset to cut the broadcast, then does not press the button.
-7. Sora looks into the lens and smiles for the first time.
-8. Tokyo. A giant crossing full of people. Satoshi looks up at that smile, twenty floors high.
-9. An old hand lands on his shoulder. Kenzo in his own black haori: "Two tickets."
-
-## ACT 5. THEIR OWN WAY
-
-### 25. The Old Samurai Flies
-*Comedy and tenderness: Kenzo bows to the seat-belt sign, keeps the window open all night, and practises one Korean sentence over and over.*
-
-1. Two samurai squeezed into economy class. One afro fills the whole window.
-2. Kenzo bows to the seat-belt sign when it lights up.
-3. He whispers one Korean sentence over and over. The steward gently corrects him.
-4. Night. Everyone sleeps. Kenzo looks out. "I promised her one winter. I gave her fifty."
-5. "Why now?" "You left with an empty scabbard. And you went anyway."
-6. Seoul at dawn. Kenzo steps out through the same doors. They bump his shoulders too.
-7. A narrow lane. He knows the way without a map.
-8. The guesthouse gate. He lifts his hand to knock.
-9. The hand stays in the air. He cannot do it.
-
-### 26. Auntie
-*Auntie is the girl from the bench and Sora's grandmother. Kenzo had known her address for fifty years. That is why he booked his grandson this room.*
-
-1. The door opens by itself. Auntie, with a bowl in her hands. It falls.
-2. Two old people look at each other across broken pieces.
-3. He says his practised Korean sentence: "I am late."
-4. "Fifty years."
-5. She takes off her tinted glasses. Emerald eyes, full of tears. "I kept the soup warm."
-6. Satoshi looks from her eyes to the envelope, to the room he was given. He understands everything.
-7. "You chose my room." Kenzo studies the ceiling.
-8. The gate bangs. A girl runs in: "Grandma!"
-9. Sora stops. Satoshi stands in her grandmother's kitchen holding a broom.
-
-### 27. Four on a Bench
-*The old couple finally puts the halves together. They tell the young ones the truth: waiting was not romantic, it was fear. Don't wait.*
-
-1. Four people on one bench, seen from behind. The sea in front of them.
-2. Kenzo and Auntie open their hands and wait for the halves.
-3. Sora and Satoshi give them the leaf. The torn edges meet.
-4. "Everyone thinks waiting was beautiful," says Auntie. "It was fear."
-5. Kenzo: "Don't be like us." The two old people walk off along the water.
-6. Two are left on the bench, a shy distance apart, like the first day.
-7. He slides closer. "On the train I said something."
-8. "I could not hear it."
-9. He says it. The waves cover his voice. We see only her face, and she smiles.
-
-### 28. The Emerald Thread
-*With her father, Sora cuts it down into the first outfit that is truly hers. Satoshi does not change his clothes, but he asks for one thing: a line of emerald thread in the black haori. His forefathers' cloth, his own line.*
-
-1. Scissors open. They cut into the giant suit.
-2. The tailor's shop, full of light. Her father cuts, she pins, Auntie irons.
-3. The sleeves fall to the floor. She keeps one strip and ties it round her wrist.
-4. Mirror: her own outfit, fitted to her. She touches her shoulders as if meeting someone.
-5. Satoshi lays the black haori on the table. Everyone falls silent.
-6. "Don't change it. Add one line."
-7. Macro: an emerald thread runs along the black cloth, over the old tear.
-8. "Their cloth," says Kenzo. "Your line."
-9. Two phones ring. The dojo will be sold at midnight. The contract is signed at the same hour. "Day 28 of 30".
-
-### 29. The Street Show
-*The noodle man, the little boy, Do-jin, Auntie and her father walk in clothes that carry their own family's story. Satoshi and Sora walk last, at his slow pace. The whole city is watching.*
-
-1. A dark market street. One lamp comes on, then a hundred.
-2. Hand-painted sign: "Come in what your family gave you."
-3. First, the noodle man walks out in his grandfather's work apron. The street applauds.
-4. The little boy in a jacket three sizes too big. Do-jin in his mother's raincoat.
-5. Auntie and Kenzo, arm in arm. The music stops by itself.
-6. Sora's father, pushed onto the runway, bows with his tape measure round his neck.
-7. Satoshi and Sora walk last, at his slow pace. The whole city's screens show this street.
-8. The crowd parts. Han stands there with the contract. The clock: 23:59.
-9. Sora takes the pen.
-
-### 30. The Last Leaf
-*Sora crosses out three rules, writes one of her own, "My face is mine", and hands the pen back. Han, after a long silence, signs it. Kenzo keeps the dojo and changes its sign: no longer a school of the sword, but a school open to both cities, with Satoshi's name in the last space. On the beach Satoshi finally draws his sword. Instead of a blade there is a young ginkgo branch. They plant it beside the bench.*
-
-1. One leaf left on the golden tree. It lets go.
-2. Sora crosses out three lines and writes her own: "My face is mine." She gives the pen back.
-3. Han reads it, a long silence. She signs. Under her sleeve, an old model's bracelet.
-4. Tokyo. Kenzo takes down the "For sale" sign and hangs a new one: "Open to everyone".
-5. On the wall of names, the last plate is no longer empty.
-6. Dawn, the beach, the whole family. Satoshi puts his hand on the sword. Everyone holds their breath.
-7. He draws it. Instead of a blade: a young ginkgo branch with one green leaf.
-8. They plant it beside the bench. Her hand finds his.
-9. One year later. Airport doors. Half a yellow leaf in a stranger's hair. Extreme close-up of an eye.
+## АКТ 1. ДВОЕ НЕЗНАКОМЦЕВ
+
+### 1. Половина листа
+*Они замирают, увидев друг друга. Жёлтый лист уводит их через весь Сеул к пустой скамейке у моря.*
+
+1. Макро: серый глаз Сатоши. В зрачке девушка в гигантском костюме. Шум аэропорта обрывается. Один удар сердца. Текст: «День 1 из 30».
+2. Сатоши застыл в автоматических дверях. Они дважды стукают его по плечам. Он не моргает.
+3. Сора в толпе, длинные рукава лежат на земле. Она оборачивается, видит его и тоже замирает.
+4. Из его афро выпадает половина золотого листа и проплывает между их лицами. Звук мира возвращается.
+5. Лист улетает. Они переглядываются и вместе шагают за ним.
+6. Поезд. Лист парит между ними. Её рукав защемило дверью. Он старается не засмеяться.
+7. Центр Сеула сверху: серая толпа, одно огромное афро, одна светлая голова и золотая точка впереди.
+8. Он подхватывает её рукава, и они бегут через уличный рынок. Людей вокруг всё меньше, потом никого.
+9. Закат, море, пустая скамейка. Лист ложится между ними. Она достаёт из кармана вторую половину: «Сатоши?» Он не называл ей своего имени.
+
+### 2. Она знала моё имя
+*Год назад Сора получила письмо из Токио. Теперь за ней приехали чёрные машины.*
+
+1. Макро: две половины листа соприкасаются, края сходятся идеально.
+2. Сатоши потрясён: «Откуда ты знаешь моё имя?»
+3. Она достаёт потёртый конверт с токийской маркой. Внутри одно слово: «Сатоши».
+4. Вспышка памяти: год назад, Сора одна в гримёрке. Из конверта ей на ладонь падает половина листа.
+5. Свет фар разрезает пляж. На песке останавливаются три чёрные машины.
+6. К ней бегут люди в костюмах. Её лицо меняется: было живым, стало идеальным и пустым, как маска.
+7. Она вкладывает свою половину ему в руку и уходит к машине, не оглянувшись.
+8. Ночь. Сатоши идёт один по городу, на ладони две половины.
+9. Он поднимает голову. Её лицо высотой в двадцать этажей смотрит на него.
+
+### 3. Переоденьтесь
+*Он пришёл на модный приём вернуть Соре её половину листа. Но в такой одежде туда не пускают.*
+
+1. Рука в перчатке останавливает Сатоши у золотой двери: «В таком виде нельзя».
+2. Общий план: лимузины, красная дорожка, платья и один человек в старой чёрной ткани.
+3. Через стекло он видит, как Сора позирует среди вспышек.
+4. Выходит директор Хан, оглядывает его и щёлкает пальцами. Ассистент приносит дизайнерский костюм.
+5. Он с уважением касается ткани, складывает костюм ровным квадратом и возвращает.
+6. Крупно: «Это не костюм для праздника. Это имя моей семьи».
+7. Сора видит изнутри, как он кланяется и уходит. Она ставит бокал.
+8. Золотые двери открываются. Сора проходит мимо Хан, по всей дорожке, и встаёт рядом с ним.
+9. Полная тишина. И сразу загорается сотня телефонов.
+
+### 4. Десять миллионов просмотров
+*За ночь он стал «самураем, из-за которого ушла Сора». Все просят его обнажить меч.*
+
+1. Утро. Сатоши открывает дверь гестхауса, за ней стена камер. Он закрывает дверь.
+2. Телефон: 10 000 000 просмотров. «Самурай, из-за которого ушла Сора».
+3. Кухня. Тётушка в затемнённых очках впервые видит его одежду вблизи. Миска падает и разбивается.
+4. «Откуда у тебя это хаори?» — «Оно дедушкино». Она быстро отворачивается.
+5. Улица: повар, полицейский и две студентки просят показать меч. Он кланяется и каждому отказывает.
+6. Две девушки повторяют его поклон. Потом десять человек. Потом вся остановка.
+7. Дорогу ему преграждает мальчик, руки в боки.
+8. «А там вообще есть меч?»
+9. Улыбка Сатоши исчезает. Его рука накрывает рукоять.
+
+### 5. Сорок нарядов
+*Сатоши проводит день за кулисами у Соры и задаёт вопрос, на который у неё нет ответа.*
+
+1. Щелчок: Сора в платье из зелёного фарфора. Щелчок: лёд и маки. Щелчок: перламутр. Щелчок: синее оригами.
+2. Хаос за кулисами. Сатоши сидит на крошечном табурете и ставит чёрточки на бумаге.
+3. Её одевают шесть рук сразу. Лицо совершенно неподвижно.
+4. Наряды мелькают один за другим. Чёрточек уже сорок.
+5. Минута тишины. Она садится рядом в простом халате и пьёт воду.
+6. «Сорок. А какой из них твой?»
+7. Она открывает рот, но ответа нет. Смотрит на вешалки так, будто видит их впервые.
+8. Крик: главный модель пропал. До показа минута.
+9. Все головы в комнате медленно поворачиваются к Сатоши.
+
+### 6. Самый медленный проход
+*Он выходит на подиум так, как его научил дедушка.*
+
+1. Взрыв музыки, вспышки, и Сатоши выходит со скоростью храмовой процессии.
+2. Первый ряд хихикает, поднимает телефоны, кто-то смеётся в голос.
+3. Память: деревянный зал, маленький Сатоши идёт за дедушкой. «Иди так, будто этот шаг последний».
+4. Крупно: сандалия беззвучно касается подиума.
+5. Смеявшийся замолкает. Кто-то опускает телефон.
+6. Диджей медленно убирает музыку. Остаётся только шорох ткани.
+7. Он доходит до конца и кланяется. Тишина. Потом встаёт весь зал.
+8. Сора смотрит на монитор за кулисами и забывает держать лицо пустым.
+9. Хан кладёт на стол контракт: год работы, целое состояние. Одна строка подчёркнута: «Одежду придётся сменить».
+
+## АКТ 2. ДВА МИРА
+
+### 7. Тридцать дней
+*Он отказывается от состояния и объясняет, что за счётчик идёт с первого дня.*
+
+1. Сатоши вкладывают в руку ручку. Он кладёт её на стол, выравнивает и кланяется.
+2. Сора догоняет его в коридоре: «Ты знаешь, что люди отдали бы за такое?»
+3. Ночь, крыша. Он показывает ей письмо с подписью кистью.
+4. Память: Кэндзо у ворот додзё, за ним золотое дерево. «Тридцать дней. Упадёт последний лист — возвращайся».
+5. «И что потом?» — «Приму додзё. Или найду путь, который стоит дороже».
+6. Она считает на пальцах: «Семь ты уже потратил».
+7. В ночном небе проступает надпись: «День 7 из 30».
+8. Она смеётся над ним, потом понимает, что он не шутит.
+9. Он раскрывает ладонь. Край листа потемнел.
+
+### 8. Стеклянная кожа
+*Они меняются утренними ритуалами, и Сора впервые смеётся.*
+
+1. 4 утра. Слева двенадцать флаконов в идеальный ряд. Справа ведро холодной воды.
+2. Она включает таймер. Он садится перед флаконами на колени, как перед алтарём.
+3. Быстрый монтаж: тоник, эссенция, маска. На шестом шаге он чихает.
+4. Его очередь: «Один шаг». Она с ужасом смотрит на воду.
+5. Она окунает лицо, выныривает с криком и смеётся. По-настоящему, впервые.
+6. Оба замирают, удивлённые этим звуком.
+7. Вода смыла всё. Над бровью виден маленький шрам.
+8. Она быстро его закрывает: «Этого никто не видел. Так в контракте».
+9. Он показывает шрам у себя на подбородке: «Деревянный меч. Шесть лет». Она медленно опускает руку.
+
+### 9. Искусство стоять неподвижно
+*Самурай учит модель неподвижности и проигрывает.*
+
+1. Двое стоят на мосту друг напротив друга и не шевелятся. Ему на афро садится голубь.
+2. Чуть раньше: «Я научу тебя самурайской неподвижности». Она поднимает бровь.
+3. Таймер пошёл. Люди обтекают их, как вода камни.
+4. Прошёл час. Собралась толпа. Кто-то уже продаёт ей закуски.
+5. Гром. У него дёргается глаз. Её лицо как мрамор.
+6. Ему на нос опускается пёрышко. Макро: он борется.
+7. Он чихает. Толпа ревёт, голуби взлетают.
+8. «Стоять неподвижно — моя работа, — говорит она. — С тебя одно желание».
+9. Она шепчет его ему на ухо. Мы не слышим. Он бледнеет.
+
+### 10. Украли
+*Без одежды предков его никто не узнаёт, даже он сам.*
+
+1. Сатоши открывает шкафчик в бане. Пусто.
+2. Чуть раньше: вывеска бани. Её желание — один обычный день. Он сдаёт сложенную одежду так, будто отдаёт ребёнка.
+3. Он стоит в мешковатой оранжевой банной форме, на голове свёрнутое полотенце. Никто на него не смотрит.
+4. Зеркало. Он поднимает руку, чтобы проверить, он ли это.
+5. Сора в такой же форме, без макияжа. Её тоже никто не узнаёт, и она счастлива.
+6. Она видит его лицо, перестаёт улыбаться и выбегает на улицу в резиновых тапочках.
+7. Прачечная, бюро находок, барахолка. Она роется в горах чёрной ткани.
+8. Он сидит один: «Кто я без неё?» Её голос: «Тот, кто нёс мои рукава».
+9. Она протягивает ему хаори. Рукав разорван от плеча до запястья.
+
+### 11. Игла
+*Сора чинит хаори и проговаривается о своём прошлом.*
+
+1. Сквозь старую чёрную ткань проходит игла. Её держат самые знаменитые руки Кореи.
+2. Ночь, кухня Тётушки, одна лампа. Сатоши держит ткань, Сора шьёт.
+3. Макро: стежков не видно. Разрыв смыкается, как вода.
+4. «Кто тебя научил?» Её рука замирает. «Никто».
+5. Она колет палец. Одна красная точка. Она прячет руку, он молча подаёт ей напёрсток.
+6. Тётушка смотрит из-за двери на руки Соры и закрывает себе рот ладонью.
+7. Рассвет. Сора спит, положив голову на стол. Он укрывает её же гигантским пиджаком.
+8. Подкладка отворачивается. На ней вручную вышито имя портного.
+9. Фамилия такая же, как у неё.
+
+### 12. Лапшичная
+*Старик отказывается обслуживать человека в самурайской одежде.*
+
+1. Старик видит Сатоши на пороге и переворачивает табличку: «Закрыто».
+2. «Дед рассказывал мне о людях, которые приходили сюда в такой одежде».
+3. Все перестают есть. Сатоши мог бы объясниться. Он низко кланяется и уходит.
+4. Рассвет. Он подметает золотые листья перед закрытой лапшичной. Старик смотрит в окно.
+5. Второй рассвет. Дождь. Он подметает.
+6. Третий рассвет. Он поднимает метлу, а дверь уже открыта.
+7. На столе миска горячей лапши. Старик садится напротив.
+8. «Одежда помнит. Что твоя запомнит дальше?»
+9. Через дорогу Сора открывает дверь чёрной машины. Водителю: «Не ждите меня».
+
+## АКТ 3. ПАДЕНИЕ
+
+### 13. Дождь
+*Двое прячутся от ливня в одном рукаве.*
+
+1. Ливень. Сверху раскрываются десять тысяч зонтов. У двоих зонта нет.
+2. Она накидывает гигантский рукав на них обоих.
+3. Внутри рукава темно, тепло и тихо, дождь стучит, как сердце.
+4. «Чего ты боишься?» — «Что я только копия деда. А ты?»
+5. «Что однажды на меня перестанут смотреть. И что не перестанут».
+6. Вода у их ног уносит золотые листья.
+7. Их лица близко. Он начинает: «Сора, я…»
+8. Её глаза расширяются. Она уже знает.
+9. Сквозь ткань бьёт белая вспышка. Фотоаппарат.
+
+### 14. Идеальная пара
+*Агентство придумывает Соре роман, чтобы перекрыть снимок.*
+
+1. Все экраны Сеула меняются разом: Сора и До Джин, «Влюблены».
+2. Ночью раньше: снимок под дождём на столе Хан. «Мы дадим им историю получше».
+3. Студия. До Джин берёт её за руку для камеры. Улыбку ей дорисовывает ретушёр.
+4. Сатоши выходит из магазина с двумя стаканами чая и поднимает голову.
+5. Он стоит под экраном. Люди снимают его и ждут злости.
+6. Он ставит один стакан на землю под её портретом, поправляет рукава и кланяется.
+7. Сора видит это видео в машине. Она выключает телефон.
+8. На плечо Сатоши ложится рука.
+9. До Джин улыбается: «Сразись со мной за толпу».
+
+### 15. Дуэль
+*Побеждает тот, на кого толпа смотрит дольше.*
+
+1. Двое по разные стороны огромного перехода. Горит красный.
+2. Правило во всех телефонах: «Кто дольше удержит толпу?» Загорается зелёный.
+3. До Джин кружится и сбрасывает пальто. Крики восторга.
+4. Сатоши делает один медленный шаг. Шум стихает, головы поворачиваются.
+5. Он побеждает. И тут слышит детский плач.
+6. Он бросает позу, опускается на колени и сажает потерявшуюся девочку себе на плечи. Она держится за афро.
+7. Толпа расступается и идёт за ними, пока не прибегает мама.
+8. До Джин стоит один посреди перехода.
+9. Он подходит, хватает меч за рукоять и тянет.
+
+### 16. Без клинка
+*Тайна Сатоши раскрыта, и над ним смеётся весь город.*
+
+1. Замедленно: рукоять выходит из ножен. К ней ничего не прикреплено.
+2. Над переходом тишина.
+3. Один смешок. Потом сотни. До Джин смотрит на рукоять и не смеётся.
+4. Экраны: «ФАЛЬШИВЫЙ САМУРАЙ». Мальчик из четвёртой серии опускает игрушечный меч.
+5. Сатоши идёт сквозь шум с прямой спиной.
+6. Его комната. Он вынимает вторую рукоять. Тоже пусто.
+7. Память: Кэндзо отдаёт ему мечи. «Никогда не обнажай их». — «Почему?» Старик отводит взгляд.
+8. Он складывает одеяло ровным квадратом и берёт свою маленькую сумку.
+9. Лист на столе потемнел наполовину. «День 16 из 30».
+
+### 17. Те же двери
+*Он улетает, но она стоит там же, где стояла в первый день.*
+
+1. Двери аэропорта стукают Сатоши по плечам, как в первый день. Только теперь он идёт в другую сторону.
+2. Он поднимает глаза. Сора на том же месте, запыхавшаяся, в гигантском костюме.
+3. «Они правы, — говорит он. — Я пустые ножны».
+4. «А я лицо, за которым ничего нет».
+5. Она подходит ближе: «Тогда давай искать вместе».
+6. Она берёт ножны, переворачивает и трясёт. Ничего.
+7. Стукает ещё раз. Выскальзывает тонкий свиток старой бумаги.
+8. Они разворачивают его на полу, мимо катятся чемоданы. Это рисунок их скамейки у моря.
+9. В углу дата: пятьдесят лет назад.
+
+### 18. Пятьдесят лет назад
+*Кто разорвал лист и почему.*
+
+1. Выцветшие цвета старой плёнки. Та же скамейка, свежая краска. Юноша в том же чёрном хаори.
+2. На другом краю девушка-кореянка со шкатулкой для шитья. Между ними расстояние.
+3. Закат за закатом расстояние всё меньше.
+4. Она чинит ему рукав. Он рисует скамейку.
+5. Телеграмма: «Возвращайся. Додзё твоё».
+6. Они вместе держат золотой лист и разрывают его пополам.
+7. Корабль уходит. Она бежит по причалу и поднимает свою половину к солнцу.
+8. Она ждёт на той же скамейке. Пролетают времена года, её волосы седеют.
+9. Снова та девушка. Она смотрит в камеру. У неё изумрудные глаза Соры.
+
+## АКТ 4. ВРОЗЬ
+
+### 19. Десять лет
+*Соре предлагают всё, о чём она мечтала. Условий три.*
+
+1. На стеклянный стол падает контракт толщиной с кирпич.
+2. Хан: «Десять лет. Все города мира. Всё, о чём ты меня просила».
+3. Сора листает страницы. По ним скользит её отражение.
+4. Три строки: «Не улыбаться. Не меняться. Никакого Сатоши».
+5. Хан, почти мягко: «У меня тоже когда-то было лицо. Никто не сказал мне, что у него есть срок».
+6. «Подписание: день 30, полночь».
+7. Сора выходит в коридор и находит его номер.
+8. Телефон звонит у неё в руке. Он позвонил первым.
+9. Его бледное лицо: «Дедушка упал. Он в больнице».
+
+### 20. Двое ворот
+*Четыре минуты на вокзале, чтобы попрощаться.*
+
+1. Экран пополам: он бежит к поезду, она на каблуках бежит на показ.
+2. Половины экрана соединяются. Вокзальные часы: осталось четыре минуты.
+3. Они останавливаются в шаге друг от друга. Оба начинают говорить, оба замолкают.
+4. Никто не говорит «останься». Никто не говорит «поехали со мной».
+5. Она отдаёт ему свою половину листа, он отдаёт ей свою.
+6. Между ними закрываются двери.
+7. Оба одновременно что-то говорят через стекло. Звука нет.
+8. Каждый пытается прочесть по губам. Поезд увозит его.
+9. Она стоит на пустой платформе, рукава лежат на земле. Их никто не поднимает.
+
+### 21. Папин размер
+*Чей костюм Сора носит всё это время.*
+
+1. В пыльном замке поворачивается ключ. Свет падает в тёмное ателье.
+2. Ряд пиджаков под простынями, как призраки.
+3. Память: маленькая девочка прячется в мужском пиджаке на вешалке. Рукава до пола. Она смеётся.
+4. Взрослая Сора стоит на том же месте в гигантском костюме. Он такой, каким она его запомнила.
+5. Загорается лампа. В глубине отец, на шее сантиметровая лента.
+6. «Ты перестал шить». — «Ты носила чью угодно одежду, только не мою».
+7. Она поворачивается и раскидывает руки, как в детстве.
+8. Он снимает мерку с её плеч. Руки у него дрожат.
+9. На стене старое фото: отец ещё мальчик, рядом женщина с изумрудными глазами.
+
+### 22. Додзё
+*Дедушка признаётся, почему в мечах нет клинков.*
+
+1. Сатоши сдвигает дверь. Тёмный зал, на деревянных табличках имена за четыреста лет.
+2. Последняя табличка пуста.
+3. Кэндзо лежит у открытого сада, под золотым деревом. Листьев осталось мало.
+4. Сатоши кладёт на пол между ними две пустые рукояти.
+5. «Я сам вынул клинки», — говорит Кэндзо.
+6. «У меня был меч, но не хватило смелости вернуться к ней. Я не хотел, чтобы ты полагался на меч».
+7. Сатоши разворачивает рисунок скамейки. Рука Кэндзо застывает в воздухе.
+8. В саду чужой человек измеряет додзё рулеткой. Табличка: «Продаётся».
+9. Кэндзо шёпотом: «Она ещё жива?»
+
+### 23. Не доставлено
+*Каждый думает, что другой замолчал.*
+
+1. Два телефона рядом. Оба печатают. Оба экрана остаются пустыми.
+2. Сообщение Соры: «Как он?» Крутится значок отправки, и оно исчезает.
+3. Звонок Сатоши: «Номер недоступен».
+4. Экран пополам: она ужинает одна за длинным столом, он один на деревянной ступени.
+5. Он видит заголовок: «Сора подписывает контракт на десять лет». Кладёт телефон экраном вниз.
+6. Ей говорят: «Он принял додзё». Она кивает, как манекен.
+7. Одна луна над двумя крышами. Две потемневшие половины листа.
+8. До Джин проходит мимо открытого ноутбука в агентстве. В списке: «Заблокирован: Сатоши».
+9. Хан смотрит на него: «Ты ничего не видел». Он не отвечает.
+
+### 24. Она улыбается
+*Прямой эфир, пять миллионов зрителей.*
+
+1. «Эфир через пять, четыре, три…» Сора в идеальном белом свете.
+2. За десять секунд до этого До Джин наклоняется к ней: «Он писал тебе каждый день».
+3. Ведущая улыбается: «В чём секрет вашего идеального лица?»
+4. Сора берёт ватный диск.
+5. Она стирает макияж. Показывается шрам. Режиссёры вскакивают с мест.
+6. Хан хватает гарнитуру, чтобы прервать эфир, и не нажимает кнопку.
+7. Сора смотрит в объектив и впервые улыбается на камеру.
+8. Токио, огромный перекрёсток. Сатоши поднимает голову: эта улыбка высотой в двадцать этажей.
+9. На плечо ему ложится старая рука. Кэндзо в своём чёрном хаори: «Два билета».
+
+## АКТ 5. СВОЙ ПУТЬ
+
+### 25. Старый самурай летит
+*Дедушка возвращается туда, куда боялся вернуться пятьдесят лет.*
+
+1. Два самурая втиснуты в эконом-класс. Афро закрыло весь иллюминатор.
+2. Загорается табло «Пристегните ремни». Кэндзо ему кланяется.
+3. Он снова и снова шепчет одну корейскую фразу. Стюард мягко поправляет.
+4. Ночь, все спят. Кэндзо смотрит в окно: «Я обещал ей одну зиму. А заставил ждать пятьдесят».
+5. «Почему сейчас?» — «Ты уехал с пустыми ножнами. И всё равно уехал».
+6. Сеул на рассвете. Кэндзо выходит из тех же дверей, и они стукают по плечам его.
+7. Узкий переулок. Он находит дорогу без карты.
+8. Калитка гестхауса. Он поднимает руку, чтобы постучать.
+9. Рука висит в воздухе. Он не может.
+
+### 26. Тётушка
+*Девушка со скамейки всё это время была рядом.*
+
+1. Дверь открывается сама. На пороге Тётушка с миской. Миска падает.
+2. Двое стариков смотрят друг на друга над осколками.
+3. Он произносит выученную фразу: «Я опоздал».
+4. «На пятьдесят лет».
+5. Она снимает затемнённые очки. Изумрудные глаза полны слёз. «Суп ещё тёплый».
+6. Сатоши смотрит на её глаза, потом на комнату, которую ему сняли. Он всё понимает.
+7. «Это ты выбрал мне комнату». Кэндзо внимательно изучает потолок.
+8. Хлопает калитка. Вбегает девушка: «Бабушка!»
+9. Сора замирает. На кухне её бабушки стоит Сатоши с метлой.
+
+### 27. Четверо на скамейке
+*Старшие соединяют лист и просят младших не ждать.*
+
+1. Четверо на одной скамейке, со спины. Впереди море.
+2. Кэндзо и Тётушка раскрывают ладони и ждут.
+3. Сора и Сатоши отдают им половины. Края сходятся.
+4. «Все думают, что ждать красиво, — говорит Тётушка. — А это был страх».
+5. Кэндзо: «Не будьте как мы». Старики уходят вдоль воды.
+6. Двое остались на скамейке, между ними робкое расстояние, как в первый день.
+7. Он придвигается: «Тогда, в поезде, я кое-что сказал».
+8. «Я не расслышала».
+9. Он повторяет. Волны заглушают голос. Мы видим только её лицо, и она улыбается.
+
+### 28. Изумрудная нить
+*Она находит свой наряд. Он остаётся в своём, но добавляет одну линию.*
+
+1. Раскрываются ножницы и режут гигантский костюм.
+2. Ателье залито светом. Отец кроит, Сора закалывает, Тётушка гладит.
+3. Рукава падают на пол. Одну полоску она оставляет и повязывает на запястье.
+4. Зеркало: её собственный наряд, сшитый по ней. Она касается своих плеч, будто знакомится.
+5. Сатоши кладёт на стол чёрное хаори. Все замолкают.
+6. «Не меняйте его. Добавьте одну линию».
+7. Макро: изумрудная нить бежит по чёрной ткани вдоль старого разрыва.
+8. «Ткань их, — говорит Кэндзо. — Линия твоя».
+9. Звонят два телефона. Додзё продадут в полночь тридцатого дня, и в ту же минуту Соре подписывать контракт. «День 28 из 30».
+
+### 29. Уличный показ
+*Без сцены и брендов: подиумом становится рынок.*
+
+1. Тёмная рыночная улица. Загорается один фонарь, потом сотня.
+2. Вывеска от руки: «Приходите в том, что вам оставила семья».
+3. Первым выходит старик из лапшичной в рабочем фартуке своего деда. Улица аплодирует.
+4. Мальчик в пиджаке на три размера больше. До Джин в мамином плаще.
+5. Кэндзо и Тётушка под руку. Музыка замолкает сама.
+6. Отца Соры выталкивают на подиум. Он кланяется с лентой на шее.
+7. Последними идут Сатоши и Сора, его медленным шагом. Эту улицу показывают все экраны города.
+8. Толпа расступается. Там стоит Хан с контрактом. На часах 23:59.
+9. Сора берёт ручку.
+
+### 30. Последний лист
+*Сатоши впервые обнажает меч.*
+
+1. На золотом дереве остался один лист. Он срывается.
+2. Сора зачёркивает три условия и пишет своё: «Моё лицо принадлежит мне». Возвращает ручку.
+3. Хан читает и долго молчит. Подписывает. Из-под рукава виден старый модельный браслет.
+4. Токио. Кэндзо снимает табличку «Продаётся» и вешает новую: «Открыто для всех».
+5. На стене имён последняя табличка больше не пуста.
+6. Рассвет, пляж, вся семья. Сатоши кладёт руку на меч. Все задерживают дыхание.
+7. Он обнажает его. Вместо клинка молодая ветка гинкго с одним зелёным листом.
+8. Они сажают её у скамейки. Её рука находит его руку.
+9. Год спустя. Двери аэропорта. В волосах незнакомца половина жёлтого листа. Макро: глаз.
