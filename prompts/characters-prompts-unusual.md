@@ -1,6 +1,6 @@
 # Персонажи: необычные облики, промпты для Nano Banana
 
-Лица, волосы, возраст, родинки, шрамы и сюжетные предметы взяты из исходных промптов. Изменены фигуры, позы, масштаб вещей и костюмы.
+Лица, возраст, родинки, шрамы и сюжетные предметы взяты из исходных промптов. Волосы те же, только у Бэни причёска стала гигантской, а у Гэндзо борода выросла до колен. Изменены фигуры, позы, масштаб вещей и костюмы.
 
 ## Почему раньше выходили обычные люди
 
@@ -24,7 +24,7 @@
 1. **Если готовые персонажи уже есть** и лицо нужно сохранить, прикрепите картинку и вставьте эту строку перед промптом 1-8:
 
 ```text
-Use the attached image as the reference for the face, hair and identity only. Keep the face exactly the same: same features, age, skin, eyes and hairstyle. Ignore the body proportions, pose and outfit in the attached image and redesign them as described below.
+Use the attached image as the reference for the face, hair and identity only. Keep the face exactly the same: same features, age, skin, eyes and hair colour. Change the size or length of the hair or beard only where the description below asks for it. Ignore the body proportions, pose and outfit in the attached image and redesign them as described below.
 ```
 
 2. **Если картинок нет**, запускайте промпт как есть. Сделайте 3-4 варианта и выберите один.
